@@ -4,6 +4,14 @@ All notable changes to this standalone Mac app adaptation are documented here.
 
 This project is based on the original [DatabaseEditor](https://github.com/IUrreta/DatabaseEditor) by [IUrreta](https://github.com/IUrreta), licensed under LGPL-3.0-or-later.
 
+## 3.6.3-local.2 - 2026-12-03
+
+### Changed
+
+- Restored the pre-merge freeze: freezing car development stops AI design work altogether again, instead of upstream's stats snapshot that let AI teams keep building parts.
+- Saves frozen with upstream's triggers are converted to this freeze on load, and leftover upstream freeze triggers and the `Custom_Frozen_Car_Development` table are removed.
+- Manual performance edits and 2025 mod time travel lift the freeze while they run and restore it afterwards, so their changes to AI teams are kept.
+
 ## 3.6.3-local.1 - 2026-12-03
 
 ### Added

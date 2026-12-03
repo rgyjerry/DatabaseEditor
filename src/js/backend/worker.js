@@ -34,7 +34,7 @@ import { teamReplaceDict } from "./commandGlobals";
 import { excelToDate } from "./scriptUtils/eidtStatsUtils";
 import { analyzeFileToDatabase, repack } from "./UESaveHandler";
 import { fetchRegulationsData, updateRegulations } from "./scriptUtils/regulationsUtils.js";
-import { cleanupBrokenInboxMessages, deleteProblematicTriggers, editFreezeDevelopment, isFreezeDevelopmentActive, repairLegacyFreezeDevelopment } from "./scriptUtils/triggerUtils.js";
+import { cleanupBrokenInboxMessages, deleteProblematicTriggers, editFreezeDevelopment, isFreezeDevelopmentActive, normalizeFreezeDevelopment } from "./scriptUtils/triggerUtils.js";
 import { createDraftStaff, fetchCountryLocaleWithFace, fetchRandomDraftForename, fetchRandomStaffAttributes, fetchRandomStaffDraft } from "./scriptUtils/createStaffUtils.js";
 import { buildFaceGalleryEntries } from "./scriptUtils/faceUtils.js";
 import { fetchCurrentWeekendSetup, optimiseCurrentWeekendSetup } from "./scriptUtils/setupUtils.js";
@@ -42,8 +42,8 @@ import { fetchCurrentWeekendSetup, optimiseCurrentWeekendSetup } from "./scriptU
 import initSqlJs from 'sql.js';
 import { combined_dict, loadSaveTracks } from "../frontend/config";
 
-// The freeze triggers revert any stat/expertise change on AI teams, so manual edits lift the freeze
-// and take a new snapshot afterwards, keeping the edited values frozen.
+// The freeze trigger reverts changes to AI design progress and dates, so manual edits lift the freeze
+// while they run and restore it afterwards.
 function editWithFreezeDevelopmentRefresh(edit) {
   const isFrozen = isFreezeDevelopmentActive();
   if (isFrozen) editFreezeDevelopment(0);
@@ -465,7 +465,7 @@ const workerCommands = {
     postMessage({ responseMessage: "Game Year", content: yearData });
 
     checkCustomTables(yearData[0]);
-    repairLegacyFreezeDevelopment();
+    normalizeFreezeDevelopment();
 
     if (yearData[1] !== null) {
       setGlobals({ createTeam: true });
@@ -1266,7 +1266,7 @@ const workerCommands = {
     });
   },
   timeTravel: (data, postMessage) => {
-    timeTravelWithData(data.dayNumber);
+    editWithFreezeDevelopmentRefresh(() => timeTravelWithData(data.dayNumber));
     cleanupBrokenInboxAfterEdit(postMessage);
     postMessage({
       responseMessage: "Time travel",
