@@ -1839,7 +1839,8 @@ export function change_elegibles(divID) {
 }
 
 function cssVar(name, fallback) {
-    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    // Read from body: theme classes set their variables there, not on the root element.
+    const v = getComputedStyle(document.body || document.documentElement).getPropertyValue(name).trim();
     return v || fallback;
 }
 

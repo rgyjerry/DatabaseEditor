@@ -29,11 +29,11 @@
   font-weight: 300 900;
 }
 .bold-font {
-  font-family: 'Formula1Bold' !important;
+  font-family: var(--font-bold) !important;
 }
 
 .numbersFont {
-  font-family: 'NumbersFont' !important;
+  font-family: var(--font-numbers) !important;
 }
 
 html {
@@ -48,7 +48,7 @@ body {
 }
 
 .font {
-  font-family: 'Formula1';
+  font-family: var(--font-regular);
 }
 
 #byname {
@@ -831,7 +831,7 @@ i.bi-file-text:hover {
   justify-content: space-between;
   align-items: center;
   font-size: 20px;
-  font-family: 'Formula1Bold';
+  font-family: var(--font-bold);
   color: var(--white-general);
   margin-bottom: 10px;
 }
@@ -1094,7 +1094,7 @@ i.bi-file-text:hover {
   opacity: 0.16;
   pointer-events: none;
   z-index: 0;
-  font-family: 'NumbersFont';
+  font-family: var(--font-numbers);
 }
 
 .lineups-driver-first {
@@ -1132,7 +1132,7 @@ i.bi-file-text:hover {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-family: 'Formula1Dark';
+  font-family: var(--font-display);
   color: color-mix(in srgb, var(--white-general) 95%, var(--new-primary) 5%);
   text-transform: uppercase;
   letter-spacing: 1.4px;
@@ -1592,7 +1592,7 @@ body.og-theme .dropdown-menu a:hover {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  font-family: Formula1Bold;
+  font-family: var(--font-bold);
   line-height: 1;
 }
 
@@ -1703,7 +1703,7 @@ body.og-theme .dropdown-menu a:hover {
 .icon-2-letters,
 .icon-3-letters,
 .icon-4-letters {
-  font-family: 'Formula1Dark';
+  font-family: var(--font-display);
   letter-spacing: 0;
   flex-shrink: 0;
 }
@@ -2872,7 +2872,7 @@ input.comparing-tag {
 }
 
 .cet-title {
-  font-family: 'Formula1Bold' !important;
+  font-family: var(--font-bold) !important;
 }
 
 .patchNotesPanel {
@@ -3716,7 +3716,7 @@ body.mclaren-theme .background {
   background: var(--dropdown-back);
   box-shadow: var(--shadow-m);
   color: var(--text-general);
-  font-family: 'Formula1';
+  font-family: var(--font-regular);
   font-size: 12px;
   font-weight: normal;
   line-height: 1.4;
@@ -4876,7 +4876,7 @@ DRIVERS TABLE
 .teams-table-header .standings-pos-change,
 .drivers-table-header .standings-points-gap,
 .teams-table-header .standings-points-gap {
-  font-family: "Formula1Bold" !important;
+  font-family: var(--font-bold) !important;
   padding-top: 0px !important;
 }
 
@@ -4892,7 +4892,7 @@ DRIVERS TABLE
   gap: 1px;
   font-size: 14px;
   line-height: 1;
-  font-family: 'NumbersFont';
+  font-family: var(--font-numbers);
   padding-top: 0;
 }
 
@@ -4932,13 +4932,13 @@ DRIVERS TABLE
 
 .drivers-table-data .drivers-table-position,
 .teams-table-data .teams-table-position {
-  font-family: 'NumbersBold' !important;
+  font-family: var(--font-numbers-bold) !important;
   font-size: 16px;
 }
 
 .drivers-table-data .drivers-table-points,
 .teams-table-data .teams-table-points {
-  font-family: 'NumbersBold' !important;
+  font-family: var(--font-numbers-bold) !important;
   font-size: 16px;
 }
 
@@ -5102,7 +5102,7 @@ DRIVERS TABLE
 }
 
 .team-logo-abbr {
-  font-family: 'Formula1Bold';
+  font-family: var(--font-bold);
   font-size: 12px;
   letter-spacing: 0.5px;
   color: #f5f5f5;
@@ -5879,7 +5879,7 @@ body.light-theme .drivers-table:has(.f3-table-data) .drivers-table-row .drivers-
 
 .new-vs {
   font-size: 22px;
-  font-family: 'Formula1';
+  font-family: var(--font-regular);
   padding: 0px 4px 4px 4px;
   position: relative;
 }
@@ -7134,7 +7134,7 @@ input.engine-performance-title:focus {
 .part-performance-title,
 .engine-performance-title {
   text-transform: uppercase;
-  font-family: 'Formula1Bold';
+  font-family: var(--font-bold);
   font-size: 20px;
   color: var(--white-general);
   transition: color 0.15s, border-color 0.15s;
@@ -7228,14 +7228,14 @@ input.engine-performance-title:focus {
 
 .one-part-title {
   font-size: 18px;
-  font-family: 'Formula1Bold';
+  font-family: var(--font-bold);
   color: var(--dark-text);
   display: flex;
 }
 
 .one-part-flag-and-text {
   position: relative;
-  font-family: 'Formula1Bold';
+  font-family: var(--font-bold);
   font-size: 16px;
   color: var(--text-general);
 }
@@ -7296,7 +7296,7 @@ input.engine-performance-title:focus {
 }
 
 .fit-button {
-  font-family: 'Formula1Bold';
+  font-family: var(--font-bold);
   color: var(--text-general);
   transition: color 0.15s, transform 0.15s;
   margin-left: 4px;
@@ -7418,7 +7418,7 @@ input.engine-performance-title:focus {
 }
 
 .fitted-icons .n-parts {
-  font-family: "Formula1";
+  font-family: var(--font-regular);
   font-size: 14px;
   max-height: 30px;
   margin-right: 5px;
@@ -7455,7 +7455,7 @@ input.engine-performance-title:focus {
 .loadout-1 .number,
 .loadout-2 .number {
   font-size: 10px;
-  font-family: 'Formula1Bold';
+  font-family: var(--font-bold);
   position: absolute;
   bottom: 7px;
   right: 3px;
@@ -7473,7 +7473,7 @@ input.engine-performance-title:focus {
 }
 
 .new-or-existing-part {
-  font-family: 'Formula1Bold';
+  font-family: var(--font-bold);
   display: flex;
   gap: 15px;
   padding: 6px 2px;
@@ -7604,13 +7604,13 @@ input.engine-performance-title:focus {
 }
 
 #teamsPerformance:has(.engines-show:not(.d-none)) .engine-label{
-  font-family: "Formula1Bold";
+  font-family: var(--font-bold);
   color: var(--text-general);
   font-size: 18px;
 }
 
 #teamsPerformance:has(.engines-show:not(.d-none)) #teamsDiv .team-title-name{
-  font-family: "Formula1";
+  font-family: var(--font-regular);
   color: var(--text-secondary);
   font-size: 14px;
 }
@@ -7668,7 +7668,7 @@ input.engine-performance-title:focus {
   border-radius: 999px;
   background-color: color-mix(in srgb, var(--new-primary) 18%, transparent);
   color: var(--new-primary);
-  font-family: "Formula1Bold";
+  font-family: var(--font-bold);
   font-size: 10px;
   text-transform: uppercase;
   line-height: 1;
@@ -7676,7 +7676,7 @@ input.engine-performance-title:focus {
 
 .engine-condition-empty {
   color: var(--dark-text);
-  font-family: "Formula1";
+  font-family: var(--font-regular);
   padding-top: 6px;
 }
 
@@ -9497,7 +9497,7 @@ body.og-theme .records-list {
 
 .record-number {
   font-size: 22px;
-  font-family: 'NumbersBold';
+  font-family: var(--font-numbers-bold);
   padding-top: 4px;
   width: 37px;
   display: flex;
@@ -9538,7 +9538,7 @@ body.og-theme .records-list {
 }
 
 .record-driver-number{
-  font-family: 'NumbersFont';
+  font-family: var(--font-numbers);
   padding-top: 1px;
   height: 21px;
 }
@@ -9551,7 +9551,7 @@ body.og-theme .records-list {
 
 .record-value {
   font-size: 22px;
-  font-family: 'NumbersFont';
+  font-family: var(--font-numbers);
   padding-top: 4px;
   z-index: 2;
 }
@@ -11864,7 +11864,7 @@ input[type='number'] {
   color: var(--text-secondary);
   text-transform: uppercase;
   flex-grow: 1;
-  font-family: 'Formula1';
+  font-family: var(--font-regular);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -12303,7 +12303,7 @@ input[type='number'] {
 }
 
 #edit_teams .facility-level-number {
-  font-family: "NumbersFont";
+  font-family: var(--font-numbers);
   font-size: 14px;
   color: var(--text-tertiary);
 }
@@ -12366,7 +12366,7 @@ input[type='number'] {
   text-align: right;
   font-size: 15px;
   color: var(--condition-color);
-  font-family: "Formula1Bold";
+  font-family: var(--font-bold);
 }
 
 
@@ -12442,7 +12442,7 @@ input[type='number'] {
 }
 
 .condition-container-value {
-  font-family: "Formula1Bold";
+  font-family: var(--font-bold);
   color: var(--positive-general);
   width: 60px;
   text-align: right;
@@ -15016,7 +15016,7 @@ body:has(#modpill.active) .mod-creators a::before {
 .mods-placeholder-title {
   color: #dedde6;
   font-size: 44px;
-  font-family: 'NumbersFont';
+  font-family: var(--font-numbers);
 }
 
 .mods-placeholder-subtitle {
@@ -15035,7 +15035,7 @@ body:has(#modpill.active) .mod-creators a::before {
 .coming-soon span {
   color: #dedde6;
   font-size: 44px;
-  font-family: 'NumbersFont';
+  font-family: var(--font-numbers);
 }
 
 body:has(#modpill.active) .coming-soon {
@@ -16134,7 +16134,7 @@ body:has(#modpill.active) .one-change {
 .ham-transfer::before,
 .sai-transfer::before,
 .ant-transfer::before {
-  font-family: 'Formula1Bold';
+  font-family: var(--font-bold);
   transition: all 0.15s;
   transform: skewX(-9deg);
   display: inline-block;
@@ -16257,7 +16257,7 @@ body:has(#modpill.active) .one-change {
 #dateDay::before {
   content: '29th';
   position: absolute;
-  font-family: 'Formula1Bold';
+  font-family: var(--font-bold);
   top: 0;
   left: 0;
   width: 100%;
@@ -16279,7 +16279,7 @@ body:has(#modpill.active) .one-change {
 
 #dateMonth::before {
   content: 'December';
-  font-family: 'Formula1Bold';
+  font-family: var(--font-bold);
   position: absolute;
   top: 0;
   left: 0;
@@ -16295,7 +16295,7 @@ body:has(#modpill.active) .one-change {
 #dateYear::before {
   content: '2024';
   position: absolute;
-  font-family: 'Formula1Bold';
+  font-family: var(--font-bold);
   top: 0;
   left: 0;
   width: 100%;
@@ -16482,7 +16482,7 @@ body:has(#modpill.active) .one-change {
 .mclaren-cfd::before {
   content: '4.2h';
   position: absolute;
-  font-family: "Formula1Bold";
+  font-family: var(--font-bold);
   bottom: 2px;
   left: 0;
   width: 100%;
@@ -16505,7 +16505,7 @@ body:has(#modpill.active) .one-change {
 .redbull-cfd::before {
   content: '4.8h';
   position: absolute;
-  font-family: "Formula1Bold";
+  font-family: var(--font-bold);
   bottom: 2px;
   left: 0;
   width: 100%;
@@ -16528,7 +16528,7 @@ body:has(#modpill.active) .one-change {
 .ferrari-cfd::before {
   content: '4.5h';
   position: absolute;
-  font-family: "Formula1Bold";
+  font-family: var(--font-bold);
   bottom: 2px;
   left: 0;
   width: 100%;
@@ -16573,7 +16573,7 @@ body:has(#modpill.active) .one-change {
 .missing-academy::before {
   content: 'Added!';
   position: absolute;
-  font-family: "Formula1Bold";
+  font-family: var(--font-bold);
   bottom: 0px;
   left: 0;
   height: 100%;
@@ -16611,7 +16611,7 @@ body:has(#modpill.active) .one-change {
 .season-change::before {
   content: 'Australia';
   position: absolute;
-  font-family: "Formula1Bold";
+  font-family: var(--font-bold);
   bottom: 2px;
   left: 0;
   width: 100%;
@@ -16626,7 +16626,7 @@ body:has(#modpill.active) .one-change {
 .sprint-change::before {
   content: 'Belgium';
   position: absolute;
-  font-family: "Formula1Bold";
+  font-family: var(--font-bold);
   bottom: 2px;
   left: 0;
   width: 100%;
@@ -16676,7 +16676,7 @@ body:has(#modpill.active) .one-change {
 .mod-blocking-title {
   font-size: 24px;
   color: #dedde6;
-  font-family: 'Formula1Bold';
+  font-family: var(--font-bold);
 }
 
 .mod-blocking-subtitle {
@@ -16935,7 +16935,7 @@ body:has(#modpill.active) .one-change {
 }
 
 .new-number {
-  font-family: "NumbersFont";
+  font-family: var(--font-numbers);
   min-width: 27px;
   display: inline-block;
 }
@@ -17161,7 +17161,7 @@ body:has(#modpill.active) .one-change {
   color: var(--hero-title);
   margin-bottom: 1.5rem;
   text-align: center;
-  font-family: 'Formula1Dark';
+  font-family: var(--font-display);
 }
 
 @media (min-width: 768px) {
@@ -17716,7 +17716,7 @@ body:has(#modpill.active) .one-change {
   background: var(--dropdown-back);
   box-shadow: var(--shadow-m);
   color: var(--text-general);
-  font-family: 'Formula1';
+  font-family: var(--font-regular);
   font-size: 12px;
   font-weight: normal;
   line-height: 1.4;
@@ -17851,7 +17851,7 @@ body:has(#modpill.active) .one-change {
   transform: translate(-50%, -50%);
   font-size: 14px;
   color: var(--positive-general);
-  font-family: "Formula1Bold";
+  font-family: var(--font-bold);
 }
 
 .gauge-and-buttons{
@@ -18182,7 +18182,7 @@ body:has(#modpill.active) .one-change {
 
 .bento-subtitle{
   font-size: 16px;
-  font-family: "Formula1";
+  font-family: var(--font-regular);
   color: var(--text-tertiary);
   transition: color 0.15s ease;
 }
@@ -18288,7 +18288,7 @@ body:has(#modpill.active) .one-change {
 }
 
 .season-review-driver-position{
-  font-family: "NumbersBold";
+  font-family: var(--font-numbers-bold);
   width: 25px;
   text-align: center;
   padding-top: 1px;
@@ -18296,7 +18296,7 @@ body:has(#modpill.active) .one-change {
 }
 
 .season-review-driver-points{
-  font-family: "NumbersBold";
+  font-family: var(--font-numbers-bold);
   width: 42px;
   text-align: center;
   padding-top: 1px;
@@ -18304,7 +18304,7 @@ body:has(#modpill.active) .one-change {
 }
 
 .season-review-driver-points.diff{
-  font-family: "NumbersFont";
+  font-family: var(--font-numbers);
   color: var(--text-tertiary);
   margin-right: -5px;
   transition: color 0.15s ease;
@@ -18366,7 +18366,7 @@ body:has(#modpill.active) .one-change {
 }
 
 .season-review-team-position{
-  font-family: "NumbersBold";
+  font-family: var(--font-numbers-bold);
   width: 25px;
   text-align: center;
   padding-top: 1px;
@@ -18374,7 +18374,7 @@ body:has(#modpill.active) .one-change {
 }
 
 .season-review-team-points{
-  font-family: "NumbersBold";
+  font-family: var(--font-numbers-bold);
   width: 42px;
   text-align: center;
   height: 22px;
@@ -18382,7 +18382,7 @@ body:has(#modpill.active) .one-change {
 }
 
 .season-review-team-points.diff{
-  font-family: "NumbersFont";
+  font-family: var(--font-numbers);
   color: var(--text-tertiary);
   margin-right: -5px;
   transition: color 0.15s ease;
@@ -18563,7 +18563,7 @@ body:has(#modpill.active) .one-change {
 }
 
 .season-review-comparison-score{
-  font-family: "NumbersFont";
+  font-family: var(--font-numbers);
   width: 26px;
   text-align: center;
   padding-top: 3px;
@@ -18579,7 +18579,7 @@ body:has(#modpill.active) .one-change {
 }
 
 .season-review-qualifying-position{
-  font-family: "NumbersBold";
+  font-family: var(--font-numbers-bold);
   width: 28px;
   text-align: center;
   font-size: 14px;
@@ -18598,7 +18598,7 @@ body:has(#modpill.active) .one-change {
 }
 
 .season-review-qualifying-count{
-  font-family: "NumbersFont";
+  font-family: var(--font-numbers);
   width: 26px;
   text-align: center;
   padding-top: 1px;
@@ -18637,12 +18637,12 @@ body:has(#modpill.active) .one-change {
 .rounds-counter{
   margin-left: auto;
   color: var(--text-tertiary);
-  font-family: "NumbersFont";
+  font-family: var(--font-numbers);
   transition: color 0.15s ease;
 }
 
 .round-number{
-  font-family: "NumbersFont";
+  font-family: var(--font-numbers);
   width: 18px;
   text-align: center;
   font-size: 16px;
@@ -18651,7 +18651,7 @@ body:has(#modpill.active) .one-change {
 }
 
 .season-review-wins-position{
-  font-family: "NumbersBold";
+  font-family: var(--font-numbers-bold);
   width: 18px;
   text-align: center;
   font-size: 14px;
@@ -18677,7 +18677,7 @@ body:has(#modpill.active) .one-change {
 }
 
 .season-review-wins-count{
-  font-family: "NumbersFont";
+  font-family: var(--font-numbers);
   width: 26px;
   text-align: center;
   padding-top: 1px;
@@ -18711,7 +18711,7 @@ body:has(#modpill.active) .one-change {
 }
 
 .session-results-title{
-  font-family: 'Formula1Dark' !important;
+  font-family: var(--font-display) !important;
   text-transform: uppercase;
   display: flex;
   flex-wrap: wrap;
@@ -18739,7 +18739,7 @@ body:has(#modpill.active) .one-change {
 
 #sessionResultsSessionStepButton{
   cursor: pointer;
-  font-family: 'Formula1';
+  font-family: var(--font-regular);
   min-width: 92px;
   justify-content: center;
 }
@@ -18802,7 +18802,7 @@ body:has(#modpill.active) .one-change {
 
 .session-results-title-session{
   order: 2;
-  font-family: 'Formula1Dark';
+  font-family: var(--font-display);
   font-size: 24px;
   line-height: 1;
   color: var(--text-tertiary);
@@ -18812,7 +18812,7 @@ body:has(#modpill.active) .one-change {
   order: 4;
   flex: 0 0 100%;
   margin-top: 2px;
-  font-family: 'Formula1';
+  font-family: var(--font-regular);
   font-size: 14px;
   line-height: 0.6;
   color: var(--text-general);
@@ -18821,7 +18821,7 @@ body:has(#modpill.active) .one-change {
 .session-results-title-round{
   order: 3;
   margin-left: auto;
-  font-family: 'NumbersFont';
+  font-family: var(--font-numbers);
   font-size: 16px;
   line-height: 1;
   color: var(--text-secondary);
@@ -18841,7 +18841,7 @@ body:has(#modpill.active) .one-change {
 }
 
 .session-results-footer-label{
-  font-family: 'NumbersBold';
+  font-family: var(--font-numbers-bold);
   font-size: 16px;
   color: color-mix(in srgb, #B14DFF 70%, var(--text-general));
   flex: 0 0 auto;
@@ -18855,7 +18855,7 @@ body:has(#modpill.active) .one-change {
 }
 
 .session-results-footer-time{
-  font-family: 'NumbersFont';
+  font-family: var(--font-numbers);
   font-size: 16px;
   color: var(--text-general);
   flex: 0 0 auto;
@@ -18931,7 +18931,7 @@ body:has(#modpill.active) .one-change {
   color: var(--text-general);
   border-radius: 6px;
   padding: 0px 4px;
-  font-family: 'NumbersFont', 'Formula1', sans-serif;
+  font-family: var(--font-numbers);
   font-size: 14px;
   text-align: center;
   height: 20px;
@@ -19115,7 +19115,7 @@ body:has(#modpill.active) .one-change {
 }
 
 .session-results-position {
-  font-family: 'NumbersBold';
+  font-family: var(--font-numbers-bold);
   font-size: 16px;
   height: 32px;
   display: flex;
@@ -19126,7 +19126,7 @@ body:has(#modpill.active) .one-change {
 }
 
 .session-results-gained-lost {
-  font-family: 'NumbersFont';
+  font-family: var(--font-numbers);
   font-size: 13px;
   display: flex;
   align-items: center;
@@ -19177,7 +19177,7 @@ body:has(#modpill.active) .one-change {
 
 .session-results-dotd {
   color: var(--positive-general);
-  font-family: "Formula1Bold";
+  font-family: var(--font-bold);
   font-size: 12px;
   margin-left: 6px;
   flex: 0 0 auto;
@@ -19200,7 +19200,7 @@ body:has(#modpill.active) .one-change {
 }
 
 .session-results-team-name {
-  font-family: "Formula1Bold";
+  font-family: var(--font-bold);
   color: var(--text-general);
   text-transform: uppercase;
   min-width: 0;
@@ -19212,7 +19212,7 @@ body:has(#modpill.active) .one-change {
 .session-results-engine-name {
   color: var(--text-secondary);
   text-transform: uppercase;
-  font-family: "Formula1";
+  font-family: var(--font-regular);
   font-size: 13px;
   white-space: nowrap;
   flex: 0 0 auto;
@@ -19250,7 +19250,7 @@ body:has(#modpill.active) .one-change {
 .session-results-laps,
 .session-results-quali-lap,
 .session-results-time{
-  font-family: 'NumbersFont';
+  font-family: var(--font-numbers);
   font-size: 14px;
   display: flex;
   align-items: center;
@@ -19260,7 +19260,7 @@ body:has(#modpill.active) .one-change {
 }
 
 .session-results-points{
-  font-family: 'NumbersFont';
+  font-family: var(--font-numbers);
   font-size: 16px;
   height: 32px;
   display: flex;
@@ -19278,7 +19278,7 @@ body:has(#modpill.active) .one-change {
   font-size: 14px;
   white-space: nowrap;
   color: var(--text-secondary);
-  font-family: 'NumbersFont';
+  font-family: var(--font-numbers);
 }
 
 .session-results-grid-position.penalty {
@@ -19287,7 +19287,7 @@ body:has(#modpill.active) .one-change {
 
 .session-results-points.positive {
   color: var(--positive-general);
-  font-family: 'NumbersBold';
+  font-family: var(--font-numbers-bold);
 }
 
 .session-results-row:has(.session-results-position.champion) .session-results-position {

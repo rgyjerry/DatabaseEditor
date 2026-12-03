@@ -153,7 +153,8 @@ let tempImageData = null;
 let lastVisibleIndex = 0;
 let viewerLoaded = false;
 
-export let selectedTheme = "default-theme";
+export const DEFAULT_THEME = "canvas-theme";
+export let selectedTheme = DEFAULT_THEME;
 let isNightlyHost = false;
 let hasThemeAccess = false;
 
@@ -2661,9 +2662,9 @@ function syncNightlyThemeVisibility() {
     nightlyCard.classList.toggle("d-none", !showNightlyTheme);
 
     if (!showNightlyTheme && selectedTheme === "nightly-theme") {
-        selectedTheme = "default-theme";
+        selectedTheme = DEFAULT_THEME;
         localStorage.removeItem("theme");
-        document.body.className = "font default-theme";
+        applyThemeClass(selectedTheme);
         init_colors_dict(selectedTheme);
         updateToolbarThemeLogo();
     }
@@ -2681,8 +2682,15 @@ document.querySelectorAll(".one-theme").forEach(function (elem) {
     })
 });
 
+// Swap only the theme class, so other body classes (such as desktop-app) survive a theme change.
+function applyThemeClass(theme) {
+    const body = document.body;
+    Array.from(body.classList).filter(className => className.endsWith("-theme")).forEach(className => body.classList.remove(className));
+    body.classList.add("font", theme);
+}
+
 function changeTheme() {
-    document.querySelector("body").className = `font ${selectedTheme}`
+    applyThemeClass(selectedTheme)
     localStorage.setItem("theme", selectedTheme)
     init_colors_dict(selectedTheme)
     updateToolbarThemeLogo()
@@ -2694,6 +2702,12 @@ function changeTheme() {
 
 function loadTheme() {
     let theme = localStorage.getItem("theme")
+    // One-time move from the old default theme to the new default; later choices of "Classic" are kept.
+    if (theme === "default-theme" && !localStorage.getItem("canvasDefaultMigrated")) {
+        theme = DEFAULT_THEME;
+        localStorage.setItem("theme", theme);
+    }
+    localStorage.setItem("canvasDefaultMigrated", "1");
     const savedThemeButton = theme ? document.querySelector(`.one-theme[data-theme="${theme}"]`) : null;
 
     if (!theme && isNightlyHost && hasThemeAccess) {
@@ -2705,8 +2719,8 @@ function loadTheme() {
         localStorage.removeItem("theme");
     }
 
-    selectedTheme = savedThemeButton ? theme : (theme === "nightly-theme" ? "nightly-theme" : "default-theme")
-    document.querySelector("body").className = `font ${selectedTheme}`
+    selectedTheme = savedThemeButton ? theme : (theme === "nightly-theme" ? "nightly-theme" : DEFAULT_THEME)
+    applyThemeClass(selectedTheme)
 
     const activeTheme = document.querySelector(".one-theme.active")
     if (activeTheme) {

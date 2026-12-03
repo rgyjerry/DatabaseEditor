@@ -8,7 +8,7 @@
   <link rel="icon" href="../assets/images/logoAlter.png" type="image/png">
 </head>
 
-<body class="font">
+<body class="font canvas-theme">
   <div class="tech-grid"></div>
   <div class="glow-spot"></div>
   <div class="modal custom-modal fade" id="moddedTrackWarningModal" data-bs-backdrop="static" data-bs-keyboard="false">
@@ -90,7 +90,7 @@
                   <i class="redesigned-chevron"></i>
                 </button>
                 <ul class="redesigned-dropdown-menu dropdown-menu-end" id="juniorTeamContractMenu"
-                  style="font-family: Formula1;">
+                  style="font-family: var(--font-regular);">
                 </ul>
               </div>
             </div>
@@ -276,7 +276,7 @@
                   <i class="redesigned-chevron"></i>
                 </button>
                 <ul class="redesigned-dropdown-menu dropdown-menu-end" id="teamContractMenu"
-                  style="font-family: Formula1;">
+                  style="font-family: var(--font-regular);">
                   <a class="redesigned-dropdown-item bold-font" style="cursor: pointer;" data-teamid="1">
                     <div class="team-menu-logo">
                       <img src="../assets/images/logos/ferrari.png" class="team-menu-ferrari">
@@ -458,7 +458,7 @@
                         <span class="dropdown-label">HAAS</span>
                         <i class="redesigned-chevron"></i>
                       </button>
-                      <ul class="redesigned-dropdown-menu team-select-menu" style="font-family: Formula1;">
+                      <ul class="redesigned-dropdown-menu team-select-menu" style="font-family: var(--font-regular);">
                         <a class="redesigned-dropdown-item bold-font" data-value="haas">
                           <img src="../assets/images/logos/haas.png" class="haaslogo non-changable">
                           <div>HAAS</div>
@@ -486,7 +486,7 @@
                         <span class="dropdown-label">ALPHA TAURI</span>
                         <i class="redesigned-chevron"></i>
                       </button>
-                      <ul class="redesigned-dropdown-menu team-select-menu" style="font-family: Formula1;">
+                      <ul class="redesigned-dropdown-menu team-select-menu" style="font-family: var(--font-regular);">
                         <a class="redesigned-dropdown-item bold-font" data-value="alphatauri">
                           <div class="alphatauri-logo-container">
                             <div class="alphataurilogo non-changable"></div>
@@ -539,7 +539,7 @@
                         <span class="dropdown-label">ALPINE</span>
                         <i class="redesigned-chevron"></i>
                       </button>
-                      <ul class="redesigned-dropdown-menu team-select-menu" style="font-family: Formula1;">
+                      <ul class="redesigned-dropdown-menu team-select-menu" style="font-family: var(--font-regular);">
                         <a class="redesigned-dropdown-item bold-font" data-value="alpine">
                           <div class="alpine-logo-container">
                             <div class="alpinelogo non-changable"></div>
@@ -588,7 +588,7 @@
                         <span class="dropdown-label">WILLIAMS</span>
                         <i class="redesigned-chevron"></i>
                       </button>
-                      <ul class="redesigned-dropdown-menu team-select-menu" style="font-family: Formula1;">
+                      <ul class="redesigned-dropdown-menu team-select-menu" style="font-family: var(--font-regular);">
                         <a class="redesigned-dropdown-item bold-font" data-value="williams">
                           <div class="williamslogo non-changable"></div>
                           <div>WILLIAMS</div>
@@ -615,7 +615,7 @@
                         <span class="dropdown-label">ALFA ROMEO</span>
                         <i class="redesigned-chevron"></i>
                       </button>
-                      <ul class="redesigned-dropdown-menu team-select-menu" style="font-family: Formula1;">
+                      <ul class="redesigned-dropdown-menu team-select-menu" style="font-family: var(--font-regular);">
                         <a class="redesigned-dropdown-item bold-font" data-value="alfa">
                           <img src="../assets/images/logos/alfaromeo.png" class="alfalogo non-changable">
                           <div class="">ALFA ROMEO</div>
@@ -654,7 +654,7 @@
                         <span class="dropdown-label">RED BULL</span>
                         <i class="redesigned-chevron"></i>
                       </button>
-                      <ul class="redesigned-dropdown-menu team-select-menu" style="font-family: Formula1;">
+                      <ul class="redesigned-dropdown-menu team-select-menu" style="font-family: var(--font-regular);">
                         <a class="redesigned-dropdown-item bold-font" data-value="redbull">
                           <img src="../assets/images/logos/redbull.png" class="redbulllogo non-changable">
                           <div>RED BULL</div>
@@ -680,7 +680,7 @@
                         <span class="dropdown-label">ASTON MARTIN</span>
                         <i class="redesigned-chevron"></i>
                       </button>
-                      <ul class="redesigned-dropdown-menu team-select-menu" style="font-family: Formula1;">
+                      <ul class="redesigned-dropdown-menu team-select-menu" style="font-family: var(--font-regular);">
                         <a class="redesigned-dropdown-item bold-font" data-value="aston">
                           <img src="../assets/images/logos/astonMartin.png" class="astonlogo non-changable">
                           <div class="">ASTON MARTIN</div>
@@ -908,9 +908,31 @@
               <div class="theme-options">
                 <span class="modal-subtitle bold-font">Choose a theme</span>
                 <div class="themes-grid">
-                  <div class="one-theme active" id="defaultTheme" data-theme="default-theme">
+                  <div class="one-theme active" id="canvasTheme" data-theme="canvas-theme">
                     <div class="theme-title">
-                      <span>Default</span>
+                      <span>Canvas</span>
+                      <i class="bi bi-check-lg"></i>
+                    </div>
+                    <div class="theme-colors">
+                      <div class="background-color"></div>
+                      <div class="primary-color"></div>
+                      <div class="secondary-color"></div>
+                    </div>
+                  </div>
+                  <div class="one-theme" id="canvasDarkTheme" data-theme="canvas-dark-theme">
+                    <div class="theme-title">
+                      <span>Canvas dark</span>
+                      <i class="bi bi-check-lg"></i>
+                    </div>
+                    <div class="theme-colors">
+                      <div class="background-color"></div>
+                      <div class="primary-color"></div>
+                      <div class="secondary-color"></div>
+                    </div>
+                  </div>
+                  <div class="one-theme" id="defaultTheme" data-theme="default-theme">
+                    <div class="theme-title">
+                      <span>Classic</span>
                       <i class="bi bi-check-lg"></i>
                     </div>
                     <div class="theme-colors">
@@ -1435,7 +1457,7 @@
                     <span class="dropdown-label">Year</span>
                     <i class="redesigned-chevron"></i>
                   </button>
-                  <ul class="redesigned-dropdown-menu" id="yearMenuH2H" style="font-family: Formula1;">
+                  <ul class="redesigned-dropdown-menu" id="yearMenuH2H" style="font-family: var(--font-regular);">
                   </ul>
                 </div>
               </div>
@@ -1834,7 +1856,7 @@
                 <span class="dropdown-label">Graph type</span>
                 <i class="redesigned-chevron"></i>
               </button>
-              <ul class="redesigned-dropdown-menu" id="graphTypeDropdown" style="font-family: Formula1;">
+              <ul class="redesigned-dropdown-menu" id="graphTypeDropdown" style="font-family: var(--font-regular);">
                 <a class="redesigned-dropdown-item" style="cursor: pointer;" id="raceForm">Race form</a>
                 <a class="redesigned-dropdown-item" style="cursor: pointer;" id="qualiForm">Qualifying form</a>
                 <a class="redesigned-dropdown-item" style="cursor: pointer;" id="pointsProgression">Points
@@ -2054,7 +2076,7 @@
                 <span class="dropdown-label">Points</span>
                 <i class="redesigned-chevron"></i>
               </button>
-              <ul class="redesigned-dropdown-menu" id="tableTypeDropdown" style="font-family: Formula1;">
+              <ul class="redesigned-dropdown-menu" id="tableTypeDropdown" style="font-family: var(--font-regular);">
                 <a class="redesigned-dropdown-item" style="cursor: pointer;" id="pointspill"
                   data-value="points">Points</a>
                 <a class="redesigned-dropdown-item" style="cursor: pointer;" id="pospill" data-value="pos">Positions</a>
@@ -2105,7 +2127,7 @@
                 <span class="dropdown-label">F1</span>
                 <i class="redesigned-chevron"></i>
               </button>
-              <ul class="redesigned-dropdown-menu" id="seriesTypeDropdown" style="font-family: Formula1;">
+              <ul class="redesigned-dropdown-menu" id="seriesTypeDropdown" style="font-family: var(--font-regular);">
                 <a class="redesigned-dropdown-item" style="cursor: pointer;" data-value="1">F1</a>
                 <a class="redesigned-dropdown-item" style="cursor: pointer;" data-value="2">F2</a>
                 <a class="redesigned-dropdown-item" style="cursor: pointer;" data-value="3">F3</a>
@@ -2116,7 +2138,7 @@
                 <span class="dropdown-label">Records</span>
                 <i class="redesigned-chevron"></i>
               </button>
-              <ul class="redesigned-dropdown-menu" id="recordsTypeDropdown" style="font-family: Formula1;">
+              <ul class="redesigned-dropdown-menu" id="recordsTypeDropdown" style="font-family: var(--font-regular);">
                 <a class="redesigned-dropdown-item" style="cursor: pointer;" id="reviewpill"
                   data-value="seasonreview">Season review</a>
                 <a class="redesigned-dropdown-item" style="cursor: pointer;" id="standingspill"
@@ -2153,7 +2175,7 @@
                   <span class="dropdown-label">Year</span>
                   <i class="redesigned-chevron"></i>
                 </button>
-                <ul class="redesigned-dropdown-menu" id="yearMenu" style="font-family: Formula1;">
+                <ul class="redesigned-dropdown-menu" id="yearMenu" style="font-family: var(--font-regular);">
                 </ul>
               </div>
               <div class="button-with-icon d-none" id="sessionResultsSessionStepButton">
@@ -2290,7 +2312,7 @@
                 <span class="dropdown-label">Drivers</span>
                 <i class="redesigned-chevron"></i>
               </button>
-              <ul class="redesigned-dropdown-menu" id="stafftransfersMenu" style="font-family: Formula1;"
+              <ul class="redesigned-dropdown-menu" id="stafftransfersMenu" style="font-family: var(--font-regular);"
                 data-bs-display="static">
                 <a class="redesigned-dropdown-item" data-value="drivers">Drivers</a>
                 <a class="redesigned-dropdown-item" data-value="staff">Staff</a>
@@ -2659,7 +2681,7 @@
                 <span class="dropdown-label">Staff Type</span>
                 <i class="redesigned-chevron"></i>
               </button>
-              <ul class="redesigned-dropdown-menu" id="staffMenu" style="font-family: Formula1;">
+              <ul class="redesigned-dropdown-menu" id="staffMenu" style="font-family: var(--font-regular);">
                 <a class="redesigned-dropdown-item" data-list="fulldriverlist" data-spaceStats="driverStats"
                   id="driverStatsDrop">Drivers</a>
                 <a class="redesigned-dropdown-item" data-list="fullTechnicalList" data-spaceStats="chiefStats">Technical chiefs</a>
@@ -2769,7 +2791,7 @@
                           <span class="info-text flag-text">Placeholder</span>
                           <i class="redesigned-chevron"></i>
                         </button>
-                        <ul class="redesigned-dropdown-menu" id="nationalityMenu" style="font-family: Formula1;"></ul>
+                        <ul class="redesigned-dropdown-menu" id="nationalityMenu" style="font-family: var(--font-regular);"></ul>
                       </div>
                       <div class="custom-separator"></div>
                       <div class="image-and-text">
@@ -3509,7 +3531,7 @@
                 <span class="span dropdown-label">Team</span>
                 <i class="redesigned-chevron"></i>
               </button>
-              <ul class="redesigned-dropdown-menu" id="teamMenu" style="font-family: Formula1;">
+              <ul class="redesigned-dropdown-menu" id="teamMenu" style="font-family: var(--font-regular);">
                 <a class="redesigned-dropdown-item bold-font" style="cursor: pointer;" data-teamid="1">
                   <div class="team-menu-logo">
                     <img src="../assets/images/logos/ferrari.png" class="team-menu-ferrari">
@@ -3664,7 +3686,7 @@
                     <span class="dropdown-label" id="engineLabel">Engine</span>
                     <i class="redesigned-chevron"></i>
                   </button>
-                  <ul class="redesigned-dropdown-menu" id="engineMenu" style="font-family: Formula1;">
+                  <ul class="redesigned-dropdown-menu" id="engineMenu" style="font-family: var(--font-regular);">
                     <a class="redesigned-dropdown-item" style="cursor: pointer;" data-engine="1">Ferrari</a>
                     <a class="redesigned-dropdown-item" style="cursor: pointer;" data-engine="4">Red Bull
                       Powertrains</a>
@@ -3712,7 +3734,7 @@
                           <span class="objective-label dropdown-label">Constructor's champion</span>
                           <i class="redesigned-chevron"></i>
                         </button>
-                        <ul class="redesigned-dropdown-menu" id="objectiveMenu" style="font-family: Formula1;">
+                        <ul class="redesigned-dropdown-menu" id="objectiveMenu" style="font-family: var(--font-regular);">
                           <a class="redesigned-dropdown-item" style="cursor: pointer;" id="longTermObj0">Constructor's champion</a>
                           <a class="redesigned-dropdown-item" style="cursor: pointer;" id="longTermObj1">Podium contender</a>
                           <a class="redesigned-dropdown-item" style="cursor: pointer;" id="longTermObj2">Points contender</a>
@@ -4224,7 +4246,7 @@
                   <span class="dropdown-label">Add race</span>
                   <i class="redesigned-chevron"></i>
                 </button>
-                <ul class="redesigned-dropdown-menu" id="addTrackMenu" style="font-family: Formula1;">
+                <ul class="redesigned-dropdown-menu" id="addTrackMenu" style="font-family: var(--font-regular);">
                 </ul>
               </div>
               <div class="close-modal" id="deleteTracks">
@@ -4349,7 +4371,7 @@
                     <span class="dropdown-label">Point system</span>
                     <i class="redesigned-chevron"></i>
                   </button>
-                  <ul class="redesigned-dropdown-menu" id="regPointSchemeMenu" style="font-family: Formula1;"></ul>
+                  <ul class="redesigned-dropdown-menu" id="regPointSchemeMenu" style="font-family: var(--font-regular);"></ul>
                 </div>
                 <div class="button-with-icon" id="regCreatePointScheme">
                   <i class="bi bi-plus-circle"></i>
@@ -4377,7 +4399,7 @@
                     <span class="dropdown-label">Resource package</span>
                     <i class="redesigned-chevron"></i>
                   </button>
-                  <ul class="redesigned-dropdown-menu" id="regResourcePackageMenu" style="font-family: Formula1;"></ul>
+                  <ul class="redesigned-dropdown-menu" id="regResourcePackageMenu" style="font-family: var(--font-regular);"></ul>
                 </div>
                 <div class="button-with-icon" id="regCreateResourcePackage">
                   <i class="bi bi-plus-circle"></i>

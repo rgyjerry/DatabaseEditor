@@ -1,5 +1,15 @@
 :root {
     /*
+  FONT TOKENS
+  Every font-family in styles.css reads one of these, so a theme can swap the type in one place.
+  */
+    --font-regular: 'Formula1';
+    --font-bold: 'Formula1Bold';
+    --font-numbers: 'NumbersFont';
+    --font-numbers-bold: 'NumbersBold';
+    --font-display: 'Formula1Dark';
+
+    /*
   GENERAL COLORS
   */
 

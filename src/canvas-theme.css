@@ -1,0 +1,636 @@
+/*
+  Canvas themes (light "Canvas", the default, and "Canvas dark").
+
+  Colours, type scale, spacing, radii and component styles follow the Claude DESIGN.md from
+  VoltAgent/awesome-design-md (MIT licence, see NOTICE.md). Its commercial fonts are replaced by
+  bundled open-licence fonts: Inter (sans) and Source Serif 4 (serif), both SIL OFL 1.1
+  (assets/fonts/font-licences).
+
+  Structure:
+  1. Fonts
+  2. Design tokens (--cv-*), defined once
+  3. Semantic tokens per theme (light / dark)
+  4. Mapping of the editor's existing variables onto the tokens
+  5. Component styles shared by both Canvas themes
+  Other themes are untouched: everything below section 2 is scoped to the two Canvas body classes.
+*/
+
+/* 1. Fonts ---------------------------------------------------------------- */
+
+@font-face {
+  font-family: 'Canvas Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../assets/fonts/inter-latin-wght-normal.woff2") format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Canvas Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../assets/fonts/inter-latin-ext-wght-normal.woff2") format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* The editor marks emphasis by switching family (.bold-font), not by weight.
+   This face pins the same variable font to weight 600 so that switch still works. */
+@font-face {
+  font-family: 'Canvas Sans Strong';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("../assets/fonts/inter-latin-wght-normal.woff2") format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Canvas Sans Strong';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("../assets/fonts/inter-latin-ext-wght-normal.woff2") format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Canvas Serif';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url("../assets/fonts/source-serif-4-latin-opsz-normal.woff2") format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Canvas Serif';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url("../assets/fonts/source-serif-4-latin-ext-opsz-normal.woff2") format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* 2. Design tokens -------------------------------------------------------- */
+
+:root {
+  /* Colours */
+  --cv-primary: #cc785c;
+  --cv-primary-active: #a9583e;
+  --cv-primary-disabled: #e6dfd8;
+  --cv-ink: #141413;
+  --cv-body: #3d3d3a;
+  --cv-body-strong: #252523;
+  --cv-muted: #6c6a64;
+  --cv-muted-soft: #8e8b82;
+  --cv-hairline: #e6dfd8;
+  --cv-hairline-soft: #ebe6df;
+  --cv-canvas: #faf9f5;
+  --cv-surface-soft: #f5f0e8;
+  --cv-surface-card: #efe9de;
+  --cv-surface-cream-strong: #e8e0d2;
+  --cv-surface-dark: #181715;
+  --cv-surface-dark-elevated: #252320;
+  --cv-surface-dark-soft: #1f1e1b;
+  --cv-on-primary: #ffffff;
+  --cv-on-dark: #faf9f5;
+  --cv-on-dark-soft: #a09d96;
+  --cv-accent-teal: #5db8a6;
+  --cv-accent-amber: #e8a55a;
+  --cv-success: #5db872;
+  --cv-warning: #d4a017;
+  --cv-error: #c64545;
+
+  /* Type */
+  --cv-font-sans: 'Canvas Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --cv-font-sans-strong: 'Canvas Sans Strong', 'Canvas Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --cv-font-serif: 'Canvas Serif', Georgia, "Times New Roman", serif;
+  --cv-display-xl: 64px;
+  --cv-display-lg: 48px;
+  --cv-display-md: 36px;
+  --cv-display-sm: 28px;
+  --cv-title-lg: 22px;
+  --cv-title-md: 18px;
+  --cv-title-sm: 16px;
+  --cv-body-md: 16px;
+  --cv-body-sm: 14px;
+  --cv-caption: 13px;
+  --cv-button: 14px;
+
+  /* Radii */
+  --cv-radius-xs: 4px;
+  --cv-radius-sm: 6px;
+  --cv-radius-md: 8px;
+  --cv-radius-lg: 12px;
+  --cv-radius-xl: 16px;
+  --cv-radius-pill: 9999px;
+
+  /* Spacing (4 px base) */
+  --cv-space-xxs: 4px;
+  --cv-space-xs: 8px;
+  --cv-space-sm: 12px;
+  --cv-space-md: 16px;
+  --cv-space-lg: 24px;
+  --cv-space-xl: 32px;
+  --cv-space-xxl: 48px;
+
+  /* Elevation: colour blocks first, shadow rare */
+  --cv-shadow-subtle: 0 1px 3px rgba(20, 20, 19, 0.08);
+}
+
+/* 3. Semantic tokens per theme ------------------------------------------- */
+
+body.canvas-theme {
+  --cv-bg: var(--cv-canvas);
+  --cv-panel: var(--cv-surface-soft);
+  --cv-card: var(--cv-surface-card);
+  --cv-card-strong: var(--cv-surface-cream-strong);
+  --cv-popover: var(--cv-canvas);
+  --cv-line: var(--cv-hairline);
+  --cv-line-soft: var(--cv-hairline-soft);
+  --cv-text: var(--cv-ink);
+  --cv-text-body: var(--cv-body);
+  --cv-text-muted: var(--cv-muted);
+  --cv-text-faint: var(--cv-muted-soft);
+  --cv-focus-ring: color-mix(in srgb, var(--cv-primary) 15%, transparent);
+  /* Semantic colours darkened towards ink so they stay readable as text on cream. */
+  --cv-success-text: color-mix(in srgb, var(--cv-success) 75%, var(--cv-ink));
+  --cv-warning-text: color-mix(in srgb, var(--cv-warning) 75%, var(--cv-ink));
+  --cv-error-text: var(--cv-error);
+  color-scheme: light;
+}
+
+body.canvas-dark-theme {
+  --cv-bg: var(--cv-surface-dark);
+  --cv-panel: var(--cv-surface-dark-soft);
+  --cv-card: var(--cv-surface-dark-elevated);
+  --cv-card-strong: color-mix(in srgb, var(--cv-on-dark) 8%, var(--cv-surface-dark-elevated));
+  --cv-popover: var(--cv-surface-dark-elevated);
+  --cv-line: color-mix(in srgb, var(--cv-on-dark) 10%, var(--cv-surface-dark));
+  --cv-line-soft: color-mix(in srgb, var(--cv-on-dark) 6%, var(--cv-surface-dark));
+  --cv-text: var(--cv-on-dark);
+  --cv-text-body: color-mix(in srgb, var(--cv-on-dark) 85%, var(--cv-on-dark-soft));
+  --cv-text-muted: var(--cv-on-dark-soft);
+  --cv-text-faint: var(--cv-muted-soft);
+  --cv-focus-ring: color-mix(in srgb, var(--cv-primary) 25%, transparent);
+  --cv-success-text: var(--cv-success);
+  --cv-warning-text: var(--cv-warning);
+  --cv-error-text: color-mix(in srgb, var(--cv-error) 80%, var(--cv-on-dark));
+  color-scheme: dark;
+}
+
+/* 4. Existing variables mapped onto the tokens --------------------------- */
+
+/* Variables that :root derives from other variables are re-derived here,
+   otherwise they would keep the Classic theme's colours. */
+body.canvas-theme,
+body.canvas-dark-theme {
+    --new-primary-transparent: color-mix(in srgb, var(--new-primary) 25%, var(--elements));
+    --new-primary-background-dropdown: color-mix(in srgb, var(--new-primary) 25%, var(--elements));
+    --new-primary-background-dropdown-items: color-mix(in srgb, var(--new-primary) 45%, var(--elements));
+    --new-secondary-transparent: color-mix(in srgb, var(--new-secondary) 25%, var(--elements));
+    --primary-gradient: linear-gradient(to right, var(--new-primary) 0%, #ffb38c 100%);
+    --scrollbar-hover: color-mix(in srgb, var(--white-general) 70%, var(--elements));
+    --rate-ok-bg: color-mix(in srgb, var(--rate-ok-color) 30%, transparent);
+    --rate-warning-bg: color-mix(in srgb, var(--rate-warning-color) 30%, transparent);
+    --rate-danger-bg: color-mix(in srgb, var(--rate-danger-color) 30%, transparent);
+    --rate-blocked-bg: color-mix(in srgb, var(--rate-blocked-color) 30%, transparent);
+    --tech-grid-color: var(--text-general);
+    --tech-grid-line: color-mix(in srgb, var(--tech-grid-color) 2%, transparent);
+    --tech-grid-highlight-color: var(--new-primary);
+    --negative-transparent: color-mix(in srgb, var(--negative-general) 25%, var(--elements));
+    --positive-transparent: color-mix(in srgb, var(--positive-general) 25%, var(--elements));
+    --switch-border-on: var(--new-primary);
+    --switch-border-off: var(--text-general);
+    --redbull-primary-transparent: color-mix(in srgb, var(--redbull-primary) 30%, var(--elements));
+    --redbull-secondary-transparent: color-mix(in srgb, var(--redbull-secondary) 30%, var(--elements));
+    --redbull-primary-transparent-original: color-mix(in srgb, var(--redbull-original) 30%, var(--elements));
+    --redbull-secondary-transparent-original: color-mix(in srgb, var(--redbull-secondary-original) 30%, var(--elements));
+    --ford-primary-transparent: color-mix(in srgb, var(--ford-primary) 18%, var(--elements));
+    --ford-secondary-transparent: color-mix(in srgb, var(--ford-secondary) 18%, var(--elements));
+    --ferrari-primary-transparent: color-mix(in srgb, var(--ferrari-primary) 18%, var(--elements));
+    --general-secondary-transparent: color-mix(in srgb, var(--general-secondary) 18%, var(--elements));
+    --mercedes-primary-transparent: color-mix(in srgb, var(--mercedes-primary) 18%, var(--elements));
+    --mclaren-primary-transparent: color-mix(in srgb, var(--mclaren-primary) 18%, var(--elements));
+    --mclaren-secondary-transparent: color-mix(in srgb, var(--mclaren-secondary) 18%, var(--elements));
+    --williams-primary-transparent: color-mix(in srgb, var(--williams-primary) 18%, var(--elements));
+    --williams-primary-transparent-original: color-mix(in srgb, var(--williams-original) 18%, var(--elements));
+    --williams-secondary-transparent: color-mix(in srgb, var(--williams-secondary) 18%, var(--elements));
+    --williams-secondary-transparent-original: color-mix(in srgb, var(--williams-secondary-original) 18%, var(--elements));
+    --bmw-primary-transparent: color-mix(in srgb, var(--bmw-primary) 18%, var(--elements));
+    --bmw-secondary-transparent: color-mix(in srgb, var(--bmw-secondary) 18%, var(--elements));
+    --haas-primary-transparent: color-mix(in srgb, var(--haas-primary) 18%, var(--elements));
+    --haas-secondary-transparent: color-mix(in srgb, var(--haas-secondary) 18%, var(--elements));
+    --haas-primary-transparent-original: color-mix(in srgb, var(--haas-original) 18%, var(--elements));
+    --haas-secondary-transparent-original: color-mix(in srgb, var(--haas-secondary-original) 18%, var(--elements));
+    --alphatauri-primary-transparent: color-mix(in srgb, var(--alphatauri-primary) 18%, var(--elements));
+    --alphatauri-primary-transparent-original: color-mix(in srgb, var(--alphatauri-original) 18%, var(--elements));
+    --alphatauri-secondary-transparent: color-mix(in srgb, var(--alphatauri-secondary) 18%, var(--elements));
+    --alphatauri-secondary-transparent-original: color-mix(in srgb, var(--alphatauri-secondary-original) 18%, var(--elements));
+    --sauber-primary-transparent: color-mix(in srgb, var(--sauber-primary) 18%, var(--elements));
+    --alpine-primary-transparent: color-mix(in srgb, var(--alpine-primary) 18%, var(--elements));
+    --alpine-primary-transparent-original: color-mix(in srgb, var(--alpine-original) 18%, var(--elements));
+    --alpine-secondary-transparent: color-mix(in srgb, var(--alpine-secondary) 18%, var(--elements));
+    --alpine-secondary-transparent-original: color-mix(in srgb, var(--alpine-secondary-original) 18%, var(--elements));
+    --renault-primary-transparent: color-mix(in srgb, var(--renault-primary) 18%, var(--elements));
+    --cadillac-primary-transparent: color-mix(in srgb, var(--cadillac-primary) 18%, var(--elements));
+    --cadillac-secondary-transparent: color-mix(in srgb, var(--cadillac-secondary) 18%, var(--elements));
+    --aston-primary-transparent: color-mix(in srgb, var(--aston-primary) 18%, var(--elements));
+    --aston-secondary-transparent: color-mix(in srgb, var(--aston-secondary) 18%, var(--elements));
+    --aston-primary-transparent-original: color-mix(in srgb, var(--aston-original) 18%, var(--elements));
+    --aston-secondary-transparent-original: color-mix(in srgb, var(--aston-secondary-original) 18%, var(--elements));
+    --racingpoint-primary-transparent: color-mix(in srgb, var(--racingpoint-primary) 18%, var(--elements));
+    --racingpoint-secondary-transparent: color-mix(in srgb, var(--racingpoint-secondary) 18%, var(--elements));
+    --jordan-primary-transparent: color-mix(in srgb, var(--jordan-primary) 18%, var(--elements));
+    --jordan-secondary-transparent: color-mix(in srgb, var(--jordan-secondary) 18%, var(--elements));
+    --alfa-primary-transparent: color-mix(in srgb, var(--alfa-primary) 18%, var(--elements));
+    --alfa-primary-transparent-original: color-mix(in srgb, var(--alfa-original) 18%, var(--elements));
+    --alfa-secondary-transparent: color-mix(in srgb, var(--alfa-secondary) 18%, var(--elements));
+    --alfa-secondary-transparent-original: color-mix(in srgb, var(--alfa-secondary-original) 18%, var(--elements));
+    --audi-primary-transparent: color-mix(in srgb, var(--audi-primary) 18%, var(--elements));
+    --audi-secondary-transparent: color-mix(in srgb, var(--audi-secondary) 18%, var(--elements));
+    --toyota-primary-transparent: color-mix(in srgb, var(--toyota-primary) 18%, var(--elements));
+    --toyota-secondary-transparent: color-mix(in srgb, var(--toyota-secondary) 18%, var(--elements));
+    --porsche-primary-transparent: color-mix(in srgb, var(--porsche-primary) 18%, var(--elements));
+    --porsche-secondary-transparent: color-mix(in srgb, var(--porsche-secondary) 18%, var(--elements));
+    --brawn-primary-transparent: color-mix(in srgb, var(--brawn-primary) 18%, var(--elements));
+    --brawn-secondary-transparent: color-mix(in srgb, var(--brawn-secondary) 18%, var(--elements));
+    --stake-primary-transparent: color-mix(in srgb, var(--stake-primary) 18%, var(--elements));
+    --stake-secondary-transparent: color-mix(in srgb, var(--stake-secondary) 18%, var(--elements));
+    --visarb-primary-transparent: color-mix(in srgb, var(--visarb-primary) 18%, var(--elements));
+    --visarb-secondary-transparent: color-mix(in srgb, var(--visarb-secondary) 18%, var(--elements));
+    --hugo-primary-transparent: color-mix(in srgb, var(--hugo-primary) 18%, var(--elements));
+    --hugo-secondary-transparent: color-mix(in srgb, var(--hugo-secondary) 18%, var(--elements));
+    --lotus-primary-transparent: color-mix(in srgb, var(--lotus-primary) 18%, var(--elements));
+    --lotus-secondary-transparent: color-mix(in srgb, var(--lotus-secondary) 18%, var(--elements));
+    --andretti-primary-transparent: color-mix(in srgb, var(--andretti-primary) 18%, var(--elements));
+    --andretti-secondary-transparent: color-mix(in srgb, var(--andretti-secondary) 18%, var(--elements));
+    --custom-team-primary-transparent: color-mix(in srgb, var(--custom-team-primary) 18%, var(--elements));
+    --custom-team-secondary-transparent: color-mix(in srgb, var(--custom-team-secondary) 18%, var(--elements));
+}
+
+body.canvas-theme,
+body.canvas-dark-theme {
+  --font-regular: var(--cv-font-sans);
+  --font-bold: var(--cv-font-sans-strong);
+  --font-numbers: var(--cv-font-sans);
+  --font-numbers-bold: var(--cv-font-sans-strong);
+  --font-display: var(--cv-font-serif);
+
+  --background: var(--cv-bg);
+  --background-general: var(--cv-bg);
+  --generals: var(--cv-panel);
+  --superficials: var(--cv-card);
+  --tools-general: var(--cv-panel);
+  --dropdown-back: var(--cv-popover);
+  --dropdown-hover: var(--cv-card);
+  --custom-modal-back: var(--cv-popover);
+  --elements: var(--cv-card);
+  --elements-hover: var(--cv-card-strong);
+  --augment-buttons-bg: var(--cv-card-strong);
+  --augment-buttons-hover: var(--cv-line);
+  --component-general: var(--cv-card);
+  --component-general-hover: var(--cv-card-strong);
+  --component-general-hover-extra: var(--cv-line);
+  --overall-holder: var(--cv-card);
+  --active-general: var(--cv-panel);
+  --active-buttons-back: var(--cv-card-strong);
+  --background--buttons-hover: var(--cv-card-strong);
+  --prob-viewer-hover: var(--cv-card-strong);
+  --row-cell: var(--cv-bg);
+  --row-odd-cell: var(--cv-panel);
+  --special-columns: var(--cv-card);
+  --weather-vis-back: var(--cv-panel);
+  --weather-vis-border: var(--cv-line);
+  --h2h-back: var(--cv-panel);
+  --h2h-back-hover: var(--cv-card);
+  --mid-gray-contrast: var(--cv-card-strong);
+  --slight-contrast: var(--cv-line);
+  --separator: var(--cv-line);
+  --separator-light: var(--cv-line-soft);
+
+  --table-default: var(--cv-bg);
+  --table-default-odd: var(--cv-panel);
+  --table-header: var(--cv-card);
+  --table-hover: var(--cv-card-strong);
+  --table-hover-text: var(--cv-text);
+  --session-results-hover: var(--cv-card-strong);
+  --sessions-results-hover: var(--cv-card-strong);
+
+  --hero-title: var(--cv-text);
+  --text-general: var(--cv-text);
+  --text-general-transparent: color-mix(in srgb, var(--cv-text) 75%, transparent);
+  --text-in-front: var(--cv-text);
+  --white-general: var(--cv-text);
+  --logos-general: var(--cv-text);
+  --gold-gradient-text: var(--cv-text);
+  --dark-text: var(--cv-text-body);
+  --text-secondary: var(--cv-text-muted);
+  --text-muted: var(--cv-text-muted);
+  --modal-text: var(--cv-text-muted);
+  --text-tertiary: var(--cv-text-faint);
+  --disabled-text: var(--cv-text-faint);
+  --engine-table-name: var(--cv-text-muted);
+  --negative-text: var(--cv-bg);
+
+  --new-primary: var(--cv-primary);
+  --new-primary-dark: var(--cv-primary-active);
+  --new-primary-transparent: color-mix(in srgb, var(--cv-primary) 18%, var(--cv-card));
+  --text-selected: var(--cv-primary-active);
+  --new-secondary: var(--cv-accent-teal);
+  --new-secondary-dark: color-mix(in srgb, var(--cv-accent-teal) 75%, var(--cv-ink));
+  --new-secondary-transparent: color-mix(in srgb, var(--cv-accent-teal) 20%, var(--cv-card));
+  --text-selected-secondary: var(--new-secondary-dark);
+  --primary-gradient: linear-gradient(to right, var(--cv-primary) 0%, var(--cv-accent-amber) 100%);
+
+  --positive-general: var(--cv-success-text);
+  --positive-general-clicked: var(--cv-success);
+  --negative-general: var(--cv-error-text);
+  --negative-general-clicked: var(--cv-error);
+  --delete-div: var(--cv-error);
+  --modal-warning: color-mix(in srgb, var(--cv-error) 60%, transparent);
+  --modal-warning-text: var(--cv-error-text);
+  --rate-ok-color: var(--cv-success-text);
+  --rate-warning-color: var(--cv-warning-text);
+  --rate-danger-color: var(--cv-accent-amber);
+  --rate-blocked-color: var(--cv-error);
+
+  --box-shadow: rgba(20, 20, 19, 0.08);
+  --blur-color: color-mix(in srgb, var(--cv-ink) 35%, transparent);
+  --toast-background: var(--cv-popover);
+  --console-transparent: color-mix(in srgb, var(--cv-card) 80%, transparent);
+  --scrollbar-hover: var(--cv-text-muted);
+  --switch-border-off: var(--cv-text-muted);
+  --switch-thumb-color-off: var(--cv-text-faint);
+  --switch-thumb-color-on: var(--cv-primary);
+  --switch-thumb-color-focus: var(--cv-primary);
+
+  /* Flat canvas: no background grid or cursor glow. */
+  --tech-grid-line: transparent;
+  --tech-grid-highlight-opacity: 0;
+
+  /* Shadows are rare in this design. Popovers get a hairline ring instead of a drop shadow. */
+  --shadow-no: none;
+  --shadow-xs: none;
+  --shadow-s: none;
+  --shadow-m: 0 0 0 1px var(--cv-line), var(--cv-shadow-subtle);
+  --shadow-l: 0 0 0 1px var(--cv-line), var(--cv-shadow-subtle);
+  --shadow-red: 0 0 0 1px color-mix(in srgb, var(--cv-error) 40%, transparent);
+
+  --general-secondary: var(--cv-text);
+}
+
+/* Light canvas: team and medal colours that are too pale on cream, as in the Light theme. */
+body.canvas-theme {
+  --mercedes-primary: #13c2a2;
+  --haas-primary: #57575a;
+  --table-first: #c5ad4d;
+  --table-second: #797b80;
+  --table-third: #b87a3c;
+  --table-dnf: #8b8b8b;
+  --mentality-neutral: var(--cv-ink);
+  --mentality-negative: #8a8100;
+}
+
+/* 5. Components ----------------------------------------------------------- */
+
+body.canvas-theme,
+body.canvas-dark-theme {
+  color: var(--cv-text);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Display type: serif at weight 400 with negative tracking. */
+:is(body.canvas-theme, body.canvas-dark-theme) .hero-title {
+  font-family: var(--cv-font-serif);
+  font-weight: 400;
+  font-size: var(--cv-display-xl);
+  line-height: 1.05;
+  letter-spacing: -1.5px;
+  text-transform: none;
+  text-shadow: none;
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) .gradient-text {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: var(--cv-text);
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) .general-top-panel .title,
+:is(body.canvas-theme, body.canvas-dark-theme) .transfer-top-panel .title,
+:is(body.canvas-theme, body.canvas-dark-theme) .modal-title {
+  font-family: var(--cv-font-serif) !important;
+  font-weight: 400;
+  font-size: var(--cv-display-sm);
+  line-height: 1.2;
+  letter-spacing: -0.3px;
+  color: var(--cv-text);
+}
+
+/* Primary action: the coral button. */
+:is(body.canvas-theme, body.canvas-dark-theme) .save-button {
+  background-color: var(--cv-primary);
+  color: var(--cv-on-primary);
+  border-radius: var(--cv-radius-md);
+  box-shadow: var(--cv-shadow-subtle);
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) .save-button:active {
+  background-color: var(--cv-primary-active);
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) .confirm-modal {
+  background-color: var(--cv-primary);
+  color: var(--cv-on-primary);
+  border-radius: var(--cv-radius-md);
+  padding: 10px 20px;
+  font-family: var(--cv-font-sans-strong);
+  font-size: var(--cv-button);
+  line-height: 1;
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) .confirm-modal:hover,
+:is(body.canvas-theme, body.canvas-dark-theme) .confirm-modal:active {
+  background-color: var(--cv-primary-active);
+  color: var(--cv-on-primary);
+}
+
+/* Secondary action: canvas button with a hairline outline. */
+:is(body.canvas-theme, body.canvas-dark-theme) .close-modal:not(.button-with-icon) {
+  background-color: var(--cv-popover);
+  color: var(--cv-text);
+  border: 1px solid var(--cv-line);
+  border-radius: var(--cv-radius-md);
+  padding: 9px 19px;
+  font-family: var(--cv-font-sans-strong);
+  font-size: var(--cv-button);
+  line-height: 1;
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) .close-modal:not(.button-with-icon):hover {
+  background-color: var(--cv-card);
+  color: var(--cv-text);
+}
+
+/* Text buttons in page headers behave like the design's category tabs. */
+:is(body.canvas-theme, body.canvas-dark-theme) .button-with-icon {
+  border-radius: var(--cv-radius-md);
+  font-size: var(--cv-button);
+  color: var(--cv-text-muted);
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) .button-with-icon:hover {
+  background-color: var(--cv-card);
+  color: var(--cv-text);
+}
+
+/* Inputs */
+:is(body.canvas-theme, body.canvas-dark-theme) .rounded-input {
+  background-color: var(--cv-popover);
+  color: var(--cv-text);
+  border: 1px solid var(--cv-line);
+  border-radius: var(--cv-radius-md);
+  padding: 10px 14px;
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) .rounded-input:focus,
+:is(body.canvas-theme, body.canvas-dark-theme) .custom-input-number:focus {
+  border-color: var(--cv-primary);
+  box-shadow: 0 0 0 3px var(--cv-focus-ring);
+  outline: none;
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) ::-webkit-input-placeholder {
+  color: var(--cv-text-faint);
+}
+
+/* Dropdowns */
+:is(body.canvas-theme, body.canvas-dark-theme) .redesigned-dropdown {
+  border-radius: var(--cv-radius-md);
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) .redesigned-dropdown-menu {
+  background-color: var(--cv-popover);
+  border-radius: var(--cv-radius-lg);
+  padding: var(--cv-space-xxs);
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) .redesigned-dropdown-menu > * {
+  border-radius: var(--cv-radius-sm);
+}
+
+/* Modals */
+:is(body.canvas-theme, body.canvas-dark-theme) .modal-content.custom-modal,
+:is(body.canvas-theme, body.canvas-dark-theme) .modal-content {
+  background-color: var(--cv-popover);
+  border: 1px solid var(--cv-line);
+  border-radius: var(--cv-radius-xl) !important;
+  overflow: hidden;
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) .custom-header,
+:is(body.canvas-theme, body.canvas-dark-theme) .custom-body,
+:is(body.canvas-theme, body.canvas-dark-theme) .custom-footer {
+  background-color: var(--cv-popover) !important;
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) .custom-header {
+  padding: var(--cv-space-lg) var(--cv-space-lg) var(--cv-space-sm);
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) .custom-body {
+  padding: 0 var(--cv-space-lg) var(--cv-space-xs);
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) .custom-footer {
+  padding: var(--cv-space-sm) var(--cv-space-lg) var(--cv-space-lg);
+  gap: var(--cv-space-xs);
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) .modal-backdrop.show {
+  background-color: var(--cv-ink);
+  opacity: 0.35;
+}
+
+/* Flat surfaces instead of glows: the active tab, dropdown and button states that other themes
+   light with a radial gradient get the design's card fill instead. */
+:is(body.canvas-theme, body.canvas-dark-theme) :is(.dropdown-manu a, .reload-container, .custom-dropdown, .new-custom-dropdown, .custom-confirm, .generalPills, .scriptPills)::before {
+  background: var(--cv-card);
+  border-radius: var(--cv-radius-md);
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) .custom-delete::before {
+  background: color-mix(in srgb, var(--cv-error) 14%, transparent);
+  border-radius: var(--cv-radius-md);
+}
+
+/* Toolbar wordmark and start-screen strapline in plain text colours. */
+:is(body.canvas-theme, body.canvas-dark-theme) .toolbar-title span {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: var(--cv-text);
+  animation: none;
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) #animatedText {
+  color: var(--cv-text-muted);
+}
+
+/* Theme picker swatches */
+#canvasTheme .background-color {
+  background-color: var(--cv-canvas);
+  border-top-left-radius: var(--cv-radius-xs);
+  border-bottom-left-radius: var(--cv-radius-xs);
+  box-shadow: inset 0 0 0 1px var(--cv-hairline);
+}
+
+#canvasTheme .primary-color,
+#canvasDarkTheme .primary-color {
+  background-color: var(--cv-primary);
+}
+
+#canvasTheme .secondary-color {
+  background-color: var(--cv-surface-card);
+  border-top-right-radius: var(--cv-radius-xs);
+  border-bottom-right-radius: var(--cv-radius-xs);
+}
+
+#canvasDarkTheme .background-color {
+  background-color: var(--cv-surface-dark);
+  border-top-left-radius: var(--cv-radius-xs);
+  border-bottom-left-radius: var(--cv-radius-xs);
+}
+
+#canvasDarkTheme .secondary-color {
+  background-color: var(--cv-surface-dark-elevated);
+  border-top-right-radius: var(--cv-radius-xs);
+  border-bottom-right-radius: var(--cv-radius-xs);
+}
+
+/* No coloured glow behind the page. */
+:is(body.canvas-theme, body.canvas-dark-theme) .glow-spot {
+  display: none;
+}
+
+/* Scrollbars: a quiet thumb rather than solid text colour. */
+:is(body.canvas-theme, body.canvas-dark-theme) ::-webkit-scrollbar-thumb {
+  background-color: var(--cv-text-faint) !important;
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) ::-webkit-scrollbar-thumb:hover {
+  background-color: var(--cv-text-muted) !important;
+}
+
+/* Attributes header: keep short labels on one line with the wider text face, and drop the
+   "years old" suffix (the labels already say Age and Retirement) so Overall still fits. */
+:is(body.canvas-theme, body.canvas-dark-theme) #edit_stats .title-and-details :is(.age-text, .form-check-label) {
+  white-space: nowrap;
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) #edit_stats .title-and-details .hiddable-text {
+  display: none;
+}

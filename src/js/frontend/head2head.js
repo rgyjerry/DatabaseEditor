@@ -1,4 +1,4 @@
-import { races_names, team_dict, combined_dict, lightColors, theme_colors, logos_disc } from "./config";
+import { races_names, team_dict, combined_dict, lightColors, theme_colors, logos_disc, themeFont } from "./config";
 import { game_version, custom_team, selectedTheme } from "./renderer";
 import { insert_space, manageColor, format_name } from "./transfers";
 import Chart from 'chart.js/auto';
@@ -119,7 +119,7 @@ export let colors_dict;
 Chart.register(ChartDataLabels);
 Chart.register(annotationPlugin);
 
-export function init_colors_dict(theme = "default-theme") {
+export function init_colors_dict(theme = "canvas-theme") {
     colors_dict = { "10": "#F91536", "11": theme_colors[theme].general_secondary, "20": "#F58020", "21": "#47c7fc", "30": "#3671C6", "31": "#ffd300", "40": "#6CD3BF", "41": theme_colors[theme].general_secondary, "50": "#F168BA", "51":  theme_colors[theme].general_secondary, "60": "#1868DB", "61": theme_colors[theme].general_secondary, "70": "#B6BABD", "71": "#f62039", "80": "#5E8FAA", "81": theme_colors[theme].general_secondary, "90": "#C92D4B", "91": theme_colors[theme].general_secondary, "100": "#358C75", "101": "#c3dc00", "320": "#ffffff", "321": "#000000" }
 }
 
@@ -1340,7 +1340,7 @@ function load_teams_points_graph(data) {
                     },
                     borderRadius: 5,
                     font: {
-                        family: "Formula1Bold"
+                        family: themeFont("bold")
                     }
 
                 },
@@ -1590,7 +1590,7 @@ function load_graphs_data(drivers) {
                         return context.dataIndex === findLastNonNaNIndex(context.dataset.data);
                     },
                     borderRadius: 5,
-                    font: { family: "Formula1Bold" }
+                    font: { family: themeFont("bold") }
                 }
             });
 
@@ -1706,7 +1706,7 @@ function createRaceChart(labelsArray, max) {
                         ticks: {
                             color: theme_colors[selectedTheme].labels,
                             font: {
-                                family: "Formula1Bold"
+                                family: themeFont("bold")
                             }
                         }
                     },
@@ -1726,7 +1726,7 @@ function createRaceChart(labelsArray, max) {
                                 return formatRacePositionTick(value);
                             },
                             font: {
-                                family: "Formula1Bold"
+                                family: themeFont("bold")
                             }
                         }
 
@@ -1778,18 +1778,18 @@ function createRaceChart(labelsArray, max) {
                             boxWidth: 25,
                             color: theme_colors[selectedTheme].labels,
                             font: {
-                                family: "Formula1"
+                                family: themeFont("regular")
                             }
                         },
                     },
                     tooltip: {
                         titleFont: {
-                            family: 'Formula1Bold',
+                            family: themeFont("bold"),
                             size: 16
 
                         },
                         bodyFont: {
-                            family: 'Formula1',
+                            family: themeFont("regular"),
                             size: 14
                         },
                         callbacks: {
@@ -1845,7 +1845,7 @@ function createQualiChart(labelsArray, max, q2_line) {
                         ticks: {
                             color: theme_colors[selectedTheme].labels,
                             font: {
-                                family: "Formula1Bold"
+                                family: themeFont("bold")
                             }
                         }
                     },
@@ -1859,7 +1859,7 @@ function createQualiChart(labelsArray, max, q2_line) {
                         ticks: {
                             color: theme_colors[selectedTheme].labels,
                             font: {
-                                family: "Formula1Bold"
+                                family: themeFont("bold")
                             }
                         }
 
@@ -1885,7 +1885,7 @@ function createQualiChart(labelsArray, max, q2_line) {
                                     content: 'Q2',
                                     position: 'start',
                                     font: {
-                                        family: "Formula1Bold",
+                                        family: themeFont("bold"),
                                         size: 12
                                     }
                                 }
@@ -1904,7 +1904,7 @@ function createQualiChart(labelsArray, max, q2_line) {
                                     content: 'Q3',
                                     position: 'start',
                                     font: {
-                                        family: "Formula1Bold",
+                                        family: themeFont("bold"),
                                         size: 12
                                     }
                                 }
@@ -1917,18 +1917,18 @@ function createQualiChart(labelsArray, max, q2_line) {
                             boxWidth: 25,
                             color: theme_colors[selectedTheme].labels,
                             font: {
-                                family: "Formula1"
+                                family: themeFont("regular")
                             }
                         },
                     },
                     tooltip: {
                         titleFont: {
-                            family: 'Formula1Bold',
+                            family: themeFont("bold"),
                             size: 16
 
                         },
                         bodyFont: {
-                            family: 'Formula1',
+                            family: themeFont("regular"),
                             size: 14
                         }
                     }
@@ -1977,7 +1977,7 @@ function createPointsChart(labelsArray) {
                         ticks: {
                             color: theme_colors[selectedTheme].labels,
                             font: {
-                                family: "Formula1Bold"
+                                family: themeFont("bold")
                             }
                         }
                     },
@@ -1988,7 +1988,7 @@ function createPointsChart(labelsArray) {
                         ticks: {
                             color: theme_colors[selectedTheme].labels,
                             font: {
-                                family: "Formula1Bold"
+                                family: themeFont("bold")
                             }
                         }
 
@@ -2001,18 +2001,18 @@ function createPointsChart(labelsArray) {
                             boxWidth: 25,
                             color: theme_colors[selectedTheme].labels,
                             font: {
-                                family: "Formula1"
+                                family: themeFont("regular")
                             }
                         },
                     },
                     tooltip: {
                         titleFont: {
-                            family: 'Formula1Bold',
+                            family: themeFont("bold"),
                             size: 16
 
                         },
                         bodyFont: {
-                            family: 'Formula1',
+                            family: themeFont("regular"),
                             size: 14
                         }
                     }
@@ -2047,7 +2047,7 @@ function createGapCharts(labelsArray, maxGapWinner, maxGapPole) {
                 ticks: {
                     color: theme_colors[selectedTheme].labels,
                     font: {
-                        family: "Formula1Bold"
+                        family: themeFont("bold")
                     }
                 }
             },
@@ -2059,7 +2059,7 @@ function createGapCharts(labelsArray, maxGapWinner, maxGapPole) {
                 ticks: {
                     color: theme_colors[selectedTheme].labels,
                     font: {
-                        family: "Formula1Bold"
+                        family: themeFont("bold")
                     }
                 }
             }
@@ -2074,17 +2074,17 @@ function createGapCharts(labelsArray, maxGapWinner, maxGapPole) {
                     boxWidth: 25,
                     color: theme_colors[selectedTheme].labels,
                     font: {
-                        family: "Formula1"
+                        family: themeFont("regular")
                     }
                 },
             },
             tooltip: {
                 titleFont: {
-                    family: 'Formula1Bold',
+                    family: themeFont("bold"),
                     size: 16
                 },
                 bodyFont: {
-                    family: 'Formula1',
+                    family: themeFont("regular"),
                     size: 14
                 },
                 callbacks: {

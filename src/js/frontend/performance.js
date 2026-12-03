@@ -1,5 +1,5 @@
 import { races_names, part_codes_abreviations, codes_dict, combined_dict, races_map, abreviations_dict, pars_abreviations, engine_stats_dict,
-    theme_colors
+    theme_colors, themeFont
   } from "./config";
 import { colors_dict, get_colors_dict } from "./head2head";
 import { manageSaveButton, game_version, attachHold, first_show_animation, selectedTheme, confirmModal, new_update_notifications, showNumberPrompt } from "./renderer";
@@ -2439,7 +2439,7 @@ function createPerformanceChart(labelsArray) {
                         ticks: {
                             color: theme_colors[selectedTheme].labels,
                             font: {
-                                family: "Formula1Bold"
+                                family: themeFont("bold")
                             }
                         }
                     },
@@ -2452,7 +2452,7 @@ function createPerformanceChart(labelsArray) {
                         ticks: {
                             color: theme_colors[selectedTheme].labels,
                             font: {
-                                family: "Formula1Bold"
+                                family: themeFont("bold")
                             },
                             callback: function (value) {
                                 return value.toFixed(1); // Mostrar solo un decimal
@@ -2474,19 +2474,19 @@ function createPerformanceChart(labelsArray) {
                             boxWidth: 25,
                             color: theme_colors[selectedTheme].labels,
                             font: {
-                                family: "Formula1"
+                                family: themeFont("regular")
                             }
                         },
                         display: false,
                     },
                     tooltip: {
                         titleFont: {
-                            family: 'Formula1Bold',
+                            family: themeFont("bold"),
                             size: 16
 
                         },
                         bodyFont: {
-                            family: 'Formula1',
+                            family: themeFont("regular"),
                             size: 14
                         }
                     }

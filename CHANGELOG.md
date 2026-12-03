@@ -4,6 +4,24 @@ All notable changes to this standalone Mac app adaptation are documented here.
 
 This project is based on the original [DatabaseEditor](https://github.com/IUrreta/DatabaseEditor) by [IUrreta](https://github.com/IUrreta), licensed under LGPL-3.0-or-later.
 
+## 3.6.3-local.3 - 2026-12-03
+
+### Added
+
+- New default theme "Canvas": a warm cream canvas with ink text, a coral accent for primary actions, a serif for page and modal titles and Inter for everything else. Colours, type scale, spacing and radii come from the Claude DESIGN.md in VoltAgent/awesome-design-md (MIT), defined once as CSS variables in `src/canvas-theme.css`.
+- "Canvas dark", the same design on the dark surfaces from that file.
+- Bundled open-licence fonts so the app works offline: Inter and Source Serif 4 (SIL OFL 1.1, licences in `assets/fonts/font-licences`).
+
+### Changed
+
+- The old default theme is now called "Classic" and keeps its look, as do all other themes. Saves of the theme setting that pointed at the old default move to Canvas once; choosing Classic again is remembered.
+- Every font in the stylesheet and in the charts now reads a font variable (`--font-regular`, `--font-bold`, `--font-numbers`, `--font-numbers-bold`, `--font-display`), so a theme can swap the type in one place.
+- Changing theme no longer removes other classes from the page body (such as the desktop-app marker).
+
+### Fixed
+
+- The Attributes radar chart now takes its colours from the active theme; it always used the Classic purple before.
+
 ## 3.6.3-local.2 - 2026-12-03
 
 ### Changed

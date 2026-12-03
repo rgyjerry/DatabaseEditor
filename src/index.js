@@ -24,3 +24,4 @@ import './js/frontend/devTools.js';
 
 import './themes.css'
 import './styles.css';
+import './canvas-theme.css';

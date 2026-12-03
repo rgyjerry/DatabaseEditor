@@ -118,7 +118,27 @@ export let engine_stats_dict = new Map([
     [19, "Gearbox durability"]
 ]);
 
+// Font family for Chart.js text, read from the active theme's CSS font tokens.
+export function themeFont(kind = "regular") {
+    const fallback = kind === "bold" ? "Formula1Bold" : "Formula1";
+    if (typeof document === "undefined" || !document.body) return fallback;
+    const value = getComputedStyle(document.body).getPropertyValue(kind === "bold" ? "--font-bold" : "--font-regular").trim();
+    return value || fallback;
+}
+
 export const theme_colors = {
+    "canvas-theme": {
+        "labels": "#3d3d3a",
+        "grid": "#e6dfd8",
+        "general_secondary": "#141413",
+        "engine_upgrade_line": "#e8a55acc"
+    },
+    "canvas-dark-theme": {
+        "labels": "#a09d96",
+        "grid": "#2f2e2b",
+        "general_secondary": "#faf9f5",
+        "engine_upgrade_line": "#e8a55acc"
+    },
     "default-theme": {
         "labels": "#dedde6",
         "grid": "#292929",
@@ -224,6 +244,7 @@ export const theme_colors = {
 }
 
 export const themeToolbarLogos = {
+    "canvas-theme": { src: "../assets/images/logoVectorCanvas.svg", className: "toolbar-logo--canvas" },
     "nightly-theme": { src: "../assets/images/logoNightly.svg", className: "toolbar-logo--nightly" },
     "ferrari-theme": { src: "../assets/images/logos/ferrari.png", className: "toolbar-logo--ferrari" },
     "redbull-theme": { src: "../assets/images/logos/redbull.png", className: "toolbar-logo--redbull" },
