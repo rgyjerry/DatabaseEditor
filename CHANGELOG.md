@@ -4,6 +4,34 @@ All notable changes to this standalone Mac app adaptation are documented here.
 
 This project is based on the original [DatabaseEditor](https://github.com/IUrreta/DatabaseEditor) by [IUrreta](https://github.com/IUrreta), licensed under LGPL-3.0-or-later.
 
+## 3.6.3-local.1 - 2026-12-03
+
+### Added
+
+- Merged upstream DatabaseEditor 3.6.3 (`release` branch up to 2026-10-30) as one squashed change, without the upstream history.
+- Records: import and export past seasons from a "Migrate results" menu, season records derived from imported results, side-by-side compact standings and a session rotation button in Session Results.
+- Attributes: create, import and export drivers and staff, with face images and a face gallery for generated staff.
+- Performance: Upgrades and Research bars, next-season expertise and research editing, engine condition editing, an Engine Components Life option, engines shown in the parts grid and team overall +/- targets in the overview.
+- Performance "More options": Equal Cars (with "Also update older parts"), Equal Engines and Grid Spread.
+- Calendar: copy the calendar from a past season and untick all sprints.
+- Team editor and Regulations views redesigned with cards; Refurbish all facilities button.
+- Support for external tracks and the France track, plus the F1CC and GCR themes and updated team logos.
+
+### Changed
+
+- Freeze car development now uses upstream's triggers: AI teams can still create parts, but their performance and expertise cannot improve. Manual performance edits, including the local Aero and part tools, lift the freeze while they run and restore it afterwards.
+- The local Game settings freeze control stays where it was; upstream's duplicate toggle in Performance "More options" is not shown.
+- Performance team rows truncate upstream's new engine label so the local Aero button still fits.
+
+### Removed
+
+- The 2026 Season mod, following upstream's removal of it.
+- The Performance attribute sort menu, following upstream's removal of it.
+
+### Notes
+
+- Left out upstream features that depend on removed or hosted systems: OpenAI and OpenRouter handlers, Patreon login and popups, the player nationality prompt (used only by News), News and Turning Point additions (preseason engine switch, player child, double-points fix, injured-driver return prompt), the Grand Chelem Racing promotion banner and Vercel configuration.
+
 ## 3.5.10-local.20 - 2026-05-14
 
 ### Fixed

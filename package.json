@@ -1,15 +1,19 @@
 {
   "name": "f1-manager-database-editor",
   "productName": "F1 Manager Database Editor",
-  "version": "3.5.10",
+  "version": "3.6.3",
   "description": "Standalone macOS app for editing F1 Manager save files locally",
   "main": "electron/main.js",
   "scripts": {
+    "dev": "node dev-server.js",
     "build": "webpack",
+    "build:dev": "node build-webpack.js development",
+    "build:prod": "node build-webpack.js production",
     "build:desktop": "LOCAL_DESKTOP_APP=true NODE_ENV=production webpack",
     "start:desktop": "npm run build:desktop && electron .",
     "package:mac": "npm run build:desktop && electron-builder --mac dir --publish=never",
-    "optimize:logos": "node scripts/optimize-team-logos.js"
+    "optimize:logos": "node scripts/optimize-team-logos.js",
+    "crop:faces": "node scripts/crop-face-images.js"
   },
   "repository": {
     "type": "git",

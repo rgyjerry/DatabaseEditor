@@ -3,25 +3,27 @@ import {
     resetViewer, generateYearsMenu, resetYearButtons, update_logo, setEngineAllocations, engine_names, new_drivers_table, new_teams_table,
     new_load_drivers_table, new_load_teams_table, addEngineName, deleteEngineName, reloadTables,
     populateSeasonReview,
-    onSessionResultsFetched
+    onSessionResultsFetched, refreshRecordsAfterDataChange
 } from './seasonViewer';
-import { combined_dict, abreviations_dict, codes_dict, logos_disc, mentality_to_global_menatality, difficultyConfig, default_dict, weightDifConfig, defaultDifficultiesConfig, themeToolbarLogos } from './config';
+import { loadSaveTracks, combined_dict, abreviations_dict, codes_dict, logos_disc, mentality_to_global_menatality, difficultyConfig, default_dict, weightDifConfig, defaultDifficultiesConfig, themeToolbarLogos } from './config';
 import {
     freeDriversDiv, insert_space, place_staff, remove_drivers, add_marquees_transfers, place_drivers, sortList, update_name,
     manage_modal,
     loadJuniorTeamDrivers,
     initFreeDriversElems
 } from './transfers';
-import { load_calendar } from './calendar';
+import { load_calendar, updatePreviousSeasonCalendarIcon } from './calendar';
   import {
       load_performance, load_performance_graph, load_attributes, manage_engineStats, load_cars, load_custom_engines,
       order_by, load_car_attributes, viewingGraph, load_parts_stats, load_parts_list, update_max_design, teamsEngine, load_one_part,
-      teamSelected, gather_engines_data, gather_custom_engines_data, reload_performance_graph, load_team_expertise, gather_team_expertise_data, performanceDetailsMode
+      teamSelected, gather_engines_data, gather_custom_engines_data, reload_performance_graph, load_team_expertise, load_team_next_season_car, gather_team_expertise_data, performanceDetailsMode, setPerformanceCurrentSeason, load_engine_conditions, gather_engine_condition_data,
+      updateEngineLabels
   } from './performance';
 import {
     removeStatsDrivers, place_drivers_editStats, place_staff_editStats, typeOverall, setStatPanelShown, setTypeOverall,
     typeEdit, setTypeEdit, change_elegibles, getName, calculateOverall, listenersStaffGroups,
-    initStatsDrivers, loadNumbers, loadRandomStaffDraft, isDraftProfileSelected, applyDraftForenameUpdate, applyDraftCountryLocale
+    initStatsDrivers, loadNumbers, loadRandomStaffDraft, isDraftProfileSelected, applyDraftForenameUpdate, applyCountryLocaleUpdate,
+    getDraftCreateData, applyDraftBasicDataCreated, applyDraftRandomAttributes, selectPendingCreatedStaff
 } from './stats';
 import {
     resetH2H, hideComp, colors_dict, load_drivers_h2h, sprintsListeners, racePaceListener, qualiPaceListener, manage_h2h_bars, load_labels_initialize_graphs,
@@ -30,8 +32,8 @@ import {
 import { load_regulations, gather_regulations_data } from './regulations.js';
 import { initSetupPage, loadSetupPage } from './setup.js';
 import { loadRecordsList, loadTeamRecordsList } from './seasonViewer';
-import { resetStaffIDChanges, updateEditsWithModData } from '../backend/scriptUtils/modUtils.js';
-import { dbWorker, processSaveFile, reloadCurrentSave } from './dragFile';
+import { updateEditsWithModData } from '../backend/scriptUtils/modUtils.js';
+import { dbWorker, handleDragEnter, handleDragLeave, handleDragOver, handleDrop, processSaveFile, reloadCurrentSave } from './dragFile';
 import { Command } from "../backend/command.js";
 import { saveAs } from "file-saver";
 import members from "../../data/members.json"
@@ -39,7 +41,7 @@ import { createTeamReplacers, logos_configs, pretty_names } from "./teamReplacem
 
 import bootstrap from "bootstrap/dist/js/bootstrap.bundle.min.js";
 import { getRecentHandles, saveHandleToRecents, removeRecentHandle } from './recentsManager.js';
-import { initSeasonMods, syncMods2025Dependencies, syncMods2026Dependencies, syncMods2026ApplyAllButtonState, updateMod2025Blocking, updateMod2026Blocking } from './seasonMods.js';
+import { initSeasonMods, syncMods2025Dependencies, updateMod2025Blocking } from './seasonMods.js';
 import { getDesktopTier, isDesktopApp, openDesktopSaveFile, readDesktopRecentFile, saveDesktopFile, shouldUseDesktopMode } from './desktopBridge.js';
 
 
@@ -75,28 +77,21 @@ const selectImageButton = document.getElementById('selectImage');
 const userToolButton = document.getElementById('userToolButton');
 const saveFileButton = document.getElementById('saveFileButton');
 const reloadSaveButton = document.getElementById('reloadSaveButton');
+const panicDownloadButton = document.getElementById("panicDownloadButton");
+const downloadSaveIcon = document.querySelector(".bi-file-earmark-arrow-down");
+const recordsSeasonExportMenu = document.getElementById("recordsSeasonExportMenu");
+const recordsSeasonExportButton = document.getElementById("recordsSeasonExportButton");
+const migrateResultsButton = document.getElementById("migrateResultsButton");
+const migrateResultsMenu = document.getElementById("migrateResultsMenu");
+const exportRecordsSeasonsButton = document.getElementById("exportRecordsSeasonsButton");
+const importRecordsSeasonsButton = document.getElementById("importRecordsSeasonsButton");
+const importRecordsSeasonsInput = document.getElementById("importRecordsSeasonsInput");
+
+let recordsExportSelectedSeasons = new Set();
 
 const scriptsArray = [setupDiv, h2hDiv, viewDiv, driverTransferDiv, editStatsDiv, teamsDiv, customCalendarDiv, regulationsDiv, carPerformanceDiv, seasonModsDiv]
 initSeasonMods();
 initSetupPage();
-
-document.addEventListener("random-staff-requested", function (event) {
-    const data = event.detail || {};
-    const command = new Command("fetchRandomStaffDraft", data);
-    command.execute();
-});
-
-document.addEventListener("random-forename-requested", function (event) {
-    const data = event.detail || {};
-    const command = new Command("fetchRandomDraftForename", data);
-    command.execute();
-});
-
-document.addEventListener("draft-nationality-selected", function (event) {
-    const data = event.detail || {};
-    const command = new Command("fetchCountryLocaleForCode", data);
-    command.execute();
-});
 
 const dropDownMenu = document.getElementById("dropdownMenu");
 
@@ -116,7 +111,7 @@ const forceEditorMinimapColorsToggle = document.getElementById("forceEditorMinim
 
 const fileInput = document.getElementById('fileInput');
 const saveFileInput = document.getElementById('saveFileInput');
-const noNotifications = ["Custom Engines fetched", "Cars fetched", "Part values fetched", "Parts stats fetched", "Team expertise fetched", "Expertise updated", "24 Year", "Game Year", "Performance fetched", "Season performance fetched", "Config", "ERROR", "Montecarlo fetched", "TeamData Fetched", "Progress", "JIC", "Calendar fetched", "Contract fetched", "Staff Fetched", "Engines fetched", "Results fetched", "Year fetched", "Numbers fetched", "H2H fetched", "DriversH2H fetched", "H2HDriver fetched", "Retirement fetched", "Prediction Fetched", "Events to Predict Fetched", "Events to Predict Modal Fetched"]
+const noNotifications = ["Custom Engines fetched", "Cars fetched", "Part values fetched", "Parts stats fetched", "Team expertise fetched", "Team next season expertise fetched", "Expertise updated", "Next season expertise updated", "24 Year", "Game Year", "Performance fetched", "Season performance fetched", "Config", "ERROR", "Montecarlo fetched", "TeamData Fetched", "Progress", "JIC", "Calendar fetched", "Contract fetched", "Staff Fetched", "Engines fetched", "Results fetched", "Year fetched", "Numbers fetched", "H2H fetched", "DriversH2H fetched", "H2HDriver fetched", "Retirement fetched", "Prediction Fetched", "Events to Predict Fetched", "Events to Predict Modal Fetched"]
 const glowSpot = document.querySelector('.glow-spot');
 const blockDiv = document.getElementById('blockDiv');
 
@@ -145,7 +140,6 @@ let difcultyCustom = "default"
 
 export let game_version = 2023;
 export let custom_team = false;
-export let seasonModData = {};
 let latestSaveYear = null;
 let firstShow = false;
 let configCopy;
@@ -165,7 +159,7 @@ let hasThemeAccess = false;
 
 let versionNow;
 const versionPanel = document.querySelector('.version-panel');
-const versionBadge = document.querySelector('.badge-version');
+const heroVersionText = document.getElementById('heroVersionText');
 const parchModalTitle = document.getElementById("patchModalTitle")
 
 let notificationsQueue = [];
@@ -176,35 +170,6 @@ function applyDesktopModeUI() {
 
     document.body?.classList.add("desktop-app");
 }
-
-
-
-(function () {
-    const originalLog = console.log;
-    const originalError = console.error;
-
-    const logArray = [];
-
-    console.log = function (...args) {
-        logArray.push({
-            type: 'log',
-            message: args,
-            timestamp: new Date()
-        });
-        originalLog.apply(console, args);
-    };
-
-    console.error = function (...args) {
-        logArray.push({
-            type: 'error',
-            message: args,
-            timestamp: new Date()
-        });
-        originalError.apply(console, args);
-    };
-
-    window.getLogEntries = () => logArray;
-})();
 
 
 export function setSaveName(name) {
@@ -328,7 +293,8 @@ getUserTier().then(updateLocalFeatureAccess);
 
 function editModeHandler() {
     if (isDraftProfileSelected()) {
-        new_update_notifications("Draft creation is not implemented yet. For now, this button only generates editable random values.", "error");
+        const command = new Command("createDraftStaff", getDraftCreateData());
+        command.execute();
         return;
     }
 
@@ -424,6 +390,13 @@ function editModeHandler() {
         marketability: marketability,
         newName: newName,
         newCode: newCode,
+        isGeneratedStaff: document.querySelector(".clicked").dataset.isGeneratedStaff,
+        nationality: document.querySelector(".clicked").dataset.nationality ?? "",
+        gender: document.querySelector(".clicked").dataset.gender ?? "",
+        countryId: document.querySelector(".clicked").dataset.countryId ?? "",
+        faceType: document.querySelector(".clicked").dataset.faceType ?? "",
+        faceIndex: document.querySelector(".clicked").dataset.faceIndex ?? "",
+        ageType: document.querySelector(".clicked").dataset.ageType ?? "",
     };
 
 
@@ -508,10 +481,20 @@ function performanceModeHandler() {
             command.execute();
             return;
         }
+        if (performanceDetailsMode === "nextSeasonCar") {
+            data = {
+                teamID: teamSelected,
+                expertise: gather_team_expertise_data(),
+                teamName: document.querySelector(".selected").dataset.teamname
+            }
+            const command = new Command("editNextSeasonExpertise", data);
+            command.execute();
+            return;
+        }
         let parts = {};
         let n_parts_designs = {};
         let loadouts = {}
-        document.querySelectorAll(".part-performance").forEach(function (elem) {
+        document.querySelectorAll(".part-performance[data-partid]").forEach(function (elem) {
             let part = elem.dataset.part;
             let partID = elem.dataset.partid;
             let loadout1 = elem.dataset.loadout1;
@@ -545,6 +528,17 @@ function performanceModeHandler() {
         command.execute();
     }
     else if (teamsEngine === "engines") {
+        if (document.getElementById("teamEngineConditionEditor") && !document.getElementById("teamEngineConditionEditor").classList.contains("d-none")) {
+            data = {
+                teamID: teamSelected,
+                items: gather_engine_condition_data(),
+                teamName: document.querySelector(".selected").dataset.teamname
+            }
+            const command = new Command("editEngineCondition", data);
+            command.execute();
+            return;
+        }
+
         const engineData = gather_engines_data()
         const officialEngines = {}
         for (let engineId in engineData) {
@@ -578,7 +572,7 @@ export function first_show_animation() {
     }
 }
 
-let saveButtonCustomHandler = null;
+var saveButtonCustomHandler = null;
 
 export function manageSaveButton(show, mode, customHandler) {
     let button = document.querySelector(".save-button")
@@ -621,8 +615,8 @@ export function manageSaveButton(show, mode, customHandler) {
 }
 
 export async function updateFront(data) {
-    console.log("UPDATING FRONT")
-    console.log(data)
+    console.log("Received data from backend:", data);
+    console.log(data);
     let responseTyppe = data.responseMessage
     let message = data.content
     let handler = messageHandlers[responseTyppe];
@@ -944,6 +938,7 @@ const messageHandlers = {
         place_drivers_editStats(message);
         initFreeDriversElems();
         initStatsDrivers();
+        selectPendingCreatedStaff();
     },
     "Staff fetched": (message) => {
         remove_drivers(true);
@@ -953,6 +948,7 @@ const messageHandlers = {
         place_staff_editStats(message);
         initFreeDriversElems();
         initStatsDrivers();
+        selectPendingCreatedStaff();
     },
     "Random staff draft fetched": (message) => {
         loadRandomStaffDraft(message);
@@ -960,8 +956,17 @@ const messageHandlers = {
     "Random draft forename fetched": (message) => {
         applyDraftForenameUpdate(message);
     },
+    "Random staff attributes fetched": (message) => {
+        applyDraftRandomAttributes(message);
+    },
     "Draft country locale fetched": (message) => {
-        applyDraftCountryLocale(message);
+        applyCountryLocaleUpdate(message);
+    },
+    "Draft basic data created": (message) => {
+        applyDraftBasicDataCreated(message);
+    },
+    "Tracks fetched": (message) => {
+        loadSaveTracks(message);
     },
     "Calendar fetched": (message) => {
         load_calendar(message)
@@ -981,6 +986,8 @@ const messageHandlers = {
     },
     "Year fetched": (message) => {
         latestSaveYear = Number(message);
+        setPerformanceCurrentSeason(message);
+        updatePreviousSeasonCalendarIcon(latestSaveYear);
         generateYearsMenu(message);
     },
     "Previous year teams standings fetched": (message) => {
@@ -1036,6 +1043,12 @@ const messageHandlers = {
     "Performance fetched": (message) => {
         load_performance(message[0])
         load_attributes(message[1])
+        if (message[2]) {
+            load_attributes(message[2], "expertise")
+        }
+        if (message[3]) {
+            load_attributes(message[3], "nextSeasonCar")
+        }
         //wait 100 ms
         setTimeout(function () {
             order_by("overall")
@@ -1052,6 +1065,12 @@ const messageHandlers = {
         if (message[3]) {
             load_team_expertise(message[3])
         }
+        if (message[4]) {
+            load_team_next_season_car(message[4])
+        }
+    },
+    "Engine conditions fetched": (message) => {
+        load_engine_conditions(message)
     },
     "Game Year": (message) => {
         manage_game_year(message)
@@ -1062,9 +1081,18 @@ const messageHandlers = {
     "Team expertise fetched": (message) => {
         load_team_expertise(message)
     },
+    "Team next season expertise fetched": (message) => {
+        load_team_next_season_car(message)
+    },
     "Cars fetched": (message) => {
         load_cars(message[0])
         load_car_attributes(message[1])
+        if (message[2]) {
+            load_car_attributes(message[2], "expertise")
+        }
+        if (message[3]) {
+            load_car_attributes(message[3], "nextSeasonCar")
+        }
         order_by("overall")
     },
     "Setup fetched": (message) => {
@@ -1074,21 +1102,11 @@ const messageHandlers = {
         load_custom_engines(message.slice(1))
     },
     "Mod data fetched": (message) => {
-      seasonModData = message || {};
       updateEditsWithModData(message)
       syncMods2025Dependencies();
-      syncMods2026Dependencies();
-      syncMods2026ApplyAllButtonState();
-      if (latestSaveYear) {
-        generateYearsMenu(latestSaveYear);
-      }
     },
     "Mod compatibility": (message) => {
         updateMod2025Blocking(message)
-    },
-    "Mod 2026 compatibility": (message) => {
-        updateMod2026Blocking(message)
-        resetStaffIDChanges();
     },
     "Save selected finished": async (message) => {
     },
@@ -1196,6 +1214,7 @@ function update_engine_allocations(message) {
     window.__ENGINE_NAMES__ = { ...engine_names }
 
     reloadTables()
+    updateEngineLabels()
 }
 
 
@@ -1242,7 +1261,7 @@ function manage_game_year(info) {
         document.getElementById("drs24").classList.remove("d-none")
         document.getElementById("drs24").dataset.attribute = "3"
         game_version = 2024
-        setMaxRaces(24)
+        setMaxRaces(40)
         manage_custom_team(info)
         document.querySelectorAll(".brake-cooling-replace").forEach(function (elem) {
             elem.textContent = "Tyre preservation"
@@ -1290,8 +1309,6 @@ function manage_custom_team(nameColor) {
         const command = new Command("updateCombinedDict", { teamID: 32, newName: nameColor[1] });
         command.execute();
 
-        document.querySelector(".lineup-team--cadillac").classList.remove("d-none")
-
         document.getElementById("customTeamTransfers").classList.remove("d-none")
         document.getElementById("customTeamPerformance").classList.remove("d-none")
         document.getElementById("customTeamDropdown").classList.remove("d-none")
@@ -1311,7 +1328,6 @@ function manage_custom_team(nameColor) {
     else {
         resizeWindowToHeight("10teams")
         custom_team = false
-        document.querySelector(".lineup-team--cadillac").classList.add("d-none")
         document.getElementById("customTeamTransfers").classList.add("d-none")
         document.getElementById("customTeamPerformance").classList.add("d-none")
         document.getElementById("customTeamDropdown").classList.add("d-none")
@@ -1540,7 +1556,6 @@ document.querySelectorAll(".color-reader").forEach(function (elem) {
 })
 
 function update_difficulty_info(triggerList) {
-    console.log("TRIGGER LIST", triggerList)
     //iterate through the objetc
     for (let key in triggerList) {
         let value = triggerList[key];
@@ -1558,7 +1573,6 @@ function update_difficulty_info(triggerList) {
             value = 0;
         }
         status.dataset.value = value;
-        console.log("UPDATING DIFFICULTY", key, value, options[value])
         status.textContent = options[value].text;
         status.className = `dif-status ${options[value].className}`;
     }
@@ -1807,8 +1821,129 @@ function finishDownloadSaveProgress() {
     window.setTimeout(() => resetDownloadSaveProgress(), hideDelayMs);
 }
 
-const panicDownloadButton = document.getElementById("panicDownloadButton");
-const downloadSaveIcon = document.querySelector(".bi-file-earmark-arrow-down");
+
+
+function refreshRecordsExportCheckIcons() {
+    if (!recordsSeasonExportMenu) return;
+
+    recordsSeasonExportMenu.querySelectorAll(".redesigned-dropdown-item").forEach((item) => {
+        const isSelected = recordsExportSelectedSeasons.has(Number(item.dataset.year));
+        item.classList.toggle("active", isSelected);
+        item.querySelector("i.bi-check")?.classList.toggle("unactive", !isSelected);
+    });
+}
+
+function updateRecordsExportButtonLabel() {
+    if (!recordsSeasonExportButton) return;
+
+    const selected = Array.from(recordsExportSelectedSeasons).sort((a, b) => Number(b) - Number(a));
+    const label = recordsSeasonExportButton.querySelector(".dropdown-label");
+    if (!label) return;
+
+    label.textContent = selected.length ? selected.join(", ") : "Select seasons";
+}
+
+function renderRecordsExportSeasonOptions(seasons) {
+    if (!recordsSeasonExportMenu) return;
+
+    recordsSeasonExportMenu.innerHTML = "";
+    recordsExportSelectedSeasons = new Set();
+    updateRecordsExportButtonLabel();
+
+    seasons.forEach((season) => {
+        const item = document.createElement("a");
+        item.className = "redesigned-dropdown-item";
+        item.href = "#";
+        item.style.cursor = "pointer";
+        item.dataset.year = String(season);
+        const text = document.createElement("span");
+        text.textContent = String(season);
+        const icon = document.createElement("i");
+        icon.classList.add("bi", "bi-check", "unactive");
+        item.append(text, icon);
+
+        item.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+
+            if (recordsExportSelectedSeasons.has(season)) {
+                recordsExportSelectedSeasons.delete(season);
+            }
+            else {
+                recordsExportSelectedSeasons.add(season);
+            }
+            updateRecordsExportButtonLabel();
+            refreshRecordsExportCheckIcons();
+        });
+
+        recordsSeasonExportMenu.appendChild(item);
+    });
+
+    refreshRecordsExportCheckIcons();
+}
+
+function loadRecordsExportOptions() {
+    const command = new Command("recordsExportOptions", {});
+    command.promiseExecute()
+        .then((response) => {
+            renderRecordsExportSeasonOptions(response.content || []);
+        })
+        .catch(() => {
+            renderRecordsExportSeasonOptions([]);
+        });
+}
+
+if (migrateResultsButton && migrateResultsMenu) {
+    migrateResultsButton.addEventListener("click", function () {
+        // Runs before the generic dropdown toggle, so "open" is not set yet when opening
+        if (!this.classList.contains("open")) loadRecordsExportOptions();
+    });
+    migrateResultsMenu.addEventListener("click", function (event) {
+        event.stopPropagation();
+    });
+}
+
+if (exportRecordsSeasonsButton) {
+    exportRecordsSeasonsButton.addEventListener("click", function () {
+        const selectedSeasons = Array.from(recordsExportSelectedSeasons).sort((a, b) => Number(b) - Number(a));
+        if (!selectedSeasons.length) {
+            new_update_notifications("Select at least one season to export", "error");
+            return;
+        }
+
+        const command = new Command("exportRecordsSeasons", { seasons: selectedSeasons });
+        command.promiseExecute().then((response) => {
+            const filename = `records-seasons-${new Date().toISOString().slice(0, 10)}.json`;
+            const blob = new Blob([JSON.stringify(response.content, null, 2)], { type: "application/json" });
+            saveAs(blob, filename);
+            new_update_notifications("Seasons records exported", "success");
+            migrateResultsButton.classList.remove("open");
+        });
+    });
+}
+
+if (importRecordsSeasonsButton && importRecordsSeasonsInput) {
+    importRecordsSeasonsButton.addEventListener("click", function () {
+        importRecordsSeasonsInput.click();
+    });
+
+    importRecordsSeasonsInput.addEventListener("change", function () {
+        const file = this.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = () => {
+            const archive = JSON.parse(String(reader.result || "{}"));
+            const command = new Command("importRecordsSeasons", { archive });
+            command.promiseExecute().then(() => {
+                new Command("saveSelected", {}).execute();
+                migrateResultsButton.classList.remove("open");
+            });
+        };
+        reader.readAsText(file);
+        this.value = "";
+    });
+}
 
 function downloadExportedSave(command) {
     if (isDownloadingSave) return;
@@ -2042,6 +2177,7 @@ function update_refurbish_span(value) {
 document.getElementById("freezeDevelopmentToggle").addEventListener("change", function () {
     let value = this.checked;
     update_development_span(value)
+    new Command("editFreezeDevelopment", { state: value ? 1 : 0 }).execute()
 });
 
 document.getElementById("freezeDevelopmentButton")?.addEventListener("click", function () {
@@ -2057,8 +2193,8 @@ function update_development_span(value) {
         span.className = "option-state frozen"
         span.textContent = "Frozen"
     } else {
-        span.className = "option-state default"
-        span.textContent = "Active"
+        span.className = "option-state inactive"
+        span.textContent = "Inactive"
     }
     update_development_button(value)
 }
@@ -2264,7 +2400,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const storedVersion = localStorage.getItem('lastVersion'); // Última versión guardada
     versionPanel.textContent = `${versionNow}`;
-    versionBadge.textContent = `Version ${versionNow}`;
+    heroVersionText.textContent = `v${versionNow}`;
     parchModalTitle.textContent = "Version " + versionNow + " patch notes"
     getPatchNotes()
 
@@ -2466,6 +2602,17 @@ function updateToolbarThemeLogo() {
     const logoImg = document.querySelector(".toolbar-logo");
     if (!logoImg) return;
 
+    const titleSpans = document.querySelectorAll(".toolbar-title > span");
+    const setToolbarTitle = (lines = ["DB", "EDITOR"]) => {
+        titleSpans.forEach((span, index) => {
+            span.textContent = lines[index] || "";
+        });
+    };
+
+    const bodyThemeClass = Array.from(document.body.classList).find(className => className.endsWith("-theme"));
+    const appliedTheme = (bodyThemeClass || selectedTheme || "").toLowerCase();
+    setToolbarTitle();
+
     Object.values(themeToolbarLogos).forEach((meta) => {
         if (meta?.className) logoImg.classList.remove(meta.className);
     });
@@ -2475,14 +2622,12 @@ function updateToolbarThemeLogo() {
         return;
     }
 
-    const bodyThemeClass = Array.from(document.body.classList).find(className => className.endsWith("-theme"));
-    const appliedTheme = (bodyThemeClass || selectedTheme || "").toLowerCase();
-
     const themeKey = Object.keys(themeToolbarLogos).find((key) => appliedTheme.includes(key.replace("-theme", "")));
     if (themeKey) {
         const meta = themeToolbarLogos[themeKey];
         logoImg.src = meta.src;
         if (meta.className) logoImg.classList.add(meta.className);
+        if (meta.titleLines) setToolbarTitle(meta.titleLines);
         return;
     }
 
@@ -2584,83 +2729,6 @@ function loadTheme() {
     reload_h2h_graphs()
 }
 
-document.getElementById('logButton').addEventListener('click', function () {
-    const logs = window.getLogEntries();
-
-    const logWindow = window.open('', '_blank');
-    const doc = logWindow.document;
-
-    const style = `
-        body { font-family: Arial, sans-serif; margin: 20px; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-        th { background-color: #f4f4f4; }
-        .log { color: green; }
-        .error { color: red; }
-        pre { white-space: pre-wrap; word-break: break-word; max-width: 600px; }
-    `;
-
-    const head = doc.createElement('head');
-    const title = doc.createElement('title');
-    title.textContent = 'Log Console';
-
-    const styleTag = doc.createElement('style');
-    styleTag.textContent = style;
-
-    head.appendChild(title);
-    head.appendChild(styleTag);
-    doc.head.appendChild(head);
-
-    const body = doc.createElement('body');
-    const heading = document.createElement('h2');
-    heading.textContent = 'Logs';
-
-    const table = document.createElement('table');
-    const thead = document.createElement('thead');
-    const headerRow = document.createElement('tr');
-    ['Type', 'Message', 'Timestamp'].forEach(text => {
-        const th = document.createElement('th');
-        th.textContent = text;
-        headerRow.appendChild(th);
-    });
-    thead.appendChild(headerRow);
-
-    const tbody = document.createElement('tbody');
-
-    logs.forEach(log => {
-        const row = document.createElement('tr');
-
-        const typeCell = document.createElement('td');
-        typeCell.textContent = log.type.toUpperCase();
-        typeCell.classList.add(log.type);
-
-        const messageCell = document.createElement('td');
-        const pre = document.createElement('pre');
-
-        // Si el mensaje es un objeto, lo formateamos como JSON
-        pre.textContent = log.message.map(msg =>
-            typeof msg === 'object' ? JSON.stringify(msg, null, 2) : msg
-        ).join(' ');
-
-        messageCell.appendChild(pre);
-
-        const timestampCell = document.createElement('td');
-        timestampCell.textContent = new Date(log.timestamp).toLocaleString();
-
-        row.appendChild(typeCell);
-        row.appendChild(messageCell);
-        row.appendChild(timestampCell);
-        tbody.appendChild(row);
-    });
-
-    table.appendChild(thead);
-    table.appendChild(tbody);
-
-    body.appendChild(heading);
-    body.appendChild(table);
-    doc.body.appendChild(body);
-});
-
 /**
  * Verifies if the patch modal should be shown
  * @param {string|null} storedVersion - Version stored in localStorage
@@ -2755,7 +2823,8 @@ document.querySelectorAll(".redesigned-dropdown").forEach(dropdown => {
         e.stopPropagation();
 
         document.querySelectorAll(".redesigned-dropdown.open").forEach(openDropdown => {
-            if (openDropdown !== dropdown) {
+            // Keep a parent dropdown open when the clicked dropdown lives inside its menu
+            if (openDropdown !== dropdown && !openDropdown.parentElement.contains(dropdown)) {
                 openDropdown.classList.remove("open");
             }
         });
@@ -2771,12 +2840,14 @@ document.addEventListener("click", function () {
 });
 
 export function attachHold(btn, el, step = 1, opts = {}) {
-    const min = opts.min ?? -Infinity;
-    const max = opts.max ?? Infinity;
+    // min/max can be functions when the limit depends on the loaded save
+    const getMin = () => (typeof opts.min === 'function' ? opts.min() : (opts.min ?? -Infinity));
+    const getMax = () => (typeof opts.max === 'function' ? opts.max() : (opts.max ?? Infinity));
     const progressEl = opts.progressEl ?? null;
     const values = Array.isArray(opts.values) && opts.values.length ? opts.values.slice() : null;
     const loop = !!opts.loop;
     const onChange = typeof opts.onChange === 'function' ? opts.onChange : () => { };
+    const getStep = typeof opts.getStep === 'function' ? opts.getStep : (() => step);
 
     // NUEVO: Permitimos pasar una función de formateo
     const format = opts.format || ((v) => v);
@@ -2826,7 +2897,7 @@ export function attachHold(btn, el, step = 1, opts = {}) {
     };
 
     const setNum = (val) => {
-        const clamped = Math.max(min, Math.min(max, val));
+        const clamped = Math.max(getMin(), Math.min(getMax(), val));
         setText(clamped);
         updateProgress(clamped);
         onChange(clamped, currentPercent(clamped)); // Devuelve el valor numérico limpio
@@ -2879,6 +2950,8 @@ export function attachHold(btn, el, step = 1, opts = {}) {
             const i = idx < 0 ? 0 : idx;
             return Math.round((i / (len - 1)) * 100);
         }
+        const min = getMin();
+        const max = getMax();
         if (max > min) {
             const v = Number(valOrIdx);
             const p = ((v - min) / (max - min)) * 100;
@@ -2894,23 +2967,23 @@ export function attachHold(btn, el, step = 1, opts = {}) {
         progressEl.ariaValueNow = String(p);
     };
 
-    const tick = () => {
+    const tick = (heldMs = 0) => {
         if (values) {
             const cur = findCurrentIndex();
             setIndex(cur + (step >= 0 ? +1 : -1));
         } else {
             const cur = getNum();
-            setNum(cur + step);
+            setNum(cur + getStep(heldMs, step));
         }
     };
 
     const startLoop = () => {
         start = performance.now();
-        tick();
+        tick(0);
         const loopFn = () => {
             const held = performance.now() - start;
             timer = setTimeout(() => {
-                tick();
+                tick(held);
                 loopFn();
             }, pickInterval(held));
         };
