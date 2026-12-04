@@ -32,6 +32,11 @@
   font-family: var(--font-bold) !important;
 }
 
+/* Names and nav labels shown in capitals. Set as a class (not in the text) so a theme can turn it off. */
+.caps {
+  text-transform: uppercase;
+}
+
 .numbersFont {
   font-family: var(--font-numbers) !important;
 }
@@ -3990,10 +3995,18 @@ body.og-theme .main-calendar-section {
 }
 
 .setup-track-meta {
+  /* One line, so it lines up with the page title and the buttons on the right. */
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 10px;
   min-width: 180px;
+  white-space: nowrap;
+}
+
+/* Without an active race weekend the race name and season are only placeholders. */
+#setup_viewer:has(#setupUnavailable:not(.d-none)) .setup-track-meta {
+  visibility: hidden;
 }
 
 .setup-track-name {
@@ -6307,7 +6320,9 @@ body.light-theme .drivers-table:has(.f3-table-data) .drivers-table-row .drivers-
 }
 
 .main-calendar {
-  width: 100%;
+  /* Fill the view minus the right margin; width: 100% plus the margin overflowed by 14 px. */
+  flex: 1 1 auto;
+  min-width: 0;
   margin-right: 14px;
 }
 
@@ -6319,7 +6334,8 @@ body.light-theme .drivers-table:has(.f3-table-data) .drivers-table-row .drivers-
   overflow-y: auto;
   border-radius: 10px;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  /* As many columns as fit: five fixed columns were narrower than a race card and clipped the last one. */
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 8px;
   overflow-x: hidden;
   grid-auto-rows: min-content;
@@ -11873,6 +11889,56 @@ input[type='number'] {
 
 .team-performance .team-title-value {
   white-space: nowrap;
+}
+
+/* Performance team rows: team name and value on the first line; engine name and the Aero button
+   on the second. The engine name is no longer cut short to make room for the button. */
+#teamsDiv .team-performance .team-title {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "name controls value"
+    "engine engine aero";
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 0;
+}
+
+#teamsDiv .team-performance .team-title-name {
+  grid-area: name;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#teamsDiv .team-performance .engine-label {
+  grid-area: engine;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+#teamsDiv .team-performance .team-overall-adjust-controls {
+  grid-area: controls;
+}
+
+#teamsDiv .team-performance .team-title-value {
+  grid-area: value;
+  margin-left: 0;
+}
+
+#teamsDiv .team-performance .team-overall-button {
+  grid-area: aero;
+  justify-self: end;
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
+
+/* Engines view leads with the engine name and puts the team below it. */
+#teamsPerformance:has(.engines-show:not(.d-none)) #teamsDiv .team-performance .team-title {
+  grid-template-areas:
+    "engine controls value"
+    "name name aero";
 }
 
 #teamsDiv .team-performance .main-car {
@@ -18285,6 +18351,11 @@ body:has(#modpill.active) .one-change {
 .season-review-driver-name{
   flex-grow: 1;
   color: var(--text-general);
+  /* One line per row: rows have a fixed height, so wrapped names overlapped the next row. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .season-review-driver-position{
@@ -18363,6 +18434,11 @@ body:has(#modpill.active) .one-change {
   flex-grow: 1;
   text-transform: uppercase;
   color: var(--text-general);
+  /* One line per row: rows have a fixed height, so wrapped names overlapped the next row. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .season-review-team-position{

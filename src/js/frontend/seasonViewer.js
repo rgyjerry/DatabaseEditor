@@ -960,72 +960,72 @@ function manage_teams_table_names() {
     names.forEach(function (name) {
         if (name.dataset.teamid === "5") {
             if (alpineReplace === "alpine") {
-                name.firstChild.innerText = "ALPINE"
+                name.firstChild.innerText = "Alpine"
             }
             else if (alpineReplace === "andretti") {
-                name.firstChild.innerText = "ANDRETTI"
+                name.firstChild.innerText = "Andretti"
             }
             else if (alpineReplace === "renault") {
-                name.firstChild.innerText = "RENAULT"
+                name.firstChild.innerText = "Renault"
             }
             else if (alpineReplace === "cadillac") {
-                name.firstChild.innerText = "CADILLAC"
+                name.firstChild.innerText = "Cadillac"
             }
             else if (alpineReplace === "lotus") {
-                name.firstChild.innerText = "LOTUS"
+                name.firstChild.innerText = "Lotus"
             }
         }
         else if (name.dataset.teamid === "8") {
             if (alphaReplace === "alphatauri") {
-                name.firstChild.innerText = "ALPHA TAURI"
+                name.firstChild.innerText = "Alpha Tauri"
             }
             else if (alphaReplace === "visarb") {
-                name.firstChild.innerText = "VISA CASHAPP RB"
+                name.firstChild.innerText = "Visa Cashapp RB"
             }
             else if (alphaReplace === "hugo") {
-                name.firstChild.innerText = "HUGO"
+                name.firstChild.innerText = "Hugo"
             }
             else if (alphaReplace === "toyota") {
-                name.firstChild.innerText = "TOYOTA"
+                name.firstChild.innerText = "Toyota"
             }
             else if (alphaReplace === "porsche") {
-                name.firstChild.innerText = "PORSCHE"
+                name.firstChild.innerText = "Porsche"
             }
             else if (alphaReplace === "brawn") {
-                name.firstChild.innerText = "BRAWN GP"
+                name.firstChild.innerText = "Brawn GP"
             }
         }
         else if (name.dataset.teamid === "9") {
             if (alfaReplace === "alfa") {
-                name.firstChild.innerText = "ALFA ROMEO"
+                name.firstChild.innerText = "Alfa Romeo"
             }
             else if (alfaReplace === "audi") {
-                name.firstChild.innerText = "AUDI"
+                name.firstChild.innerText = "Audi"
             }
             else if (alfaReplace === "stake") {
-                name.firstChild.innerText = "STAKE SAUBER"
+                name.firstChild.innerText = "Stake Sauber"
             }
             else if (alfaReplace === "sauber") {
-                name.firstChild.innerText = "SAUBER"
+                name.firstChild.innerText = "Sauber"
             }
         }
         else if (name.dataset.teamid === "3") {
             if (redbullReplace === "redbull") {
-                name.firstChild.innerText = "RED BULL"
+                name.firstChild.innerText = "Red Bull"
             }
             else if (redbullReplace === "ford") {
-                name.firstChild.innerText = "FORD"
+                name.firstChild.innerText = "Ford"
             }
         }
         else if (name.dataset.teamid === "10") {
             if (astonReplace === "aston") {
-                name.firstChild.innerText = "ASTON MARTIN"
+                name.firstChild.innerText = "Aston Martin"
             }
             else if (astonReplace === "racingpoint") {
-                name.firstChild.innerText = "RACING POINT"
+                name.firstChild.innerText = "Racing Point"
             }
             else if (astonReplace === "jordan") {
-                name.firstChild.innerText = "JORDAN"
+                name.firstChild.innerText = "Jordan"
             }
         }
     })
@@ -1425,7 +1425,8 @@ function new_addTeam(teamRaceMap, name, pos, id, lastPositionChange = 0) {
     let teamName = document.createElement("span");
     nameDiv.dataset.teamid = id;
     nameDiv.classList = "teams-table-team bold-font";
-    teamName.innerText = name.toUpperCase();
+    teamName.innerText = name;
+    teamName.classList.add("caps");
     nameDiv.appendChild(teamName);
     if (currentFormula === 1) {
         const engineId = engine_allocations?.[id]
@@ -3114,7 +3115,8 @@ function populateTeamsAggregateSeasonReview(driverRecords, containerSelector, li
         const nameDiv = document.createElement("div");
         nameDiv.className = "season-review-wins-name bold-font";
         const teamName = combined_dict[team.teamId] || "";
-        nameDiv.textContent = formatTeamNameForDisplay(teamName, { upper: true });
+        nameDiv.textContent = formatTeamNameForDisplay(teamName);
+        nameDiv.classList.add("caps");
         row.appendChild(nameDiv);
 
         const countDiv = document.createElement("div");
@@ -3231,7 +3233,8 @@ function populateWinsTeamsSeasonReview(winsRecords) {
 
         const nameDiv = document.createElement("div");
         nameDiv.className = "season-review-wins-name bold-font";
-        nameDiv.textContent = formatTeamNameForDisplay(combined_dict[team.teamId] || "", { upper: true });
+        nameDiv.textContent = formatTeamNameForDisplay(combined_dict[team.teamId] || "");
+        nameDiv.classList.add("caps");
         row.appendChild(nameDiv);
 
         const countDiv = document.createElement("div");
@@ -3271,7 +3274,8 @@ function populatePodiumsTeamsSeasonReview(podiumsRecords) {
 
         const nameDiv = document.createElement("div");
         nameDiv.className = "season-review-wins-name bold-font";
-        nameDiv.textContent = formatTeamNameForDisplay(combined_dict[team.teamId] || "", { upper: true });
+        nameDiv.textContent = formatTeamNameForDisplay(combined_dict[team.teamId] || "");
+        nameDiv.classList.add("caps");
         row.appendChild(nameDiv);
 
         const countDiv = document.createElement("div");
@@ -3690,7 +3694,7 @@ export function onSessionResultsFetched(data) {
         const surnameSpan = document.createElement("span");
         surnameSpan.className = "bold-font session-results-surname";
         format_name(driverName, nameParts, nameSpan, surnameSpan);
-        surnameSpan.textContent = String(surnameSpan.textContent || "").toUpperCase();
+        surnameSpan.classList.add("caps");
         driverDiv.appendChild(nameSpan);
         driverDiv.appendChild(surnameSpan);
         if (isMainRaceSession && dotdDriverId > 0 && Number(row?.driverId) === dotdDriverId) {
@@ -3721,7 +3725,8 @@ export function onSessionResultsFetched(data) {
 
         const teamNameSpan = document.createElement("span");
         teamNameSpan.className = "session-results-team-name";
-        teamNameSpan.textContent = (teamId !== -1) ? formatTeamNameForDisplay((combined_dict?.[teamId] ?? ""), { upper: true }) : "";
+        teamNameSpan.textContent = (teamId !== -1) ? formatTeamNameForDisplay((combined_dict?.[teamId] ?? "")) : "";
+        teamNameSpan.classList.add("caps");
         teamDiv.appendChild(teamNameSpan);
 
         const engineNameSpan = document.createElement("span");
@@ -3961,7 +3966,7 @@ export function onSessionResultsFetched(data) {
     const footerSurnameSpan = document.createElement("span");
     footerSurnameSpan.className = "bold-font session-results-surname";
     format_name(footerDriverName, footerNameParts, footerNameSpan, footerSurnameSpan);
-    footerSurnameSpan.textContent = String(footerSurnameSpan.textContent || "").toUpperCase();
+    footerSurnameSpan.classList.add("caps");
     footerDriverDiv.appendChild(footerNameSpan);
     footerDriverDiv.appendChild(footerSurnameSpan);
     footer.appendChild(footerDriverDiv);
@@ -3983,7 +3988,8 @@ export function onSessionResultsFetched(data) {
 
     const footerTeamNameSpan = document.createElement("span");
     footerTeamNameSpan.className = "session-results-team-name";
-    footerTeamNameSpan.textContent = (footerTeamId !== -1) ? formatTeamNameForDisplay((combined_dict?.[footerTeamId] ?? ""), { upper: true }) : "";
+    footerTeamNameSpan.textContent = (footerTeamId !== -1) ? formatTeamNameForDisplay((combined_dict?.[footerTeamId] ?? "")) : "";
+    footerTeamNameSpan.classList.add("caps");
     footerTeamDiv.appendChild(footerTeamNameSpan);
 
     const footerEngineNameSpan = document.createElement("span");
@@ -5308,7 +5314,8 @@ export function loadTeamRecordsList(payload) {
 
         const recordName = document.createElement("div");
         recordName.classList = "record-name bold-font";
-        recordName.textContent = formatTeamNameForDisplay(combined_dict[teamId] || "", { upper: true });
+        recordName.textContent = formatTeamNameForDisplay(combined_dict[teamId] || "");
+        recordName.classList.add("caps");
 
         nameAndTeam.appendChild(recordName);
 

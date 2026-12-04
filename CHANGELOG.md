@@ -4,6 +4,22 @@ All notable changes to this standalone Mac app adaptation are documented here.
 
 This project is based on the original [DatabaseEditor](https://github.com/IUrreta/DatabaseEditor) by [IUrreta](https://github.com/IUrreta), licensed under LGPL-3.0-or-later.
 
+## 3.6.3-local.4 - 2026-12-04
+
+### Changed
+
+- Performance team rows now show the team name and value on the first line and the full engine name with the Aero button on the second, so the engine name is no longer cut short. The Engines view leads with the engine name and puts the team below it.
+- Calendar fits as many race cards per row as the window allows (four at the default size) instead of five fixed columns that clipped the last card.
+- Setup shows the race name and season on one line, level with the page title, and hides them when no race weekend is active.
+- Canvas themes: team names, surnames and the toolbar labels use normal capitalisation; small tags, section labels and engine names keep capitals. Classic and the other themes keep their capitals, now applied by a `caps` class instead of being written into the text.
+- Canvas themes: the selected driver or staff row uses a strong cream fill with ink text instead of a solid inverted block.
+- Canvas themes: the Save changes button slides out in coral only, without the teal flash and glow.
+
+### Fixed
+
+- Calendar no longer scrolls sideways by 14 px.
+- Records standings keep each driver and team name on one line, so long names no longer overlap the next row in Classic.
+
 ## 3.6.3-local.3 - 2026-12-03
 
 ### Added

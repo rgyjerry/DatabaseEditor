@@ -634,3 +634,69 @@ body.canvas-dark-theme {
 :is(body.canvas-theme, body.canvas-dark-theme) #edit_stats .title-and-details .hiddable-text {
   display: none;
 }
+
+/* Normal capitalisation for team names, surnames and nav labels. Small tags, section labels and
+   engine names (short labels with acronyms such as RBPT) keep capitals. */
+:is(body.canvas-theme, body.canvas-dark-theme) :is(
+  .caps,
+  .team-name,
+  .new-team-name,
+  .lineups-team-name,
+  .record-surname,
+  .season-review-driver-name span.bold-font,
+  .season-review-team-name,
+  .season-review-comparison-name,
+  .season-review-qualifying-name,
+  .season-review-wins-name .bold-font
+) {
+  text-transform: none;
+}
+
+/* Selected list item: the design's selected-tab style (strong cream fill, ink text) instead of a
+   solid inverted block. */
+:is(body.canvas-theme, body.canvas-dark-theme) :is(
+  .race.selected,
+  .normal-driver.clicked,
+  .fe-transparent.clicked:hover,
+  .mc-transparent.clicked:hover,
+  .me-transparent.clicked:hover,
+  .al-transparent.clicked:hover,
+  .wi-transparent.clicked:hover,
+  .ha-transparent.clicked:hover,
+  .at-transparent.clicked:hover,
+  .as-transparent.clicked:hover,
+  .af-transparent.clicked:hover,
+  .rb-transparent.clicked:hover
+) {
+  background: var(--cv-card-strong) !important;
+  color: var(--cv-text) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cv-text) 18%, transparent);
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) .normal-driver.clicked :is(.surname, .small-ovr) {
+  color: var(--cv-text) !important;
+}
+
+/* Save button first-show: the same slide-out, but coral throughout and without the coloured glow. */
+@keyframes canvasSaveSlide {
+  0% {
+    right: -146px;
+  }
+
+  10%,
+  90% {
+    right: -17px;
+  }
+
+  100% {
+    right: -146px;
+  }
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) .save-button.first-show {
+  animation: canvasSaveSlide 3s forwards;
+}
+
+:is(body.canvas-theme, body.canvas-dark-theme) .save-button:hover {
+  background-color: var(--cv-primary-active);
+}

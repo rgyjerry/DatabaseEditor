@@ -107,17 +107,19 @@ export function format_name(fullName, nameSplitted, spanName, spanLastName, only
         }
         spanName.textContent = spanName.textContent + " ";
 
-        spanLastName.textContent = (onlyLastWordLastName ? lastName : nameArray.slice(1).join(" ")).toUpperCase();
+        spanLastName.textContent = onlyLastWordLastName ? lastName : nameArray.slice(1).join(" ");
     } else {
         const parts = Array.isArray(nameSplitted) ? nameSplitted.filter(Boolean) : [];
         if (onlyLastWordLastName && parts.length > 1) {
             spanName.textContent = parts.slice(0, -1).map(p => insert_space(p)).join(" ").trim() + " ";
-            spanLastName.textContent = String(parts[parts.length - 1] || "").toUpperCase();
+            spanLastName.textContent = String(parts[parts.length - 1] || "");
         } else {
             spanName.textContent = insert_space(parts[0] || "") + " ";
-            spanLastName.textContent = parts.slice(1).join(" ").toUpperCase();
+            spanLastName.textContent = parts.slice(1).join(" ");
         }
     }
+    // Capitals come from CSS (.caps), so themes can choose whether surnames are shown in capitals.
+    spanLastName.classList.add("caps");
 }
 
 
@@ -199,7 +201,7 @@ export function update_name(driverID, name) {
     let nameContainer = freeDiv.querySelector(".name-container")
     let nameArray = name.split(" ")
     let new_name = nameArray[0]
-    let new_surname = nameArray.slice(1).join(" ").toUpperCase()
+    let new_surname = nameArray.slice(1).join(" ")
     let firstNameContainer = nameContainer.childNodes[0]
     let lastNameContainer = nameContainer.querySelector(".bold-font")
     firstNameContainer.textContent = new_name
@@ -252,8 +254,8 @@ export function place_staff(staffArray) {
         let nameContainer = document.createElement("div")
         nameContainer.className = "name-container"
         spanName.textContent = insert_space(name[0]) + " "
-        spanLastName.textContent = name.slice(1).join(" ").toUpperCase()
-        spanLastName.classList.add("bold-font")
+        spanLastName.textContent = name.slice(1).join(" ")
+        spanLastName.classList.add("bold-font", "caps")
         let staffLogo = document.createElement("img")
         let position = staff[3]
         staffLogo.src = staff_pics[position]
@@ -720,8 +722,8 @@ export function manage_modal(info) {
         else if (f3_teams.includes(info[0][5])) {
             teamID = 34
         }
-        document.getElementById("currentContract").innerText = getUpdatedName(info[0][5]).toUpperCase()
-        document.getElementById("currentContract").className = "team-contract engine-" + team_dict[teamID]
+        document.getElementById("currentContract").innerText = getUpdatedName(info[0][5])
+        document.getElementById("currentContract").className = "team-contract caps engine-" + team_dict[teamID]
         document.getElementById("yearInput").dataset.maxYear = info[4]
         document.getElementById("yearInput").min = info[4]
         document.getElementById("yearInputFuture").min = info[4] + 1
@@ -747,9 +749,9 @@ export function manage_modal(info) {
         document.querySelector("#futureContractTitle").classList.remove("d-none")
         document.querySelector("#futureContractOptions").classList.remove("d-none")
         document.getElementById("futureYear").innerText = "Contract for " + parseInt(info[4] + 1)
-        document.getElementById("futureContract").innerText = getUpdatedName(info[1][6]).toUpperCase()
+        document.getElementById("futureContract").innerText = getUpdatedName(info[1][6])
         document.querySelector("#teamContractButton").dataset.teamid = info[1][6]
-        document.getElementById("futureContract").className = "team-contract engine-" + team_dict[info[1][6]]
+        document.getElementById("futureContract").className = "team-contract caps engine-" + team_dict[info[1][6]]
         document.querySelector("#futureContractOptions").querySelectorAll(".contract-modal-input").forEach(function (elem, index) {
             if (elem.id === "salaryInputFuture" || elem.id === "signBonusInputFuture" || elem.id === "raceBonusAmtFuture") {
                 elem.value = info[1][index].toLocaleString("en-US")
@@ -778,7 +780,8 @@ export function manage_modal(info) {
             juniorContractDirty = false;
             juniorButton.dataset.teamid = String(juniorTeamId);
             const label = juniorButton.querySelector("span");
-            if (label) label.innerText = (combined_dict[juniorTeamId] || "Select junior team").toUpperCase();
+            if (label) label.innerText = combined_dict[juniorTeamId] || "Select junior team";
+            if (label) label.classList.add("caps");
 
             setJuniorPosInputLimits(juniorTeamId);
             if (posInput) {
@@ -937,8 +940,8 @@ function buildJuniorTeamDropdown() {
         logoWrap.appendChild(logo);
 
         const nameWrap = document.createElement("div");
-        nameWrap.className = "team-menu-name";
-        nameWrap.innerText = (combined_dict[teamId] || `Team ${teamId}`).toUpperCase();
+        nameWrap.className = "team-menu-name caps";
+        nameWrap.innerText = combined_dict[teamId] || `Team ${teamId}`;
 
         item.appendChild(logoWrap);
         item.appendChild(nameWrap);
@@ -1829,8 +1832,8 @@ function createLineupDriverRows(teamInfo, seasonType) {
         }
 
         const last = document.createElement("span");
-        last.classList.add("lineups-driver-last", "bold-font");
-        last.textContent = surname.toUpperCase();
+        last.classList.add("lineups-driver-last", "bold-font", "caps");
+        last.textContent = surname;
         line.appendChild(last);
 
         rows.appendChild(line);
@@ -2080,8 +2083,8 @@ function hire_modal_standars() {
     document.querySelector("#futureContractOptions").classList.add("d-none")
     document.querySelector("#juniorContractDropdown").classList.add("d-none")
     document.querySelector("#contractPills").classList.add("d-none")
-    document.getElementById("currentContract").innerText = getUpdatedName(inverted_dict[teamDestiniy]).toUpperCase()
-    document.getElementById("currentContract").className = "team-contract engine-" + team_dict[inverted_dict[teamDestiniy]]
+    document.getElementById("currentContract").innerText = getUpdatedName(inverted_dict[teamDestiniy])
+    document.getElementById("currentContract").className = "team-contract caps engine-" + team_dict[inverted_dict[teamDestiniy]]
 }
 
 

@@ -1,10 +1,11 @@
 import { Command } from "../backend/command.js";
 
+// Display names; capitals, where a theme wants them, come from the .caps class in CSS.
 export const names_configs = {
-    "visarb": "VISA CASHAPP RB", "toyota": "TOYOTA", "hugo": "HUGO BOSS", "alphatauri": "ALPHA TAURI", "brawn": "BRAWN GP", "porsche": "PORSCHE",
-    "alpine": "ALPINE", "renault": "RENAULT", "andretti": "ANDRETTI", "lotus": "LOTUS", "cadillac": "CADILLAC",
-    "alfa": "ALFA ROMEO", "audi": "AUDI", "sauber": "SAUBER", "stake": "STAKE SAUBER", "williams": "WILLIAMS", "bmw": "BMW", "haas": "HAAS",
-    "redbull": "RED BULL", "ford": "FORD", "aston": "ASTON MARTIN", "racingpoint": "RACING POINT", "jordan": "JORDAN"
+    "visarb": "Visa Cashapp RB", "toyota": "Toyota", "hugo": "Hugo Boss", "alphatauri": "Alpha Tauri", "brawn": "Brawn GP", "porsche": "Porsche",
+    "alpine": "Alpine", "renault": "Renault", "andretti": "Andretti", "lotus": "Lotus", "cadillac": "Cadillac",
+    "alfa": "Alfa Romeo", "audi": "Audi", "sauber": "Sauber", "stake": "Stake Sauber", "williams": "Williams", "bmw": "BMW", "haas": "Haas",
+    "redbull": "Red Bull", "ford": "Ford", "aston": "Aston Martin", "racingpoint": "Racing Point", "jordan": "Jordan"
 };
 export const pretty_names = {
     "visarb": "Visa Cashapp RB", "toyota": "Toyota", "hugo": "Hugo Boss", "alphatauri": "Alpha Tauri", "brawn": "Brawn GP", "porsche": "Porsche",
@@ -94,7 +95,9 @@ function updateTeamColors({
 
 function replaceTeam(config, info, deps) {
     const { combined_dict, abreviations_dict, edit_colors_dict, change_css_variables } = deps;
-    document.querySelector(config.buttonSelector).querySelector("button span").textContent = names_configs[info];
+    const replaceLabel = document.querySelector(config.buttonSelector).querySelector("button span");
+    replaceLabel.textContent = names_configs[info];
+    replaceLabel.classList.add("caps");
     document.querySelector(config.buttonSelector).querySelector("button").dataset.value = info;
     combined_dict[config.teamId] = pretty_names[info];
     abreviations_dict[config.teamId] = abreviations_for_replacements[info];
@@ -137,6 +140,7 @@ export function createTeamReplacers(deps) {
                 }
                 else {
                     elem.textContent = name;
+                    elem.classList.add("caps");
                 }
             });
         },
@@ -203,6 +207,7 @@ export function createTeamReplacers(deps) {
                 }
                 else {
                     elem.textContent = name;
+                    elem.classList.add("caps");
                 }
             });
         },
@@ -291,6 +296,7 @@ export function createTeamReplacers(deps) {
                 }
                 else {
                     elem.textContent = name;
+                    elem.classList.add("caps");
                 }
             });
         },
@@ -340,6 +346,7 @@ export function createTeamReplacers(deps) {
                 }
                 else {
                     elem.textContent = name;
+                    elem.classList.add("caps");
                 }
             });
         },
@@ -390,6 +397,7 @@ export function createTeamReplacers(deps) {
                 }
                 else {
                     elem.textContent = name;
+                    elem.classList.add("caps");
                 }
             });
         },
@@ -460,9 +468,10 @@ export function createTeamReplacers(deps) {
                 }
                 else {
                     if (elem.classList.contains("complete") && info === "redbull") {
-                        name = "RED BULL";
+                        name = "Red Bull";
                     }
                     elem.textContent = name;
+                    elem.classList.add("caps");
                 }
             });
         },
@@ -503,6 +512,7 @@ export function createTeamReplacers(deps) {
                 }
                 else {
                     elem.textContent = name;
+                    elem.classList.add("caps");
                 }
             });
         },

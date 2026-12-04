@@ -1317,7 +1317,8 @@ function manage_custom_team(nameColor) {
         document.getElementById("customTeamContract").classList.remove("d-none")
         document.getElementById("customizeTeam").classList.remove("d-none")
         document.querySelectorAll(".ct-replace").forEach(function (elem) {
-            elem.textContent = nameColor[1].toUpperCase()
+            elem.textContent = nameColor[1]
+            elem.classList.add("caps")
         })
         document.querySelectorAll(".custom-car-performance").forEach(function (elem) {
             elem.classList.remove("d-none")
