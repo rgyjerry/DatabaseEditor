@@ -1,6 +1,6 @@
 # Notice
 
-This standalone repository is a local macOS app adaptation of the original **DatabaseEditor** project by [IUrreta](https://github.com/IUrreta).
+This repository is a local macOS app adaptation of the original **DatabaseEditor** project by [IUrreta](https://github.com/IUrreta).
 
 Original project:
 

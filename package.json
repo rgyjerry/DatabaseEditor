@@ -2,7 +2,7 @@
   "name": "f1-manager-database-editor",
   "productName": "F1 Manager Database Editor",
   "version": "3.6.3",
-  "description": "Standalone macOS app for editing F1 Manager save files locally",
+  "description": "Local macOS app for editing F1 Manager save files",
   "main": "electron/main.js",
   "scripts": {
     "dev": "node dev-server.js",
@@ -17,11 +17,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/rgyjerry/F1-Manager-Database-Editor.git"
+    "url": "https://github.com/rgyjerry/DatabaseEditor.git"
   },
-  "homepage": "https://github.com/rgyjerry/F1-Manager-Database-Editor#readme",
+  "homepage": "https://github.com/rgyjerry/DatabaseEditor#readme",
   "bugs": {
-    "url": "https://github.com/rgyjerry/F1-Manager-Database-Editor/issues"
+    "url": "https://github.com/rgyjerry/DatabaseEditor/issues"
   },
   "author": "rgyjerry",
   "contributors": [

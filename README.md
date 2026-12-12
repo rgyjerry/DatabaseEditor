@@ -1,11 +1,11 @@
 # F1 Manager Database Editor - Local Mac App
 
-A standalone macOS app for editing F1 Manager save files locally. This repo packages the browser-based editor into an Electron app with native Mac file open/save dialogs, local recent files, and bundled runtime assets so the core editor works without relying on the original hosted deployment.
+A local macOS app for editing F1 Manager save files. This repo packages the browser-based editor into an Electron app with native Mac file open/save dialogs, local recent files, and bundled runtime assets so the core editor works without relying on the original hosted deployment.
 
 ## What This Repo Is
 
 - A local Mac app wrapper around the F1 Manager save editor.
-- A standalone repository, not a maintained GitHub fork.
+- A GitHub fork of [IUrreta/DatabaseEditor](https://github.com/IUrreta/DatabaseEditor). This app lives on the `main` branch; `release` follows the original project, and its updates are merged into `main`.
 - Intended for personal/local use on macOS.
 - Built from the original open-source editor by [IUrreta](https://github.com/IUrreta), with credit preserved in [NOTICE.md](NOTICE.md).
 
@@ -21,7 +21,7 @@ A standalone macOS app for editing F1 Manager save files locally. This repo pack
 
 ## Hosted Backend Removed
 
-This standalone repo removes the original hosted backend surface. It does not include Vercel API routes, hosted auth, Redis-backed rate limits, or OpenAI article-generation code.
+This app removes the original hosted backend surface. It does not include Vercel API routes, hosted auth, Redis-backed rate limits, or OpenAI article-generation code.
 
 Removed from this repo:
 
@@ -57,7 +57,7 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 ## Attribution
 
-This standalone repo is adapted from [IUrreta/DatabaseEditor](https://github.com/IUrreta/DatabaseEditor). The original editor UI, save parsing/editing behavior, and core feature set come from IUrreta's LGPL-licensed work.
+This app is adapted from [IUrreta/DatabaseEditor](https://github.com/IUrreta/DatabaseEditor). The original editor UI, save parsing/editing behavior, and core feature set come from IUrreta's LGPL-licensed work.
 
 Additional original project credits preserved from upstream:
 
