@@ -11941,6 +11941,33 @@ input[type='number'] {
     "name name aero";
 }
 
+/* Cars view: tighter two-line rows, so all ten teams fit without scrolling at the default window size. */
+#teamsPerformance:not(:has(.engines-show:not(.d-none))) #teamsDiv .team-performance {
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+
+#teamsPerformance:not(:has(.engines-show:not(.d-none))) #teamsDiv .team-performance .team-title {
+  line-height: 1.15;
+}
+
+#teamsPerformance:not(:has(.engines-show:not(.d-none))) #teamsDiv .team-performance .engine-label {
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+#teamsPerformance:not(:has(.engines-show:not(.d-none))) #teamsDiv .team-performance .team-overall-button {
+  height: 18px;
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 11px;
+}
+
+#teamsPerformance:not(:has(.engines-show:not(.d-none))) #teamsDiv .team-performance .performance-bar {
+  margin: 3px 0 2px;
+}
+
 #teamsDiv .team-performance .main-car {
   min-width: 0;
 }
