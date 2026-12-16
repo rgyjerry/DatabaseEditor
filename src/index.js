@@ -21,7 +21,9 @@ import './js/frontend/teams.js';
 import './js/frontend/regulations.js';
 import './js/frontend/dragFile.js';
 import './js/frontend/devTools.js';
+import './js/frontend/raceMods.js';
 
 import './themes.css'
 import './styles.css';
 import './canvas-theme.css';
+import './race-mods.css';

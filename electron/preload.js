@@ -9,4 +9,10 @@ contextBridge.exposeInMainWorld("f1DbDesktop", {
   listRecents: () => ipcRenderer.invoke("desktop:list-recents"),
   rememberRecent: (filePath) => ipcRenderer.invoke("desktop:remember-recent", filePath),
   forgetRecent: (filePath) => ipcRenderer.invoke("desktop:forget-recent", filePath),
+  raceMods: {
+    getStatus: () => ipcRenderer.invoke("race-mods:status"),
+    apply: (request) => ipcRenderer.invoke("race-mods:apply", request),
+    resolveInterrupted: (request) => ipcRenderer.invoke("race-mods:resolve-interrupted", request),
+    chooseGameFolder: () => ipcRenderer.invoke("race-mods:choose-game-folder"),
+  },
 });

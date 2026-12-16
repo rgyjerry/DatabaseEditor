@@ -128,3 +128,8 @@ export function getDesktopTier() {
     user: { fullName: "Local Mac App" },
   };
 }
+
+// Race mods page (raceMods.js). Null in a browser, where the mod files can't be reached.
+export function getRaceModsBridge() {
+  return isDesktopApp() ? getBridge().raceMods ?? null : null;
+}

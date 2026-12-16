@@ -1,0 +1,308 @@
+/* The Race mods page (js/frontend/raceMods.js). Colours come from each theme's own variables. */
+
+/* While the page is open it covers the others. They keep their state, but can't be seen or used. */
+#race_mods {
+  display: none;
+}
+
+body.race-mods-open #race_mods {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  inset: 0;
+  /* In a low window the footer would otherwise lie over the Apply bar. */
+  bottom: max(0px, calc(94px - 8vh));
+  z-index: 110;
+  color: var(--text-general);
+}
+
+body.race-mods-open .main-panel > :not(#race_mods),
+body.race-mods-open .save-button {
+  visibility: hidden !important;
+  transition: none !important;
+  pointer-events: none !important;
+}
+
+/* Toolbar button: the same size and behaviour as the Settings button beside it. */
+.race-mods-tool {
+  position: relative;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  background: transparent;
+  color: var(--text-general);
+  font-size: 16px;
+  cursor: pointer;
+  transition: width 0.15s;
+}
+
+.race-mods-tool i,
+.race-mods-tool-label {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.1s;
+}
+
+.race-mods-tool i {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.race-mods-tool-label {
+  opacity: 0;
+  white-space: nowrap;
+}
+
+.race-mods-tool-line {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background-color: var(--text-general);
+  transition: width 0.15s;
+}
+
+.race-mods-tool:is(:hover, :focus-visible),
+body.race-mods-open .race-mods-tool {
+  width: 130px;
+}
+
+.race-mods-tool:is(:hover, :focus-visible) i,
+body.race-mods-open .race-mods-tool i {
+  opacity: 0;
+}
+
+.race-mods-tool:is(:hover, :focus-visible) .race-mods-tool-label,
+body.race-mods-open .race-mods-tool-label {
+  opacity: 1;
+}
+
+.race-mods-tool:is(:hover, :focus-visible) .race-mods-tool-line,
+body.race-mods-open .race-mods-tool-line {
+  width: 100%;
+}
+
+/* Page */
+.race-mods-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 24px 20px;
+}
+
+.race-mods-content > * {
+  max-width: 860px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.race-mods-intro {
+  margin-bottom: 16px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+/* Messages */
+.race-mods-message {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 12px;
+  padding: 14px 18px;
+  border: 1px solid var(--separator);
+  border-left: 3px solid var(--race-mods-tone);
+  border-radius: 8px;
+  background-color: var(--generals);
+  --race-mods-tone: var(--new-secondary);
+}
+
+.race-mods-message.warning {
+  --race-mods-tone: var(--rate-warning-color);
+}
+
+.race-mods-message.error {
+  --race-mods-tone: var(--negative-general);
+}
+
+.race-mods-message.success {
+  --race-mods-tone: var(--positive-general);
+}
+
+.race-mods-message > i {
+  font-size: 20px;
+  line-height: 1.2;
+  color: var(--race-mods-tone);
+}
+
+.race-mods-message-body {
+  min-width: 0;
+}
+
+.race-mods-message-text,
+.race-mods-message-detail {
+  margin-top: 4px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.race-mods-message-detail {
+  font-size: 14px;
+}
+
+.race-mods-message-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Switches */
+.race-mods-switches:not(:empty) {
+  border: 1px solid var(--separator);
+  border-radius: 8px;
+  background-color: var(--generals);
+}
+
+.race-mods-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px 44px;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 18px;
+}
+
+.race-mods-row + .race-mods-row {
+  border-top: 1px solid var(--separator);
+}
+
+.race-mods-row.everything {
+  border-radius: 7px 7px 0 0;
+  background-color: var(--elements);
+}
+
+.race-mods-row-name {
+  font-size: 17px;
+}
+
+.race-mods-row-description,
+.race-mods-now-label {
+  color: var(--text-secondary);
+}
+
+.race-mods-row-description,
+.race-mods-row-note,
+.race-mods-row-state {
+  font-size: 14px;
+}
+
+.race-mods-row-note {
+  margin-top: 2px;
+  font-style: italic;
+  color: var(--text-secondary);
+}
+
+.race-mods-badge.on {
+  color: var(--positive-general);
+}
+
+.race-mods-badge.changed {
+  color: var(--rate-warning-color);
+}
+
+.race-mods-pending {
+  margin-top: 2px;
+  color: var(--new-primary);
+}
+
+.race-mods-toggle {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  font-size: 20px;
+}
+
+.race-mods-toggle .form-check-input {
+  float: none;
+  margin: 0;
+}
+
+.race-mods-toggle .form-check-input:focus-visible {
+  outline: 2px solid var(--new-primary);
+  outline-offset: 2px;
+}
+
+/* Neither on nor off: the thumb rests in the middle. */
+.race-mods-toggle .form-check-input:indeterminate::after {
+  left: calc(50% - 0.425rem);
+}
+
+/* Facts under the switches */
+.race-mods-facts {
+  padding: 16px 18px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.race-mods-facts p {
+  margin-bottom: 8px;
+}
+
+.race-mods-facts .bold-font {
+  color: var(--text-general);
+}
+
+.race-mods-path {
+  overflow-wrap: anywhere;
+}
+
+.race-mods-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--new-primary);
+  text-decoration: underline;
+}
+
+/* Apply bar */
+.race-mods-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 24px;
+  border-top: 1px solid var(--separator);
+  background-color: var(--generals);
+}
+
+.race-mods-summary {
+  margin-right: 12px;
+  color: var(--text-secondary);
+}
+
+.race-mods-actions.has-changes .race-mods-summary {
+  color: var(--text-general);
+}
+
+#race_mods button:disabled {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+}
+
+/* The shared button style is plain text in the themes other than Canvas; on this page the main
+   buttons need to look like buttons. */
+body:not(.canvas-theme, .canvas-dark-theme) #race_mods .confirm-modal {
+  background-color: var(--new-primary);
+  color: var(--negative-text);
+}
+
+body:not(.canvas-theme, .canvas-dark-theme) #race_mods .close-modal {
+  background-color: var(--elements);
+  color: var(--text-general);
+}

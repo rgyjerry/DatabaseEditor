@@ -2,6 +2,7 @@ const { app, BrowserWindow, dialog, ipcMain, net, protocol, shell } = require("e
 const fs = require("fs/promises");
 const path = require("path");
 const { pathToFileURL } = require("url");
+const { registerRaceModsIpc } = require("./raceModsIpc");
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -215,6 +216,7 @@ function registerIpc() {
 app.whenReady().then(() => {
   registerAppProtocol();
   registerIpc();
+  registerRaceModsIpc();
   createWindow();
 
   app.on("activate", () => {

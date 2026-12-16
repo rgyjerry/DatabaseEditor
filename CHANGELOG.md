@@ -4,6 +4,14 @@ All notable changes to this standalone Mac app adaptation are documented here.
 
 This project is based on the original [DatabaseEditor](https://github.com/IUrreta/DatabaseEditor) by [IUrreta](https://github.com/IUrreta), licensed under LGPL-3.0-or-later.
 
+## 3.6.3-local.5 - 2026-12-16
+
+### Added
+
+- "Race mods" page, opened from the toolbar with or without a save open. It switches realism mods for F1 Manager 2024 on and off by copying their files into and out of the game's `~mods` folder. The mod files themselves are not part of the app: the page reads them from a `race-mods` folder in the app's data folder.
+- Nothing changes until Apply. The page refuses while the game is running, checks every file against its checksum, keeps a copy of the previous files and offers to put them back if a change didn't finish.
+- Automatic tests for the page's file handling (`npm test`).
+
 ## 3.6.3-local.4 - 2026-12-04
 
 ### Changed
