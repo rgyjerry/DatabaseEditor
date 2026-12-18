@@ -373,8 +373,8 @@ function facts() {
     item.append(element("span", "bold-font", `${title} `), text);
     list.append(item);
   };
-  fact("What has been raced.", "All five switched on together have not been raced yet: Mechanical failures was added after the last race, "
-    + "and only the other four have been raced together. How any other mix races is not known, though every mix should load safely.");
+  fact("What has been raced.", "All five switched on together have been raced at Monza, Suzuka and Barcelona, with the changes to the game program "
+    + "that are installed separately and that this page doesn't switch. How any other mix races is not known, though every mix should load safely.");
   fact("Your saves.", "Switching mods doesn't change your saves. If a race weekend is already under way, it may keep some values from before.");
   if (status.otherFiles.length) {
     fact("Other realism files.", `The game's mods folder also holds files this page doesn't manage, and leaves alone: ${status.otherFiles.join(", ")}.`);
