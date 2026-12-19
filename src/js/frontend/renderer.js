@@ -221,7 +221,12 @@ if (saveFileButton && saveFileInput) {
         if (isDesktopApp()) {
             const file = await openDesktopSaveFile();
             if (file) {
-                await saveHandleToRecents(file);
+                // Opening the save must not depend on the recents list
+                try {
+                    await saveHandleToRecents(file);
+                } catch (error) {
+                    console.error("Could not add the save to Recents:", error);
+                }
                 await processSaveFile(file);
             }
             return;
@@ -1983,6 +1988,9 @@ if (exportRecordsSeasonsButton) {
             saveAs(blob, filename);
             new_update_notifications("Seasons records exported", "success");
             migrateResultsButton.classList.remove("open");
+        }).catch((error) => {
+            // The worker's error is already shown by the shared message handler
+            console.error("Could not export the records:", error);
         });
     });
 }
@@ -1998,11 +2006,20 @@ if (importRecordsSeasonsButton && importRecordsSeasonsInput) {
 
         const reader = new FileReader();
         reader.onload = () => {
-            const archive = JSON.parse(String(reader.result || "{}"));
+            let archive;
+            try {
+                archive = JSON.parse(String(reader.result || "{}"));
+            } catch (error) {
+                new_update_notifications(`${file.name} isn't a records file (not valid JSON).`, "error");
+                return;
+            }
             const command = new Command("importRecordsSeasons", { archive });
             command.promiseExecute().then(() => {
                 new Command("saveSelected", {}).execute();
                 migrateResultsButton.classList.remove("open");
+            }).catch((error) => {
+                // The worker's error is already shown by the shared message handler
+                console.error("Could not import the records:", error);
             });
         };
         reader.readAsText(file);
