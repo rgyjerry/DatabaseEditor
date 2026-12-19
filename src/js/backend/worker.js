@@ -619,7 +619,9 @@ const workerCommands = {
     });
   },
   configuredH2H: (data, postMessage) => {
-    if (data.h2h !== "-1") {
+    // The page sends h2h: -1 (a number) when fewer than two are ticked for the head-to-head;
+    // then only the graph lines are fetched.
+    if (Array.isArray(data.h2h) && data.h2h.length === 2) {
       let h2hRes;
       if (data.mode === "driver") {
         h2hRes = fetchHead2Head(data.h2h[0], data.h2h[1], data.year, data.isCurrentYear);
