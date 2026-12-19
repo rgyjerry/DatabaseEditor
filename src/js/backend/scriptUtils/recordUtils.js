@@ -1,5 +1,5 @@
 import { queryDB, setMetaData, getMetadata } from "../dbManager.js";
-import { formatNamesSimple, fetchDriverOfTheDayCounts, fetchDriversStandings, fetchTeamsStandingsWithPoints, fetchTeamMateQualiRaceHeadToHead, fetchTeamSeasonPodiumsTotals, fetchTeamSeasonPolesTotals, fetchTeamSeasonWinsTotals, fetchEventsFrom, fetchPointsRegulations, fetchLastCompletedRaceId, dodRankingSource, fetchCustomSeasonResultsPackage, fetchDriverCode } from "./dbUtils.js";
+import { formatNamesSimple, fetchDriverOfTheDayCounts, fetchDriversStandings, fetchTeamsStandingsWithPoints, fetchTeamMateQualiRaceHeadToHead, fetchTeamSeasonPodiumsTotals, fetchTeamSeasonPolesTotals, fetchTeamSeasonWinsTotals, fetchEventsFrom, fetchPointsRegulations, fetchLastCompletedRaceId, dodRankingSource, POLE_SITTER_SQL, fetchCustomSeasonResultsPackage, fetchDriverCode } from "./dbUtils.js";
 import records from "../../../data/records.json";
 import { getGlobals } from "../commandGlobals.js";
 function idsToCsv(ids) {
@@ -734,7 +734,7 @@ export function getSelectedTeamRecord(type, year, formula = 1) {
         let whereSql = "";
         if (recordType === "wins") whereSql = `rr.FinishingPos = 1`;
         else if (recordType === "podiums") whereSql = `rr.FinishingPos BETWEEN 1 AND 3`;
-        else whereSql = `rr.StartingPos = 1`;
+        else whereSql = POLE_SITTER_SQL;
 
         breakdownRows = queryDB(`
       SELECT

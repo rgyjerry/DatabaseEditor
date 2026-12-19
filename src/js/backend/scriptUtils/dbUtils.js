@@ -1710,9 +1710,27 @@ export function fetchTeamSeasonPodiumsTotals(year, formula = 1) {
   return fetchTeamSeasonCountsFromRaceResults(year, `rr.FinishingPos BETWEEN 1 AND 3`);
 }
 
+// A Races_Results row (alias rr) whose driver took pole. Qualifying decides it where the save
+// still holds that race's qualifying (the current season); past seasons, whose qualifying rows
+// the game deletes, fall back to the grid, which a penalty can change.
+export const POLE_SITTER_SQL = `(CASE
+    WHEN EXISTS (
+      SELECT 1 FROM Races_QualifyingResults q
+      WHERE q.SeasonID = rr.Season AND q.RaceID = rr.RaceID
+        AND q.RaceFormula = 1 AND q.SprintShootout = 0
+    )
+    THEN EXISTS (
+      SELECT 1 FROM Races_QualifyingResults q
+      WHERE q.SeasonID = rr.Season AND q.RaceID = rr.RaceID AND q.DriverID = rr.DriverID
+        AND q.RaceFormula = 1 AND q.SprintShootout = 0
+        AND q.QualifyingStage = 3 AND q.FinishingPos = 1
+    )
+    ELSE rr.StartingPos = 1
+  END)`;
+
 export function fetchTeamSeasonPolesTotals(year, formula = 1) {
   if (Number(formula) !== 1) return [];
-  return fetchTeamSeasonCountsFromRaceResults(year, `rr.StartingPos = 1`);
+  return fetchTeamSeasonCountsFromRaceResults(year, POLE_SITTER_SQL);
 }
 
 export function fetchDriversStandings(year, formula = 1) {
@@ -2492,10 +2510,32 @@ export function fetchTeamMateQualiRaceHeadToHead(season) {
       byRace.get(rid).set(Number(driverId), { finishingPos, startingPos });
     }
 
+    // Qualifying order where the save still holds it (the current season): the last stage
+    // reached, then the place in it. Past seasons fall back to the grid.
+    const qualiRows = queryDB(`
+      SELECT q.RaceID, q.DriverID, q.QualifyingStage, q.FinishingPos
+      FROM Races_QualifyingResults q
+      WHERE q.SeasonID = ?
+        AND q.RaceFormula = 1
+        AND q.SprintShootout = 0
+        AND q.DriverID IN (?, ?)
+        AND q.QualifyingStage = (
+          SELECT MAX(q2.QualifyingStage) FROM Races_QualifyingResults q2
+          WHERE q2.SeasonID = q.SeasonID AND q2.RaceID = q.RaceID AND q2.DriverID = q.DriverID
+            AND q2.RaceFormula = 1 AND q2.SprintShootout = 0
+        )
+    `, [season, driver1Id, driver2Id], 'allRows') || [];
+    const qualiByRace = new Map();
+    for (const [raceId, driverId, stage, pos] of qualiRows) {
+      const rid = Number(raceId);
+      if (!qualiByRace.has(rid)) qualiByRace.set(rid, new Map());
+      qualiByRace.get(rid).set(Number(driverId), { stage: Number(stage), pos: normalizePos(pos) });
+    }
+
     let raceAhead1 = 0, raceAhead2 = 0;
     let qualiAhead1 = 0, qualiAhead2 = 0;
 
-    for (const raceMap of byRace.values()) {
+    for (const [raceId, raceMap] of byRace.entries()) {
       const d1 = raceMap.get(driver1Id);
       const d2 = raceMap.get(driver2Id);
       if (!d1 || !d2) continue;
@@ -2505,10 +2545,17 @@ export function fetchTeamMateQualiRaceHeadToHead(season) {
       if (fin1 < fin2) raceAhead1++;
       else if (fin2 < fin1) raceAhead2++;
 
-      const st1 = normalizePos(d1.startingPos);
-      const st2 = normalizePos(d2.startingPos);
-      if (st1 < st2) qualiAhead1++;
-      else if (st2 < st1) qualiAhead2++;
+      const q1 = qualiByRace.get(raceId)?.get(driver1Id);
+      const q2 = qualiByRace.get(raceId)?.get(driver2Id);
+      if (q1 && q2) {
+        if (q1.stage > q2.stage || (q1.stage === q2.stage && q1.pos < q2.pos)) qualiAhead1++;
+        else if (q2.stage > q1.stage || (q1.stage === q2.stage && q2.pos < q1.pos)) qualiAhead2++;
+      } else {
+        const st1 = normalizePos(d1.startingPos);
+        const st2 = normalizePos(d2.startingPos);
+        if (st1 < st2) qualiAhead1++;
+        else if (st2 < st1) qualiAhead2++;
+      }
     }
 
     results.push({
