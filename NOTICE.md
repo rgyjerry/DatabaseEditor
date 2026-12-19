@@ -16,6 +16,19 @@ The original editor UI, data model, save parsing/editing behavior, and most appl
 - [Inter](https://github.com/rsms/inter), Copyright 2016 The Inter Project Authors, SIL Open Font License 1.1 (`assets/fonts/font-licences/Inter-OFL-1.1`). Bundled from the Fontsource package `@fontsource-variable/inter` 5.3.0 (Latin and Latin Extended subsets).
 - [Source Serif 4](https://github.com/adobe-fonts/source-serif) by Adobe, SIL Open Font License 1.1 (`assets/fonts/font-licences/SourceSerif4-OFL-1.1`). Bundled from the Fontsource package `@fontsource-variable/source-serif-4` 5.3.1 (Latin and Latin Extended subsets).
 
+## Other fonts and images from the original repository
+
+These come from the original repository and are kept as they are:
+
+- Figtree by Erik Kennedy (`assets/fonts/Figtree.ttf`), SIL Open Font License 1.1. The licence text is not included in the original repository.
+- The "F1 Dark" font (`assets/fonts/Formula1-Display-Black.ttf`), used under CC BY 4.0, source https://www.onlinewebfonts.com, as the original README credits it.
+- The other Formula 1 fonts (`Formula1-Regular.ttf`, `Formula1-Bold.ttf`) and the number fonts (`NumbersRegular.otf`, `NumbersBold.otf`, `NewNumbers.otf`). The original repository does not state their licences.
+- Driver and staff faces, and team and sponsor logos, in `assets/images`. They belong to their owners.
+
+## Libraries in the app
+
+The app's bundle contains bootstrap, bootstrap-icons, buffer, chart.js, chartjs-plugin-annotation, chartjs-plugin-datalabels, file-saver, interactjs and sql.js (MIT License), pako (MIT and Zlib licences) and idb-keyval (Apache License 2.0). The licence comments the build keeps are in the `*.LICENSE.txt` files next to the bundle.
+
 ## Country flags
 
 - [flag-icons](https://github.com/lipis/flag-icons) 7.8.0, Copyright (c) 2013 Panayiotis Lipiridis, MIT License. The SVG flags are copied into the build (`dist/assets/flags`) from the npm package, with its licence (`dist/assets/flags/LICENSE`), as upstream DatabaseEditor 3.7.0 bundles them.

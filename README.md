@@ -17,7 +17,14 @@ A local macOS app for editing F1 Manager save files. This repo packages the brow
 - Export edited saves through a native save dialog.
 - Use panic download/export behavior locally.
 - Reopen files from local recents.
+- Ask before unsaved edits are lost (opening another save, reloading, closing the window).
 - Load `sql.js` from the bundled app instead of a CDN.
+- Open F1 Manager 2022 and 2023 saves through the original project's compatibility layer, which changes nothing in F1 Manager 2024 saves.
+- Switch personal realism mods for F1 Manager 2024 on and off from the "Race mods" page. The mod files are not part of this repository or the app; the page reads them from a `race-mods` folder in the app's data folder.
+
+## Safety
+
+Saves can come from other people, so the app treats text from a save as text: it never inserts it into the page as HTML. The page runs in Chromium's sandbox under a content security policy that allows only the app's own files, and it can open only the saves the user chose, dropped or picked from the recent list. Links open in the browser only if they are `https:` addresses. Edits run as one transaction each, so a failed edit changes nothing, and exports are written to a temporary file first and then moved into place.
 
 ## Hosted Backend Removed
 
@@ -30,6 +37,8 @@ Removed from this repo:
 - OpenAI article-generation calls.
 - Web deployment configuration.
 - News and Turning Point generation mechanisms.
+
+Also not taken from the original project: its Tauri desktop app and updater, and its hosted site's start screen.
 
 ## Build The Mac App
 
@@ -50,6 +59,16 @@ npm run start:desktop
 ```
 
 `npm run build` builds the local app bundle. `npm run build:desktop` builds the desktop-mode bundle. `npm run start:desktop` builds and launches the Electron app.
+
+### Tests and checks
+
+```bash
+npm test
+npm run test:quick
+npm run check:save -- path/to/save.sav
+```
+
+`npm test` runs every test (about 100 seconds; Node 22 or later). `npm run test:quick` leaves out the slow Race mods failure sweeps and takes a few seconds. `npm run check:save` checks a save against the editor's SQL; on F1 Manager 2022 and 2023 saves it can stop on a limit of Node's own SQLite that the app does not share (see the note in `tools/check-save-compat.mjs`).
 
 ## Changelog
 
