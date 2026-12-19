@@ -1,4 +1,5 @@
 import { queryDB } from "../dbManager";
+import { markCustomEnginesEdited } from "./dbUtils.js";
 
 export function fetchTeamData(teamID){
     const levCon = queryDB(`
@@ -220,8 +221,12 @@ export function editTeam(info) {
     `, [info.pitCrew[statID], teamID, statID], 'run');
   });
 
-  // La parte de manage_engine_change la manejas tú
-  manage_engine_change(teamID, info.engine);
+  // Only a real change of supplier touches the power unit: manage_engine_change copies the
+  // editor's custom engine stats over the team's engine, ERS and gearbox designs.
+  const currentEngine = queryDB(`SELECT engineId FROM Custom_Engine_Allocations WHERE teamId = ?`, [teamID], 'singleValue');
+  if (info.engine != null && info.engine !== '' && Number(info.engine) !== Number(currentEngine)) {
+    manage_engine_change(teamID, info.engine);
+  }
 }
 
 export function manage_engine_change(teamID, engineId) {
@@ -263,5 +268,5 @@ export function manage_engine_change(teamID, engineId) {
   }
   else {
     queryDB(`INSERT INTO Custom_Engine_Allocations (teamId, engineId) VALUES (?, ?)`, [teamID, engineId], 'run');
-  }
+  }  markCustomEnginesEdited();
 }

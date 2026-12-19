@@ -3764,9 +3764,9 @@ export function checkCustomTables(year) {
 
   insertDefualtEnginesData(createdEnginesList, createdEnginesStats, createdEnginesAllocations, createdCustomSaveConfig, createdEngineRegulationState, year);
 
-  createEngineMigrationTrigger();
-
   createCustomEngineProgressionTable();
+
+  syncEngineMigrationTrigger();
 }
 
 export function fixCustomEnginesStatsTable() {
@@ -3810,61 +3810,65 @@ export function fixCustomEnginesStatsTable() {
   }
 }
 
+// The editor's built-in power units, written into Custom_Engines_Stats the first time a save is
+// opened. designId = engineId is the engine, engineId + 1 the ERS and engineId + 2 the gearbox.
+const DEFAULT_CUSTOM_ENGINES = [
+  {
+    id: 1,
+    name: 'Ferrari',
+    stats: [
+      { partStat: 6, value: 500, unitValue: 75, designId: 1 },
+      { partStat: 10, value: 750, unitValue: 95, designId: 1 },
+      { partStat: 11, value: 250, unitValue: 80, designId: 1 },
+      { partStat: 12, value: 500, unitValue: 77.5, designId: 1 },
+      { partStat: 14, value: 400, unitValue: 68, designId: 1 },
+      { partStat: 15, value: 350, unitValue: 57, designId: 2 },
+      { partStat: 15, value: 0, unitValue: 50, designId: 3 }
+    ]
+  },
+  {
+    id: 4,
+    name: 'Red Bull',
+    stats: [
+      { partStat: 6, value: 300, unitValue: 65, designId: 4 },
+      { partStat: 10, value: 1000, unitValue: 100, designId: 4 },
+      { partStat: 11, value: 0, unitValue: 85, designId: 4 },
+      { partStat: 12, value: 0, unitValue: 70, designId: 4 },
+      { partStat: 14, value: 0, unitValue: 60, designId: 4 },
+      { partStat: 15, value: 0, unitValue: 50, designId: 5 },
+      { partStat: 15, value: 600, unitValue: 62, designId: 6 }
+    ]
+  },
+  {
+    id: 7,
+    name: 'Mercedes',
+    stats: [
+      { partStat: 6, value: 0, unitValue: 50, designId: 7 },
+      { partStat: 10, value: 500, unitValue: 90, designId: 7 },
+      { partStat: 11, value: 1000, unitValue: 65, designId: 7 },
+      { partStat: 12, value: 850, unitValue: 82.75, designId: 7 },
+      { partStat: 14, value: 1000, unitValue: 80, designId: 7 },
+      { partStat: 15, value: 1000, unitValue: 70, designId: 8 },
+      { partStat: 15, value: 1000, unitValue: 70, designId: 9 }
+    ]
+  },
+  {
+    id: 10,
+    name: 'Renault',
+    stats: [
+      { partStat: 6, value: 1000, unitValue: 100, designId: 10 },
+      { partStat: 10, value: 0, unitValue: 80, designId: 10 },
+      { partStat: 11, value: 500, unitValue: 75, designId: 10 },
+      { partStat: 12, value: 1000, unitValue: 85, designId: 10 },
+      { partStat: 14, value: 650, unitValue: 73, designId: 10 },
+      { partStat: 15, value: 500, unitValue: 75, designId: 11 },
+      { partStat: 15, value: 1000, unitValue: 100, designId: 12 }
+    ]
+  }
+];
+
 export function insertDefualtEnginesData(list, stats, allocations, customSave, engineRegulationState, year) {
-  const engines = [
-    {
-      id: 1,
-      name: 'Ferrari',
-      stats: [
-        { partStat: 6, value: 500, unitValue: 75, designId: 1 },
-        { partStat: 10, value: 750, unitValue: 95, designId: 1 },
-        { partStat: 11, value: 250, unitValue: 80, designId: 1 },
-        { partStat: 12, value: 500, unitValue: 77.5, designId: 1 },
-        { partStat: 14, value: 400, unitValue: 68, designId: 1 },
-        { partStat: 15, value: 350, unitValue: 57, designId: 2 },
-        { partStat: 15, value: 0, unitValue: 50, designId: 3 }
-      ]
-    },
-    {
-      id: 4,
-      name: 'Red Bull',
-      stats: [
-        { partStat: 6, value: 300, unitValue: 65, designId: 4 },
-        { partStat: 10, value: 1000, unitValue: 100, designId: 4 },
-        { partStat: 11, value: 0, unitValue: 85, designId: 4 },
-        { partStat: 12, value: 0, unitValue: 70, designId: 4 },
-        { partStat: 14, value: 0, unitValue: 60, designId: 4 },
-        { partStat: 15, value: 0, unitValue: 50, designId: 5 },
-        { partStat: 15, value: 600, unitValue: 62, designId: 6 }
-      ]
-    },
-    {
-      id: 7,
-      name: 'Mercedes',
-      stats: [
-        { partStat: 6, value: 0, unitValue: 50, designId: 7 },
-        { partStat: 10, value: 500, unitValue: 90, designId: 7 },
-        { partStat: 11, value: 1000, unitValue: 65, designId: 7 },
-        { partStat: 12, value: 850, unitValue: 82.75, designId: 7 },
-        { partStat: 14, value: 1000, unitValue: 80, designId: 7 },
-        { partStat: 15, value: 1000, unitValue: 70, designId: 8 },
-        { partStat: 15, value: 1000, unitValue: 70, designId: 9 }
-      ]
-    },
-    {
-      id: 10,
-      name: 'Renault',
-      stats: [
-        { partStat: 6, value: 1000, unitValue: 100, designId: 10 },
-        { partStat: 10, value: 0, unitValue: 80, designId: 10 },
-        { partStat: 11, value: 500, unitValue: 75, designId: 10 },
-        { partStat: 12, value: 1000, unitValue: 85, designId: 10 },
-        { partStat: 14, value: 650, unitValue: 73, designId: 10 },
-        { partStat: 15, value: 500, unitValue: 75, designId: 11 },
-        { partStat: 15, value: 1000, unitValue: 100, designId: 12 }
-      ]
-    }
-  ];
+  const engines = DEFAULT_CUSTOM_ENGINES;
 
   const teams = {
     alphatauri: {
@@ -3959,6 +3963,7 @@ export function updateCustomEngines(engineData) {
     updateTeamsSuppliedByEngine(engineId, engineData[engineId].stats);
 
   }
+  markCustomEnginesEdited();
 }
 
 export function editEngines(engineData) {
@@ -3984,6 +3989,7 @@ export function editEngines(engineData) {
     updateTeamsSuppliedByEngine(engineId, engineData[engineId]);
 
   }
+  markCustomEnginesEdited();
 }
 
 export function check2025ModCompatibility(year_version) {
@@ -4470,7 +4476,68 @@ export function fetch2025ModData() {
 }
 
 
+const ENGINE_SYNC_TRIGGER = 'trg_sync_engine_stats_on_first_full_season_day';
+const ENGINE_SYNC_CONFIG_KEY = 'customEnginesEdited';
+
+function customEngineStatsDifferFromDefaults() {
+  const rows = queryDB(`SELECT engineId, designId, partStat, Value, unitValue FROM Custom_Engines_Stats`, [], 'allRows') || [];
+  const defaults = new Map();
+  DEFAULT_CUSTOM_ENGINES.forEach(engine => engine.stats.forEach(stat => {
+    defaults.set(`${engine.id}|${stat.designId}|${stat.partStat}`, [stat.value, stat.unitValue]);
+  }));
+  if (rows.length !== defaults.size) return true;
+  return rows.some(([engineId, designId, partStat, value, unitValue]) => {
+    const expected = defaults.get(`${Number(engineId)}|${Number(designId)}|${Number(partStat)}`);
+    return !expected || Number(value) !== expected[0] || Number(unitValue) !== expected[1];
+  });
+}
+
+/**
+ * True once the user has edited the custom power units in this save. Saves edited by earlier
+ * versions carry no marker, so their engine snapshots and stats are checked as well.
+ */
+export function customEnginesWereEdited() {
+  if (getConfigValue(ENGINE_SYNC_CONFIG_KEY) === '1') return true;
+  if (Number(queryDB(`SELECT COUNT(*) FROM Custom_Engine_Progression`, [], 'singleValue')) > 0) return true;
+  return customEngineStatsDifferFromDefaults();
+}
+
+/**
+ * The season-change trigger copies the custom engine stats into the engine makers' designs.
+ * A save whose engines were never edited needs no trigger, and an older editor stored one in
+ * every save it opened, so it is removed again here.
+ */
+export function syncEngineMigrationTrigger() {
+  if (!customEnginesWereEdited()) {
+    queryDB(`DROP TRIGGER IF EXISTS ${ENGINE_SYNC_TRIGGER}`, [], 'run');
+    return false;
+  }
+  setConfigValue(ENGINE_SYNC_CONFIG_KEY, '1');
+  // -1 was the old starting value, which made the trigger fire on the first in-game day.
+  queryDB(`
+    UPDATE Custom_Engine_Regulation_State
+    SET lastSeasonApplied = (SELECT CurrentSeason FROM Player_State)
+    WHERE id = 1 AND (lastSeasonApplied IS NULL OR lastSeasonApplied < 0)
+  `, [], 'run');
+  createEngineMigrationTrigger();
+  return true;
+}
+
+/** Called by every edit of the custom power units: the current season already has the new stats. */
+export function markCustomEnginesEdited() {
+  setConfigValue(ENGINE_SYNC_CONFIG_KEY, '1');
+  queryDB(`INSERT OR IGNORE INTO Custom_Engine_Regulation_State (id, lastSeasonApplied) VALUES (1, -1)`, [], 'run');
+  queryDB(`
+    UPDATE Custom_Engine_Regulation_State
+    SET lastSeasonApplied = (SELECT CurrentSeason FROM Player_State)
+    WHERE id = 1
+  `, [], 'run');
+  createEngineMigrationTrigger();
+}
+
 function createEngineMigrationTrigger() {
+  // The game's part types (Parts_Enum_Type): 0 engine, 1 ERS, 2 gearbox. Custom_Engines_Stats
+  // keeps the ERS under designId = engineId + 1 and the gearbox under engineId + 2.
   const sql = `
   DROP TRIGGER IF EXISTS trg_sync_engine_stats_on_first_full_season_day;
 
@@ -4529,48 +4596,7 @@ function createEngineMigrationTrigger() {
     );
 
     --------------------------------------------------------------------
-    -- 2) CAJA DE CAMBIOS (PartType = 1): copia stats desde designId=engineId+2
-    --------------------------------------------------------------------
-    UPDATE Parts_Designs_StatValues
-    SET
-      Value = (
-        SELECT ces.Value
-        FROM Parts_Designs pd
-        JOIN Custom_Engine_Allocations cea ON cea.TeamID = pd.TeamID
-        JOIN Custom_Engines_Stats ces
-          ON ces.EngineID = cea.EngineID
-        AND ces.DesignID = cea.EngineID + 2           -- gearbox
-        AND ces.PartStat = Parts_Designs_StatValues.PartStat
-        WHERE pd.DesignID = Parts_Designs_StatValues.DesignID
-          AND pd.PartType = 1
-        LIMIT 1
-      ),
-      UnitValue = (
-        SELECT ces.UnitValue
-        FROM Parts_Designs pd
-        JOIN Custom_Engine_Allocations cea ON cea.TeamID = pd.TeamID
-        JOIN Custom_Engines_Stats ces
-          ON ces.EngineID = cea.EngineID
-        AND ces.DesignID = cea.EngineID + 2
-        AND ces.PartStat = Parts_Designs_StatValues.PartStat
-        WHERE pd.DesignID = Parts_Designs_StatValues.DesignID
-          AND pd.PartType = 1
-        LIMIT 1
-      )
-    WHERE EXISTS (
-      SELECT 1
-      FROM Parts_Designs pd
-      JOIN Custom_Engine_Allocations cea ON cea.TeamID = pd.TeamID
-      JOIN Custom_Engines_Stats ces
-        ON ces.EngineID = cea.EngineID
-      AND ces.DesignID = cea.EngineID + 2
-      AND ces.PartStat = Parts_Designs_StatValues.PartStat
-      WHERE pd.DesignID = Parts_Designs_StatValues.DesignID
-        AND pd.PartType = 1
-    );
-
-    --------------------------------------------------------------------
-    -- 3) ERS (PartType = 2): copia stats desde designId=engineId+1
+    -- 2) ERS (PartType = 1): copia stats desde designId=engineId+1
     --------------------------------------------------------------------
     UPDATE Parts_Designs_StatValues
     SET
@@ -4583,7 +4609,7 @@ function createEngineMigrationTrigger() {
         AND ces.DesignID = cea.EngineID + 1           -- ERS
         AND ces.PartStat = Parts_Designs_StatValues.PartStat
         WHERE pd.DesignID = Parts_Designs_StatValues.DesignID
-          AND pd.PartType = 2
+          AND pd.PartType = 1
         LIMIT 1
       ),
       UnitValue = (
@@ -4595,7 +4621,7 @@ function createEngineMigrationTrigger() {
         AND ces.DesignID = cea.EngineID + 1
         AND ces.PartStat = Parts_Designs_StatValues.PartStat
         WHERE pd.DesignID = Parts_Designs_StatValues.DesignID
-          AND pd.PartType = 2
+          AND pd.PartType = 1
         LIMIT 1
       )
     WHERE EXISTS (
@@ -4607,11 +4633,51 @@ function createEngineMigrationTrigger() {
       AND ces.DesignID = cea.EngineID + 1
       AND ces.PartStat = Parts_Designs_StatValues.PartStat
       WHERE pd.DesignID = Parts_Designs_StatValues.DesignID
+        AND pd.PartType = 1
+    );
+
+    --------------------------------------------------------------------
+    -- 3) CAJA DE CAMBIOS (PartType = 2): copia stats desde designId=engineId+2
+    --------------------------------------------------------------------
+    UPDATE Parts_Designs_StatValues
+    SET
+      Value = (
+        SELECT ces.Value
+        FROM Parts_Designs pd
+        JOIN Custom_Engine_Allocations cea ON cea.TeamID = pd.TeamID
+        JOIN Custom_Engines_Stats ces
+          ON ces.EngineID = cea.EngineID
+        AND ces.DesignID = cea.EngineID + 2           -- gearbox
+        AND ces.PartStat = Parts_Designs_StatValues.PartStat
+        WHERE pd.DesignID = Parts_Designs_StatValues.DesignID
+          AND pd.PartType = 2
+        LIMIT 1
+      ),
+      UnitValue = (
+        SELECT ces.UnitValue
+        FROM Parts_Designs pd
+        JOIN Custom_Engine_Allocations cea ON cea.TeamID = pd.TeamID
+        JOIN Custom_Engines_Stats ces
+          ON ces.EngineID = cea.EngineID
+        AND ces.DesignID = cea.EngineID + 2
+        AND ces.PartStat = Parts_Designs_StatValues.PartStat
+        WHERE pd.DesignID = Parts_Designs_StatValues.DesignID
+          AND pd.PartType = 2
+        LIMIT 1
+      )
+    WHERE EXISTS (
+      SELECT 1
+      FROM Parts_Designs pd
+      JOIN Custom_Engine_Allocations cea ON cea.TeamID = pd.TeamID
+      JOIN Custom_Engines_Stats ces
+        ON ces.EngineID = cea.EngineID
+      AND ces.DesignID = cea.EngineID + 2
+      AND ces.PartStat = Parts_Designs_StatValues.PartStat
+      WHERE pd.DesignID = Parts_Designs_StatValues.DesignID
         AND pd.PartType = 2
     );
 
   END;
   `
   queryDB(sql, [], 'exec');
-  console.log("INSERTING TRIGGER FOR ENGINE STATS SYNC ON SEASON CHANGE");
 }
