@@ -15,6 +15,7 @@ import {
   importSeasonsRecordsArchive,
   getCurrentAndNextSeasonGridLineups,
   setDriverOfTheDay,
+  forgetComputedDriverOfTheDay,
   clearSeasonCaches
 } from "./scriptUtils/dbUtils";
 import { getPerformanceAllTeams, getPerformanceAllTeamsSeason, getAttributesAllTeams, getPerformanceAllCars, getAttributesAllCars, getAttributesAllTeamsExpertise, getAttributesAllCarsExpertise, getAttributesAllTeamsNextSeasonCar, getAttributesAllCarsNextSeasonCar, getEngineEditRaceIds, setMinPowerUnitCondition, setAllPowerUnitCondition } from "./scriptUtils/carAnalysisUtils"
@@ -453,6 +454,9 @@ const workerCommands = {
     let day = metadata.careerSaveMetadata.Day;
     let date = excelToDate(day);
 
+    // Set now, before any temp table exists: export sets it too, and changing it later would
+    // drop the editor's temp tables (the computed Driver of the Day picks)
+    db.exec("PRAGMA temp_store = MEMORY");
     setDatabase(db, metadata);
     clearSeasonCaches();
 
@@ -1621,7 +1625,12 @@ const workerCommands = {
     const sessionKey = data?.sessionKey;
     const isSprint = data?.isSprint;
     const res = editRaceResults(raceId, edits, { sessionKey, isSprint });
-    if (res.ok) clearSeasonCaches();
+    if (res.ok) {
+      // Work the standings and the editor's Driver of the Day picks out again from the new
+      // results; a pick the user set by hand stays
+      clearSeasonCaches();
+      forgetComputedDriverOfTheDay(raceId);
+    }
     if (res.ok && data?.dotdDriverId) {
       const dotd = setDriverOfTheDay(raceId, data.dotdDriverId);
       if (!dotd.ok) {

@@ -1,5 +1,5 @@
 import { queryDB, setMetaData, getMetadata } from "../dbManager.js";
-import { formatNamesSimple, fetchDriverOfTheDayCounts, fetchDriversStandings, fetchTeamsStandingsWithPoints, fetchTeamMateQualiRaceHeadToHead, fetchTeamSeasonPodiumsTotals, fetchTeamSeasonPolesTotals, fetchTeamSeasonWinsTotals, fetchEventsFrom, fetchPointsRegulations, fetchLastCompletedRaceId, createCustomDoDRankingTable, fetchCustomSeasonResultsPackage, fetchDriverCode } from "./dbUtils.js";
+import { formatNamesSimple, fetchDriverOfTheDayCounts, fetchDriversStandings, fetchTeamsStandingsWithPoints, fetchTeamMateQualiRaceHeadToHead, fetchTeamSeasonPodiumsTotals, fetchTeamSeasonPolesTotals, fetchTeamSeasonWinsTotals, fetchEventsFrom, fetchPointsRegulations, fetchLastCompletedRaceId, dodRankingSource, fetchCustomSeasonResultsPackage, fetchDriverCode } from "./dbUtils.js";
 import records from "../../../data/records.json";
 import { getGlobals } from "../commandGlobals.js";
 function idsToCsv(ids) {
@@ -426,7 +426,7 @@ export function getSelectedRecord(type, year) {
 
     if (type === "dotd") {
         if (year === "all") {
-            createCustomDoDRankingTable();
+            const dodSource = dodRankingSource();
             const rows = queryDB(`
         SELECT
           bas.FirstName,
@@ -435,7 +435,7 @@ export function getSelectedRecord(type, year) {
           COUNT(*) AS Count,
           COALESCE((
             SELECT w.TeamID
-            FROM Custom_DriverOfTheDay_Ranking w
+            FROM ${dodSource} w
             JOIN Races r ON r.RaceID = w.RaceID
             WHERE w.Rank = 1
               AND w.DriverID = t.DriverID
@@ -443,7 +443,7 @@ export function getSelectedRecord(type, year) {
             LIMIT 1
           ), -1) AS TeamID,
           COALESCE(gam.Retired, 0) AS Retired
-        FROM Custom_DriverOfTheDay_Ranking t
+        FROM ${dodSource} t
         JOIN Staff_BasicData bas ON bas.StaffID = t.DriverID
         LEFT JOIN Staff_GameData gam ON gam.StaffID = t.DriverID
         WHERE t.Rank = 1
@@ -682,7 +682,7 @@ export function getSelectedTeamRecord(type, year, formula = 1) {
     else if (recordType === "dotd") {
         if (Number(formula) !== 1) return [];
 
-        createCustomDoDRankingTable();
+        const dodSource = dodRankingSource();
         const globals = getGlobals();
         const teamFilterSql = globals.isCreateATeam
             ? `(t.TeamID BETWEEN 1 AND 10 OR t.TeamID = 32)`
@@ -690,7 +690,7 @@ export function getSelectedTeamRecord(type, year, formula = 1) {
 
         const rows = queryDB(`
       SELECT t.TeamID, COUNT(*) AS Cnt
-      FROM Custom_DriverOfTheDay_Ranking t
+      FROM ${dodSource} t
       WHERE t.Season = ?
         AND t.Rank = 1
         AND ${teamFilterSql}
@@ -710,7 +710,7 @@ export function getSelectedTeamRecord(type, year, formula = 1) {
         bas.FirstName,
         bas.LastName,
         COUNT(*) AS Cnt
-      FROM Custom_DriverOfTheDay_Ranking t
+      FROM ${dodSource} t
       JOIN Staff_BasicData bas ON bas.StaffID = t.DriverID
       WHERE t.Season = ?
         AND t.Rank = 1

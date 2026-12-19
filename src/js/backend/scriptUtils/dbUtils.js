@@ -1131,7 +1131,7 @@ function applyDoDFlagsToSeasonResults(seasonResults, dodMap) {
 export function getDotDWinnersMap(season) {
   const rows = queryDB(`
     SELECT RaceID, DriverID
-    FROM Custom_DriverOfTheDay_Ranking
+    FROM ${dodRankingSource()}
     WHERE Season = ? AND Rank = 1
   `, [season], 'allRows') || [];
 
@@ -1143,7 +1143,6 @@ export function getDotDWinnersMap(season) {
 }
 
 function computeSeasonDriverOfTheDay(seasonResults, season) {
-  createCustomDoDRankingTable();
 
   // A) contexto por carrera
   const raceIds = getSeasonRaceIds(season).map(Number);
@@ -1183,7 +1182,7 @@ function computeSeasonDriverOfTheDay(seasonResults, season) {
 
       const leaderboard = computeDriverOfTheDayLeaderboardFromRows(raceRows, raceId, ctx);
       if (leaderboard?.length) {
-        upsertDoDRanking(season, raceId, leaderboard, /*topN*/ 3);
+        upsertDoDRanking(season, raceId, leaderboard, /*topN*/ 3, COMPUTED_DOD_TABLE);
         winnersMap.set(raceId, Number(leaderboard[0].driverId));
       }
     }
@@ -2235,13 +2234,16 @@ function roundPercentsToTargetSum(values, opts = {}) {
   return floorUnits.map(u => u / factor);
 }
 
-export function upsertDoDRanking(season, raceId, leaderboard, topN = 3) {
+// Writes a race's top N. By default into the save (a pick the user made); the editor's own
+// computed picks go to COMPUTED_DOD_TABLE, which is never exported.
+export function upsertDoDRanking(season, raceId, leaderboard, topN = 3, table = "Custom_DriverOfTheDay_Ranking") {
+  if (table === COMPUTED_DOD_TABLE) ensureComputedDoDTable();
   const top = leaderboard.slice(0, topN);
   for (let i = 0; i < top.length; i++) {
     const { driverId, scoreRaw, name, teamId } = top[i];
     const rank = i + 1;
     queryDB(`
-      INSERT INTO Custom_DriverOfTheDay_Ranking (Season, RaceID, Rank, DriverID, Name, TeamID, Score)
+      INSERT INTO ${table} (Season, RaceID, Rank, DriverID, Name, TeamID, Score)
       VALUES (?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(Season, RaceID, Rank) DO UPDATE
       SET DriverID = excluded.DriverID,
@@ -2284,7 +2286,7 @@ export function setDriverOfTheDay(raceId, driverId) {
 export function getDoDTopNForRace(season, raceId, topN = 3) {
   const rows = queryDB(`
     SELECT DriverID, Rank, Name, Score, TeamID
-    FROM Custom_DriverOfTheDay_Ranking
+    FROM ${dodRankingSource()}
     WHERE Season = ? AND RaceID = ?
     ORDER BY Rank ASC
     LIMIT ?
@@ -2297,6 +2299,57 @@ export function getDoDTopNForRace(season, raceId, topN = 3) {
     score: Number(score),
     teamId: Number(teamId)
   }));
+}
+
+// The editor's own Driver of the Day picks live in a TEMP table: sql.js never exports the temp
+// schema, so viewing standings doesn't add a table to the save. Picks the user sets by hand go
+// into Custom_DriverOfTheDay_Ranking in the save and win over computed ones for that race.
+// (Saves from older editor versions may hold computed picks there too; they count as stored.)
+export const COMPUTED_DOD_TABLE = "temp.Editor_DriverOfTheDay_Computed";
+
+export function ensureComputedDoDTable() {
+  queryDB(`
+    CREATE TEMP TABLE IF NOT EXISTS Editor_DriverOfTheDay_Computed (
+      Season    INTEGER NOT NULL,
+      RaceID    INTEGER NOT NULL,
+      Rank      INTEGER NOT NULL,
+      DriverID  INTEGER NOT NULL,
+      Name      TEXT    NOT NULL,
+      Score     REAL    NOT NULL,
+      TeamID    INTEGER NOT NULL,
+      PRIMARY KEY (Season, RaceID, Rank)
+    )
+  `, [], 'run');
+}
+
+// Drops the editor's computed picks for the season of an edited race, so they are worked out
+// again from the edited results (a race's points move the team ranks used for later races).
+export function forgetComputedDriverOfTheDay(raceId) {
+  ensureComputedDoDTable();
+  queryDB(
+    `DELETE FROM ${COMPUTED_DOD_TABLE} WHERE Season = (SELECT SeasonID FROM Races WHERE RaceID = ?)`,
+    [Number(raceId)], 'run'
+  );
+}
+
+// A FROM source with the stored picks plus the computed ones for races that have no stored pick
+export function dodRankingSource() {
+  ensureComputedDoDTable();
+  const stored = queryDB(
+    `SELECT 1 FROM main.sqlite_master WHERE type = 'table' AND name = 'Custom_DriverOfTheDay_Ranking'`,
+    [], 'singleValue'
+  );
+  if (!stored) return COMPUTED_DOD_TABLE;
+  return `(
+    SELECT Season, RaceID, Rank, DriverID, Name, Score, TeamID FROM main.Custom_DriverOfTheDay_Ranking
+    UNION ALL
+    SELECT c.Season, c.RaceID, c.Rank, c.DriverID, c.Name, c.Score, c.TeamID
+    FROM ${COMPUTED_DOD_TABLE} c
+    WHERE NOT EXISTS (
+      SELECT 1 FROM main.Custom_DriverOfTheDay_Ranking s
+      WHERE s.Season = c.Season AND s.RaceID = c.RaceID
+    )
+  )`;
 }
 
 export function createCustomDoDRankingTable() {
@@ -2316,13 +2369,14 @@ export function createCustomDoDRankingTable() {
 }
 
 export function fetchDriverOfTheDayCounts(season) {
+  const source = dodRankingSource();
 
   const rows = queryDB(`
     SELECT
       t.DriverID,
       (
         SELECT w.Name
-        FROM Custom_DriverOfTheDay_Ranking w
+        FROM ${source} w
         JOIN Races r ON r.RaceID = w.RaceID
         WHERE w.Season = ?
           AND w.Rank = 1
@@ -2332,7 +2386,7 @@ export function fetchDriverOfTheDayCounts(season) {
       ) AS Name,
       COALESCE((
         SELECT w.TeamID
-        FROM Custom_DriverOfTheDay_Ranking w
+        FROM ${source} w
         JOIN Races r ON r.RaceID = w.RaceID
         WHERE w.Season = ?
           AND w.Rank = 1
@@ -2341,7 +2395,7 @@ export function fetchDriverOfTheDayCounts(season) {
         LIMIT 1
       ), -1) AS TeamID,
       COUNT(*) AS Count
-    FROM Custom_DriverOfTheDay_Ranking t
+    FROM ${source} t
     WHERE t.Season = ?
       AND t.Rank = 1
     GROUP BY t.DriverID
@@ -2869,10 +2923,9 @@ export function fetchSessionResults(raceId, sessionKey, gameYear = "24") {
     try {
       const seasonId = queryDB(`SELECT SeasonID FROM Races WHERE RaceID = ?`, [raceIdNum], 'singleValue');
       if (seasonId != null) {
-        createCustomDoDRankingTable();
         let dotdDriverId = queryDB(
           `SELECT DriverID
-           FROM Custom_DriverOfTheDay_Ranking
+           FROM ${dodRankingSource()}
            WHERE Season = ? AND RaceID = ? AND Rank = 1`,
           [seasonId, raceIdNum],
           'singleValue'
@@ -2909,7 +2962,7 @@ export function fetchSessionResults(raceId, sessionKey, gameYear = "24") {
 
           const leaderboard = computeDriverOfTheDayLeaderboardFromRows(raceRows, raceIdNum, { teamRankByTeamId });
           if (leaderboard?.length) {
-            upsertDoDRanking(Number(seasonId), raceIdNum, leaderboard, 3);
+            upsertDoDRanking(Number(seasonId), raceIdNum, leaderboard, 3, COMPUTED_DOD_TABLE);
             dotdDriverId = Number(leaderboard[0].driverId);
           }
         }
