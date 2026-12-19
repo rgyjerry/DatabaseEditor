@@ -246,8 +246,9 @@ if (reloadSaveButton) {
         reloadSaveButton.setAttribute("aria-disabled", "true");
 
         try {
-            await reloadCurrentSave();
-            new_update_notifications("Reloaded current save from disk.", "success");
+            if (await reloadCurrentSave()) {
+                new_update_notifications("Reloaded current save from disk.", "success");
+            }
         } catch (error) {
             console.error("Failed to reload current save:", error);
             new_update_notifications("Could not reload the current save file.", "error");

@@ -1,9 +1,9 @@
 // dragDrop.js
-import { gamePill, editorPill, settingsPill, setSaveName, new_update_notifications, dismissNotification } from "./renderer.js";
+import { gamePill, editorPill, settingsPill, setSaveName, new_update_notifications, dismissNotification, confirmModal } from "./renderer.js";
 import { saveHandleToRecents } from "./recentsManager.js";
 import { Command } from "../backend/command.js";
 import { isDesktopApp, readDesktopSaveFilePath, rememberDesktopFile } from "./desktopBridge.js";
-import { markSaveClean } from "../platform/index.js";
+import { markSaveClean, isSaveDirty } from "../platform/index.js";
 
 let carAnalysisUtils = null;
 export const dbWorker = new Worker(new URL('../backend/worker.js', import.meta.url));
@@ -14,7 +14,8 @@ const statusCircle = document.getElementById("statusCircle");
 const statusIcon = document.getElementById("statusIcon");
 const statusTitle = document.getElementById("statusTitle");
 const loadingSpinner = document.querySelector(".loading-spinner");
-const statusDesc = document.getElementById("statusDesc");
+const statusDescText = document.getElementById("statusDescText");
+const statusDescChoose = document.getElementById("statusDescChoose");
 const reloadSaveOverlay = document.getElementById("reloadSaveOverlay");
 const reloadSaveOverlayText = document.getElementById("reloadSaveOverlayText");
 const body = document.querySelector("body");
@@ -119,6 +120,7 @@ function setReloadOverlay(visible, text) {
     reloadSaveOverlay.classList.toggle("hidden", !visible);
 }
 
+/** @returns {Promise<boolean>} false if the user kept the open save */
 export async function reloadCurrentSave() {
     if (!canReloadCurrentSave()) {
         throw new Error("No reloadable save file is currently loaded.");
@@ -129,14 +131,12 @@ export async function reloadCurrentSave() {
         if (!file) {
             throw new Error("Could not read the current save file from disk.");
         }
-        await processSaveFile(file, { desktopPath: currentSaveSource.desktopPath, isReload: true });
-        return;
+        return processSaveFile(file, { desktopPath: currentSaveSource.desktopPath, isReload: true });
     }
 
     if (currentSaveSource.fileHandle) {
         const file = await currentSaveSource.fileHandle.getFile();
-        await processSaveFile(file, { fileHandle: currentSaveSource.fileHandle, isReload: true });
-        return;
+        return processSaveFile(file, { fileHandle: currentSaveSource.fileHandle, isReload: true });
     }
 
     throw new Error("No reloadable save file is currently loaded.");
@@ -175,105 +175,145 @@ export function loadSaveIntoWorker(file) {
     });
 }
 
+/**
+ * Asks before throwing away edits that haven't been exported.
+ * @returns {Promise<boolean>} true when it is fine to go on
+ */
+export async function confirmDiscardUnsavedEdits(action = "open another save") {
+    if (!isSaveDirty()) return true;
+    return confirmModal({
+        title: "Discard unsaved changes?",
+        body: `The open save has edits that haven't been exported yet. If you ${action}, they are lost.`,
+        confirmText: "Discard changes",
+        cancelText: "Cancel"
+    });
+}
+
+/**
+ * Loads a save file into the editor.
+ * @returns {Promise<boolean>} false if nothing was loaded (cancelled, wrong file or failed)
+ */
 export async function processSaveFile(file, options = {}) {
-    if (!file) return;
+    if (!file) return false;
+    const isReload = options.isReload === true;
 
     // --- Validaciones de archivo ---
-    if (file.name.split('.').pop() === "vdf") {
+    const extension = file.name.split('.').pop().toLowerCase();
+    if (extension === "vdf") {
         console.error("File not supported");
         new_update_notifications(
             'File type not supported. See <a href="https://www.youtube.com/watch?v=w-USlPQxZm0" target="_blank">this video</a> to find your save file.',
             "error"
         );
-        return;
-    } else if (file.name.split('.').pop() === "sav") {
+        return false;
+    }
+    if (extension !== "sav") {
+        new_update_notifications("That isn't an F1 Manager save: choose a .sav file.", "error");
+        return false;
+    }
 
-        if (document.querySelector('.footer-notification.error.show')) {
-            dismissNotification();
-        }
-        
-        const nextSaveSource = sourceFromFile(file, options);
-        const isReload = options.isReload === true;
-        setSaveName(file.name);
-        markSaveClean();
+    if (!await confirmDiscardUnsavedEdits(isReload ? "reload the save from disk" : "open another save")) {
+        return false;
+    }
 
-        // 1. Ponemos el icono en modo SPINNER
+    if (document.querySelector('.footer-notification.error.show')) {
+        dismissNotification();
+    }
+
+    const nextSaveSource = sourceFromFile(file, options);
+    const editorWasOpen = currentSaveSource !== null;
+
+    if (isReload) {
+        setReloadOverlay(true, `Reloading ${file.name}...`);
+    } else {
+        await updateStatusUI('loading');
+    }
+
+    try {
+        // A short pause only so the loading state can be seen; the work itself takes well under a second
+        await Promise.all([
+            loadSaveIntoWorker(file),
+            wait(isReload ? 150 : 500)
+        ]);
+    } catch (error) {
+        console.error("Could not load the save:", error);
         if (isReload) {
-            setReloadOverlay(true, `Reloading ${file.name}...`);
+            setReloadOverlay(false);
+            throw error;
+        }
+        // The worker keeps the save that was open before, if any
+        await updateStatusUI(editorWasOpen ? 'success' : 'failed', { filename: currentSaveSource?.name || file.name });
+        new_update_notifications(`Could not open ${file.name}: ${String(error?.message || error).replace(/^Error:\s*/, "")}`, "error");
+        return false;
+    }
+
+    setSaveName(file.name);
+    markSaveClean();
+
+    try {
+        if (isReload) {
+            setReloadOverlay(true, "Refreshing editor data...");
         } else {
-            await updateStatusUI('loading');
+            await updateStatusUI('success', { filename: file.name });
         }
 
-        // 2-3. Carga + Espera
-        try {
-            await Promise.all([
-                loadSaveIntoWorker(file),
-                wait(isReload ? 400 : 2000)
-            ]);
+        await wait(isReload ? 100 : 300);
 
-            if (isReload) {
-                setReloadOverlay(true, "Refreshing editor data...");
-            } else {
-                // 4. Ponemos el icono en modo CHECK VERDE
-                await updateStatusUI('success', { filename: file.name });
-            }
+        currentSaveSource = nextSaveSource;
+        updateReloadButtonVisibility();
+        editorPill.classList.remove("d-none");
+        gamePill.classList.remove("d-none");
+        settingsPill?.classList.remove("d-none");
 
-            // 5. Esperamos un momento extra
-            await wait(isReload ? 250 : 1000);
+        const command = new Command("saveSelected", {});
+        command.execute();
 
-            // 6. Finalmente mostramos el editor
-            currentSaveSource = nextSaveSource;
-            updateReloadButtonVisibility();
-            editorPill.classList.remove("d-none");
-            gamePill.classList.remove("d-none");
-            settingsPill?.classList.remove("d-none");
-
-            const command = new Command("saveSelected", {});
-            command.execute();
-
-            document.querySelector(".script-selector").classList.remove("hidden");
-            document.querySelector(".footer").classList.remove("hidden");
-
-        } catch (error) {
-            console.error("Error en el proceso:", error);
-            if (isReload) {
-                throw error;
-            }
-        } finally {
-            if (isReload) {
-                setReloadOverlay(false);
-            }
+        document.querySelector(".script-selector").classList.remove("hidden");
+        document.querySelector(".footer").classList.remove("hidden");
+    } finally {
+        if (isReload) {
+            setReloadOverlay(false);
         }
     }
+    return true;
 }
 
 
-async function updateStatusUI(type, textConfig) {
+async function updateStatusUI(type, textConfig = {}) {
     statusIcon.classList.add("icon-scale-0");
-    
+
     await wait(170);
 
     if (type === 'loading') {
         loadingSpinner.classList.add("show");
         statusCircle.classList.remove("success-mode");
-        
+
         statusTitle.textContent = "Analyzing database...";
-        statusDesc.innerText = "This may take a few seconds.";
-        
+        statusDescText.textContent = "This may take a few seconds.";
+        statusDescChoose.classList.add("d-none");
+
     } else if (type === 'success') {
         loadingSpinner.classList.remove("show");
-        // Cambiar icono a Check y Colores
-        statusIcon.className = "bi bi-check-lg"; // Volvemos a poner clase de icono
-        statusIcon.classList.add("success-mode"); // Color verde al icono
-        statusCircle.classList.add("success-mode"); // Fondo verde al circulo
-        
-        // Textos
-        statusTitle.textContent = "Save loaded successfully!";
-        statusDesc.innerText = textConfig.filename;
+        statusIcon.className = "bi bi-check-lg";
+        statusIcon.classList.add("success-mode");
+        statusCircle.classList.add("success-mode");
 
-        await wait(50); 
+        statusTitle.textContent = "Save loaded successfully!";
+        statusDescText.textContent = `${textConfig.filename}. `;
+        statusDescChoose.classList.remove("d-none");
+
+        await wait(50);
+        statusIcon.classList.remove("icon-scale-0");
+    } else if (type === 'failed') {
+        loadingSpinner.classList.remove("show");
+        statusIcon.className = "bi bi-folder2-open";
+        statusCircle.classList.remove("success-mode");
+
+        statusTitle.textContent = "Couldn't open that save";
+        statusDescText.textContent = "";
+        statusDescChoose.classList.remove("d-none");
+
+        await wait(50);
         statusIcon.classList.remove("icon-scale-0");
     }
-    
-    
 }

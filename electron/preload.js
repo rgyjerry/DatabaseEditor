@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld("f1DbDesktop", {
   listRecents: () => ipcRenderer.invoke("desktop:list-recents"),
   rememberRecent: (filePath) => ipcRenderer.invoke("desktop:remember-recent", filePath),
   forgetRecent: (filePath) => ipcRenderer.invoke("desktop:forget-recent", filePath),
+  setUnsavedChanges: (value) => ipcRenderer.send("desktop:set-unsaved-changes", value === true),
   raceMods: {
     getStatus: () => ipcRenderer.invoke("race-mods:status"),
     apply: (request) => ipcRenderer.invoke("race-mods:apply", request),
