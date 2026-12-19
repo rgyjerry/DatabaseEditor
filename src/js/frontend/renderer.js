@@ -34,7 +34,7 @@ import { initSetupPage, loadSetupPage } from './setup.js';
 import { loadRecordsList, loadTeamRecordsList } from './seasonViewer';
 import { updateEditsWithModData } from '../backend/scriptUtils/modUtils.js';
 import { dbWorker, handleDragEnter, handleDragLeave, handleDragOver, handleDrop, processSaveFile, reloadCurrentSave } from './dragFile';
-import { Command } from "../backend/command.js";
+import { Command, backendErrorReason } from "../backend/command.js";
 import { saveAs } from "file-saver";
 import members from "../../data/members.json"
 import { createTeamReplacers, logos_configs, pretty_names } from "./teamReplacements.js";
@@ -2000,11 +2000,13 @@ function downloadExportedSave(command) {
 
         const response = msg?.data;
         if (!response) return;
+        // Only this export's replies: other commands' errors aren't the export failing
+        if (response.command && response.command !== command) return;
 
         if (response.error) {
             console.error("Error exporting save:", response.error);
             resetDownloadSaveProgress();
-            new_update_notifications("Error exporting save.", "error");
+            new_update_notifications(`Error exporting save: ${backendErrorReason(response.error)}`, "error");
             return;
         }
 
