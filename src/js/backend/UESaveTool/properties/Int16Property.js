@@ -23,7 +23,7 @@ export class Int16Property extends Property {
         let serial = Serializer.alloc(this.Size);
         serial.writeString(this.Name);
         serial.writeString(this.Type);
-        serial.writeInt32(4);
+        serial.writeInt32(2);
         serial.writeInt32(this.Index);
         serial.seek(1);
         serial.writeInt16(this.Property);

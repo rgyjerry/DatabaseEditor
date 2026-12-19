@@ -23,7 +23,7 @@ export class Int64Property extends Property {
         let serial = Serializer.alloc(this.Size);
         serial.writeString(this.Name);
         serial.writeString(this.Type);
-        serial.writeInt32(4);
+        serial.writeInt32(8);
         serial.writeInt32(this.Index);
         serial.seek(1);
         serial.writeInt64(this.Property);
