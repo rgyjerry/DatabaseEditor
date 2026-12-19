@@ -2029,7 +2029,7 @@ interact('.free-driver').draggable({
                             }
                         }
                         else {
-                            update_notifications("You can't change staff from different positions", "lighterror")
+                            new_update_notifications("You can't change staff from different positions", "error")
                         }
 
                     }

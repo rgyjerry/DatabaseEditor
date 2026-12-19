@@ -1,5 +1,5 @@
 import { races_map, races_names, names_full, codes_dict, weather_dict, countries_dict, invertedRacesMap, standalone_codes_dict, external_codes_dict } from "./config";
-import { game_version } from "./renderer";
+import { game_version, new_update_notifications } from "./renderer";
 import { max_races } from "./head2head";
 import { Command } from "../backend/command";
 import interact from 'interactjs';
@@ -180,10 +180,10 @@ function addRace(race) {
         if (!raceDiv) return;
         raceDiv.parentNode.removeChild(raceDiv);
         deleted = true;
-        if (raceDiv.dataset.trackid === "6"){
-            update_notifications("Why'd you do that?", "monaco");
-        }
         update_numbers();
+        if (raceDiv.dataset.trackid === "6"){
+            new_update_notifications("Why'd you do that?", "success");
+        }
     });
     div.appendChild(numberDiv)
     div.appendChild(leftDiv)

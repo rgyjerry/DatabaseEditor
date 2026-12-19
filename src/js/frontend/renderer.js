@@ -930,7 +930,7 @@ function orderTeamTemplatesByStandings(standingsRows) {
 
 const messageHandlers = {
     "ERROR": (message) => {
-        update_notifications(message[1], "error");
+        new_update_notifications(message[1], "error");
     },
     "Save loaded succesfully": (message) => {
         isSaveSelected = 1;
