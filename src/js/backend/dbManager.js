@@ -37,11 +37,6 @@ export function setDatabase(database, meta) {
   installSchemaCompat(database);
 }
 
-/** What the compatibility layer emulates for this save (empty for a 2024 save). */
-export function getSchemaCompat() {
-  return compatApplied;
-}
-
 // Triggers created by the editor are stored in the save and run inside the game, where
 // the emulated (TEMP) tables and columns don't exist. Never store one that uses them.
 function isUnsafeTriggerForSave(query) {

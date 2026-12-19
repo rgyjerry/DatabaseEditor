@@ -184,13 +184,6 @@ export function setSaveName(name) {
     saveName = name;
 }
 
-export function getSaveName() {
-    return saveName;
-}
-
-
-
-
 function getPatchNotes() {
     if (!patchNotesBody) return;
     patchNotesBody.innerHTML = `
@@ -1627,17 +1620,6 @@ export function setRenaultEnginePresentation(engineMode) {
         renaultLogo.style.display = "inline-block";
     }
 
-}
-
-export function updateJenzerToDams(mode = "dams") {
-    if (mode === "dams") {
-        logos_disc[30] = '../assets/images/logos/dams.png'
-        combined_dict[30] = "DAMS (F3)"
-    }
-    else if (mode === "jenzer") {
-        logos_disc[30] = '../assets/images/logos/jenzer.png'
-        combined_dict[30] = "Jenzer Motorsport (F3)"
-    }
 }
 
 document.querySelectorAll(".color-picker").forEach(function (elem) {

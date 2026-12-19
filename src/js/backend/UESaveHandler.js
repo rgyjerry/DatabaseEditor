@@ -163,6 +163,3 @@ export const repack = (db, metadata, overwrite = false) => {
 
 }
 
-export const dump = (db, metadata) => {
-  saveAs(new Blob([db.export()], { type: "application/vnd.sqlite3" }), metadata.filename + ".db");
-}

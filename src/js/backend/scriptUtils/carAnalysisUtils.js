@@ -279,23 +279,6 @@ export function updateTyreDegStats(designDictTeamReceiver, designDictTeamGiver, 
     }
 }
 
-export function applyExpertiseBoost(boost, team) {
-    //multiply expertise for every stat for every part of the team by the boost
-    queryDB(`
-        UPDATE Parts_TeamExpertise
-        SET Expertise = Expertise * ?
-        WHERE TeamID = ?
-    `, [boost, team], 'run');
-}
-
-export function applyNextSeasonExpertiseBoost(boost, team) {
-    queryDB(`
-        UPDATE Parts_TeamExpertise
-        SET NextSeasonExpertise = NextSeasonExpertise + ?
-        WHERE TeamID = ?
-    `, [boost, team], 'run');
-}
-
 export function applyBoostToCarStats(designDict, boost, team) {
     const statsValues = {};
     for (const part in designDict) {
@@ -1457,30 +1440,6 @@ export function getFittedDesigns(customTeam = false) {
 
 // Asumiendo que tu clase CarAnalysisUtils ya tiene otros métodos traducidos
 // Añadimos/completamos con estos métodos:
-
-export function fitLatestDesignsAllGrid(customTeam = false) {
-    // SELECT Day, CurrentSeason FROM Player_State
-    const row = queryDB(`
-        SELECT Day, CurrentSeason 
-        FROM Player_State
-        `, [], "singleRow");
-
-    if (!row) {
-        console.warn("No Player_State data found.");
-        return;
-    }
-
-    const [day, season] = row;
-    // Obtenemos las mejores piezas hasta 'day'
-    const bestParts = getBestPartsUntil(day, customTeam);
-
-    // Para cada equipo en bestParts
-    for (const team of Object.keys(bestParts)) {
-        fitLatestDesignsOneTeam(team, bestParts[team]);
-    }
-
-    // conn.commit() (en SQL.js no es necesario típicamente)
-}
 
 function getTeamList(customTeam = false) {
     return customTeam

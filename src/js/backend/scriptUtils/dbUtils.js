@@ -17,22 +17,6 @@ export function argbToHex(argb) {
   return `#${rgb.toString(16).padStart(6, '0').toUpperCase()}`;
 }
 
-export function hexToArgb(hex) {
-  hex = hex.replace("#", "");
-
-  if (hex.length === 3) {
-    hex = hex.split("").map(c => c + c).join("");
-  }
-
-  const r = parseInt(hex.substring(0, 2), 16);
-  const g = parseInt(hex.substring(2, 4), 16);
-  const b = parseInt(hex.substring(4, 6), 16);
-
-  const a = 255;
-
-  return ((a << 24) | (r << 16) | (g << 8) | b) >>> 0;
-}
-
 /**
  * Convierte un color hex a uint32 en formato ARGB (AARRGGBB) como en tu DB.
  * Acepta: #RGB, #RRGGBB, #AARRGGBB (también sin #).
@@ -1126,28 +1110,6 @@ export function buildPerRaceTeamRankContext(seasonResults, raceIds, season) {
   return perRaceRank;
 }
 
-export function buildPerRaceTeamRankContext_OLD(seasonResults, raceIds, season) {
-  // raceId -> Map(teamId -> rank 1..10)
-  const perRace = new Map();
-
-  for (const raceId of raceIds) {
-    // reconstruye standings "hasta" esa carrera
-    const { teamStandings } = rebuildStandingsUntilCached(
-      season,
-      seasonResults,
-      raceId,
-      false,
-      false
-    );
-
-    const rankMap = new Map();
-    teamStandings.forEach((t, idx) => rankMap.set(Number(t.teamId), idx + 1));
-    perRace.set(Number(raceId), rankMap);
-  }
-
-  return perRace;
-}
-
 function applyDoDFlagsToSeasonResults(seasonResults, dodMap) {
   for (const dr of seasonResults) {
     const driverId =
@@ -1564,21 +1526,6 @@ function attachCustomSeasonDriverNationality(results = [], seasonId) {
   }));
 }
 
-export function hasCustomSeasonImport(seasonId) {
-  setupCustomSeasonResultsTable();
-  return !!queryDB(`
-    SELECT 1
-    FROM ${CUSTOM_SEASON_RESULTS_TABLE}
-    WHERE SeasonID = ?
-      AND RaceFormula = 1
-    LIMIT 1
-  `, [seasonId], 'singleValue');
-}
-
-export function fetchCustomSeasonViewerData(year, formula = 1) {
-  return fetchCustomSeasonResultsPackage(year, formula);
-}
-
 export function fetchSeasonYearsForRecordsExport() {
   setupCustomSeasonResultsTable();
 
@@ -1704,25 +1651,6 @@ export function importSeasonsRecordsArchive(archive) {
   });
 
   return { importedSeasons, skippedSeasons };
-}
-
-export function fetchQualiResults(yearSelected) {
-  const drivers = queryDB(`
-      SELECT DriverID
-      FROM Races_DriverStandings
-      WHERE RaceFormula = 1
-        AND SeasonID = ?
-    `, [yearSelected], 'allRows') || [];
-
-  const seasonResults = [];
-  drivers.forEach((row) => {
-    const driverID = row[0];
-    const driverRes = fetchOneDriverQualiResults([driverID], [yearSelected]);
-    if (driverRes) {
-      seasonResults.push(driverRes);
-    }
-  });
-  return seasonResults;
 }
 
 export function fetchTeamsStandings(year, formula = 1) {
@@ -2004,14 +1932,6 @@ export function fetchOneDriverSeasonResults(driver, year, isCurrentYear = true, 
 
 }
 
-
-export function computeDriverOfTheDayFromRows(rows, raceId, opts = {}) {
-  // const lb = computeDriverOfTheDayLeaderboardFromRows(rows, raceId, opts); //debug
-  // console.table(lb.slice(0, 10));
-  // return lb[0]?.driverId || null;
-  const dodId = computeDriverOfTheDayFromRows_fast(rows, raceId, opts);
-  return dodId;
-}
 
 export function computeDriverOfTheDayFromRows_fast(rows, raceId, opts = {}) {
   if (!rows || !rows.length) return null;
@@ -2615,29 +2535,6 @@ export function fetchEventsDoneFrom(year) {
       WHERE SeasonID = ?
         AND Day < ?
     `, [year, currentDay], 'allRows') || [];
-
-
-  const eventsIds = seasonIdsRows.map(row => row[0]);
-
-  return eventsIds;
-}
-
-export function fetchEventsDoneBefore(year, day) {
-  const daySeasonRow = queryDB(`
-      SELECT Day, CurrentSeason
-      FROM Player_State
-    `, [], 'singleRow');
-
-  if (!daySeasonRow) {
-    return [];
-  }
-
-  const seasonIdsRows = queryDB(`
-      SELECT RaceID
-      FROM Races
-      WHERE SeasonID = ?
-        AND Day < ?
-    `, [year, day], 'allRows') || [];
 
 
   const eventsIds = seasonIdsRows.map(row => row[0]);
@@ -4334,13 +4231,6 @@ export function fetchCustomConfig() {
   }
 
   return config;
-}
-
-export function setCustomSaveConfig(key, value) {
-  queryDB(`
-    INSERT OR REPLACE INTO Custom_Save_Config (key, value)
-    VALUES (?, ?)
-  `, [key, value], 'run');
 }
 
 function buildGridLineupsData(season) {

@@ -6,7 +6,6 @@ import {
     EDITOR_TEAMS, CUSTOM_STYLE, CUSTOM_TEAM_ID, styleDisplayName, styleLogo, presetColors, toHexColor,
     readLogoFile, getEditorTeam
 } from "./teamCustomization.js";
-import { combined_dict } from "./config";
 import { new_update_notifications } from "./renderer";
 
 const el = (id) => document.getElementById(id);
@@ -281,11 +280,6 @@ export function initTeamEditor() {
     el("teamEditorMinimap").addEventListener("change", (e) => {
         current().minimap = e.target.checked;
     });
-}
-
-/** Name the editor shows for the game's custom team, for the team list. */
-export function setCustomTeamName(name) {
-    if (customTeam) customTeam.name = name || combined_dict[CUSTOM_TEAM_ID] || "Custom Team";
 }
 
 export { getEditorTeam };

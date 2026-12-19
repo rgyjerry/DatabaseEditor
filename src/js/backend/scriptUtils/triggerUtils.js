@@ -508,16 +508,6 @@ export function manageResearchTriggers(triggerLevel) {
   }
 }
 
-export function upgradeFactories(triggerLevel) {
-  if (triggerLevel === 4) {
-    queryDB("UPDATE Buildings_HQ SET BuildingID = 34, DegradationValue = 1 WHERE BuildingType = 3 AND TeamID != (SELECT TeamID FROM Player) AND BuildingID < 34", [], 'run');
-  } else if (triggerLevel === 6) {
-    queryDB("UPDATE Buildings_HQ SET BuildingID = 35, DegradationValue = 1 WHERE BuildingType = 3 AND TeamID != (SELECT TeamID FROM Player) AND BuildingID < 35", [], 'run');
-  } else if (triggerLevel === -1) {
-    queryDB("UPDATE Buildings_HQ SET BuildingID = 33, DegradationValue = 1 WHERE BuildingType = 3 AND TeamID != (SELECT TeamID FROM Player) AND BuildingID >= 34", [], 'run');
-  }
-}
-
 export function manageRefurbishTrigger(type) {
   queryDB("DROP TRIGGER IF EXISTS refurbish_fix", [], 'run');
   if (type === 1) {

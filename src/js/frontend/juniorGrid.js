@@ -22,10 +22,6 @@ const SERIES_HEIGHTS = { 11: "720.5px" };
 let activeFormula = 1;
 let lastGrid = null;
 
-export function getActiveFormula() {
-    return activeFormula;
-}
-
 function juniorTeamName(teamID) {
     return String(combined_dict[teamID] || "").replace(/\s*\(F[23]\)\s*$/, "");
 }

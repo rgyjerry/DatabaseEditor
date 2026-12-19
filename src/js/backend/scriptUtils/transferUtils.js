@@ -1030,11 +1030,6 @@ export function getExcelDate(year) {
   return diffDays;
 }
 
-export function unretire(driverID) {
-  queryDB(`UPDATE Staff_GameData SET Retired = 0 WHERE StaffID = ?`,[driverID],'run');
-  queryDB(`UPDATE Staff_DriverData SET HasSuperLicense = 1 WHERE StaffID = ?`,[driverID],'run');
-}
-
 export function getTier(driverID) {
   const driverStats = queryDB(`SELECT Val FROM Staff_PerformanceStats WHERE StaffID = ?`,[driverID],"allRows");
   let type = "driver";
@@ -1071,51 +1066,6 @@ export function getTier(driverID) {
     tier = 4;
   }
   return [tier,type,rating];
-}
-
-export function getDriverOverall(driverID) {
-  const driverStats = queryDB(`SELECT Val FROM Staff_PerformanceStats WHERE StaffID = ?`,[driverID],"allRows");
-  let rating = 0;
-  if (driverStats && driverStats.length === 9) {
-    const cornering = parseFloat(driverStats[0][0]);
-    const braking = parseFloat(driverStats[1][0]);
-    const control = parseFloat(driverStats[2][0]);
-    const smoothness = parseFloat(driverStats[3][0]);
-    const adaptability = parseFloat(driverStats[4][0]);
-    const overtaking = parseFloat(driverStats[5][0]);
-    const defence = parseFloat(driverStats[6][0]);
-    const reactions = parseFloat(driverStats[7][0]);
-    const accuracy = parseFloat(driverStats[8][0]);
-    rating = (cornering + braking * 0.75 + reactions * 0.5 + control * 0.75 + smoothness * 0.5 + accuracy * 0.75 + adaptability * 0.25 + overtaking * 0.25 + defence * 0.25) / 5;
-  } else if (driverStats && driverStats.length > 0) {
-    driverStats.forEach(stat => {
-      rating += parseFloat(stat[0]);
-    });
-    rating = rating / driverStats.length;
-  } else {
-    rating = 0;
-  }
-  return Math.round(rating);
-}
-
-export function getDriverId(name) {
-  let driver = name.charAt(0).toUpperCase() + name.slice(1);
-  const multipleDrivers = ["Perez","Raikkonen","Hulkenberg","Toth","Stanek","Villagomez","Bolukbasi","Marti"];
-  if (multipleDrivers.includes(driver)) {
-    driver = driver + "1";
-  }
-  let driverId;
-  if (driver === "Aleclerc") {
-    driverId = 132;
-  } else if (driver === "Devries") {
-    driverId = 76;
-  } else if (driver === "Dschumacher") {
-    driverId = 270;
-  } else {
-    const lastName = `[StaffName_Surname_${driver}]`;
-    driverId = queryDB(`SELECT StaffID FROM Staff_BasicData WHERE LastName = ?`,[lastName],"singleValue");
-  }
-  return driverId;
 }
 
 export function fixDriverStandings() {
