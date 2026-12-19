@@ -1184,6 +1184,7 @@ export function getRacesDays() {
         FROM Races
         WHERE SeasonID = ?
           AND State = 2
+        ORDER BY Day ASC, RaceID ASC
       `, [season], 'allRows');
 
     // first_race_state_0 => la primera no iniciada
@@ -1212,6 +1213,7 @@ export function getAllRaces() {
         SELECT RaceID, Day, TrackID
         FROM Races
         WHERE SeasonID = ?
+        ORDER BY Day ASC, RaceID ASC
       `, [season], 'allRows');
     return rows;
 }
@@ -2575,8 +2577,34 @@ export function getEngineEditRaceIds(seasonId = null) {
         .filter(raceId => raceId > 0);
 }
 
+// The day the performance graph starts: the current season's pre-season. That is the day most
+// of the current season's designs were created or completed before its first race (the day the
+// season's cars were set up). Without such designs, the day before the first race.
 export function getFirstDaySeason() {
-    const query = `
+    const [season, firstRaceDay] = queryDB(`
+        SELECT p.CurrentSeason,
+          (SELECT MIN(r.Day) FROM Races r WHERE r.SeasonID = p.CurrentSeason)
+        FROM Player_State p
+        `, [], 'singleRow') || [null, null];
+
+    if (season != null && firstRaceDay != null) {
+        const row = queryDB(`
+        SELECT Number, COUNT(*) AS Occurrences
+        FROM (
+            SELECT DayCreated AS Number FROM Parts_Designs WHERE ValidFrom = ?
+            UNION ALL
+            SELECT DayCompleted AS Number FROM Parts_Designs WHERE ValidFrom = ?
+        ) Combined
+        WHERE Number > 0 AND Number < ?
+        GROUP BY Number
+        ORDER BY Occurrences DESC, Number ASC
+        LIMIT 1
+        `, [season, season, firstRaceDay], 'singleRow');
+        return row ? row[0] : Number(firstRaceDay) - 1;
+    }
+
+    // No current season or calendar: the most common design day of all
+    const row = queryDB(`
         SELECT Number, COUNT(*) as Occurrences
         FROM (
             SELECT DayCreated as Number FROM Parts_Designs
@@ -2586,14 +2614,12 @@ export function getFirstDaySeason() {
         GROUP BY Number
         ORDER BY Occurrences DESC
         LIMIT 1;
-        `;
-    const row = queryDB(query, [], 'singleRow');
+        `, [], 'singleRow');
     if (!row) {
         console.warn("No firstDay found");
         return 0;
     }
-    const firstDay = row[0];
-    return firstDay;
+    return row[0];
 }
 
 export function getAttributesAllTeams(customTeam = false) {
