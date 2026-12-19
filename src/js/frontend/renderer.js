@@ -31,7 +31,7 @@ import {
 } from './head2head';
 import { load_regulations, gather_regulations_data } from './regulations.js';
 import { initSetupPage, loadSetupPage } from './setup.js';
-import { loadRecordsList, loadTeamRecordsList, resetSessionResultsPointsInfo, restoreSessionResultsSaveButton } from './seasonViewer';
+import { loadRecordsList, loadTeamRecordsList, resetSessionResultsPointsInfo, restoreSessionResultsSaveButton, resetRecordsSeries } from './seasonViewer';
 import { updateEditsWithModData } from '../backend/scriptUtils/modUtils.js';
 import { dbWorker, handleDragEnter, handleDragLeave, handleDragOver, handleDrop, processSaveFile, reloadCurrentSave } from './dragFile';
 import { Command, backendErrorReason } from "../backend/command.js";
@@ -955,6 +955,7 @@ const messageHandlers = {
         isSaveSelected = 1;
         resetJuniorView();
         viewerLoaded = false;
+        resetRecordsSeries();
         remove_drivers();
         removeStatsDrivers();
         listenersStaffGroups();

@@ -451,6 +451,23 @@ function forceStandingsCurrentSeason() {
     }
 }
 
+/**
+ * A newly loaded save opens the Records page on F1: the season review it opens with exists
+ * only for F1, and the F2/F3 views are reached through the series menu, which forces Standings.
+ */
+export function resetRecordsSeries() {
+    currentFormula = 1
+    const seriesButton = document.getElementById("seriesTypeButton")
+    const f1Item = document.querySelector("#seriesTypeDropdown a[data-value='1']")
+    if (seriesButton) {
+        seriesButton.dataset.value = "1"
+        const label = seriesButton.querySelector("span.dropdown-label")
+        if (label && f1Item) label.textContent = f1Item.textContent
+    }
+    syncSeriesTypeDropdownChecks()
+    updateSeriesControls()
+}
+
 function updateSeriesControls() {
     const showRecordsControls = currentFormula === 1
     const recordsWrapper = document.getElementById("recordsTypeButton")?.closest(".dropdown-global")
