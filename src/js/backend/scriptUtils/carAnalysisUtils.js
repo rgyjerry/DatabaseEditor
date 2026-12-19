@@ -2163,11 +2163,14 @@ export function createNewItem(designId, part) {
 
     const newItem = maxItem + 1;
 
-    const numberOfManufactures = queryDB(`
-        SELECT ManufactureCount
-        FROM Parts_Designs
-        WHERE DesignID = ?
-        `, [designId], "singleValue");
+    // Some designs in the game's saves have a ManufactureCount below their highest
+    // ManufactureNumber, so take whichever is higher to keep each number unique.
+    const numberOfManufactures = Number(queryDB(`
+        SELECT MAX(
+            COALESCE((SELECT ManufactureCount FROM Parts_Designs WHERE DesignID = ?), 0),
+            COALESCE((SELECT MAX(ManufactureNumber) FROM Parts_Items WHERE DesignID = ?), 0)
+        )
+        `, [designId, designId], "singleValue")) || 0;
 
     const newNManufactures = numberOfManufactures + 1;
 
