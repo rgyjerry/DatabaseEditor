@@ -1181,15 +1181,15 @@ function H2HReady() {
     }
 
 
-    let isCurrentYear = false
-    if (document.querySelector("#yearMenuH2H").firstChild.textContent === document.querySelector("#yearButtonH2H").textContent) {
-        isCurrentYear = true
-    }
+    // The button's text includes the markup's spaces; the chosen year is kept in data-year
+    const yearButton = document.querySelector("#yearButtonH2H")
+    const selectedYear = yearButton.dataset.year || yearButton.textContent.trim()
+    const isCurrentYear = selectedYear === document.querySelector("#yearMenuH2H a")?.dataset.year
 
     let data = {
         h2h: h2hCount === 2 ? list1 : -1,
         graph: list2,
-        year: document.querySelector("#yearButtonH2H").textContent,
+        year: selectedYear,
         mode: mode,
         isCurrentYear: isCurrentYear
     }
