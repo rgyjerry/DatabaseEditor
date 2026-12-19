@@ -8,6 +8,12 @@ import { buildFacePath } from "./faceUtils.js";
 
 const _standingsCache = new Map();
 
+// Standings and team ranks rebuilt from race results: clear them when another save is opened or
+// results are edited, so nothing carries over from the earlier data.
+export function clearSeasonCaches() {
+  _standingsCache.clear();
+}
+
 
 /**
  * Convierte un color ARGB a hexadecimal.

@@ -14,7 +14,8 @@ import {
   exportSeasonsRecordsArchive,
   importSeasonsRecordsArchive,
   getCurrentAndNextSeasonGridLineups,
-  setDriverOfTheDay
+  setDriverOfTheDay,
+  clearSeasonCaches
 } from "./scriptUtils/dbUtils";
 import { getPerformanceAllTeams, getPerformanceAllTeamsSeason, getAttributesAllTeams, getPerformanceAllCars, getAttributesAllCars, getAttributesAllTeamsExpertise, getAttributesAllCarsExpertise, getAttributesAllTeamsNextSeasonCar, getAttributesAllCarsNextSeasonCar, getEngineEditRaceIds, setMinPowerUnitCondition, setAllPowerUnitCondition } from "./scriptUtils/carAnalysisUtils"
 import { setDatabase, getMetadata, getDatabase, queryDB } from "./dbManager";
@@ -453,6 +454,7 @@ const workerCommands = {
     let date = excelToDate(day);
 
     setDatabase(db, metadata);
+    clearSeasonCaches();
 
     postMessage({ responseMessage: "Database loaded", content: date });
   },
@@ -1619,6 +1621,7 @@ const workerCommands = {
     const sessionKey = data?.sessionKey;
     const isSprint = data?.isSprint;
     const res = editRaceResults(raceId, edits, { sessionKey, isSprint });
+    if (res.ok) clearSeasonCaches();
     if (res.ok && data?.dotdDriverId) {
       const dotd = setDriverOfTheDay(raceId, data.dotdDriverId);
       if (!dotd.ok) {
