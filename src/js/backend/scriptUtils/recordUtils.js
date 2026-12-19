@@ -96,14 +96,18 @@ export function fetchDriverHistoryRecords(historyTable, ids, season) {
     }
 
     if (season != null) {
+        // One row per driver, season and team, F2/F3 teams included: add up the F1 teams,
+        // as the record list itself does
         const seasonRows = queryDB(`
       SELECT
         StaffID,
-        TotalPoles, TotalPodiums, TotalWins, TotalSprintWins,
-        TotalChampionshipWins, TotalPointsScored, TotalFastestLaps, TotalStarts
+        SUM(TotalPoles), SUM(TotalPodiums), SUM(TotalWins), SUM(TotalSprintWins),
+        SUM(TotalChampionshipWins), SUM(TotalPointsScored), SUM(TotalFastestLaps), SUM(TotalStarts)
       FROM Staff_Driver_RaceRecordPerSeason
       WHERE StaffID IN (${placeholders})
         AND SeasonID = ?
+        AND (TeamID <= 10 OR TeamID = 32)
+      GROUP BY StaffID
     `, [...ids, season], 'allRows') || [];
 
         for (const r of seasonRows) {
