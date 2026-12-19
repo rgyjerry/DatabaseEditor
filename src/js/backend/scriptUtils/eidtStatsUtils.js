@@ -291,10 +291,24 @@ export function changeDriverNumber(driverID, newNumber) {
   `, [driverID, newNumber], 'run');
 }
 
+// The game stores typed names as [STRING_LITERAL:Value=|...|], so these characters would break them
+const NAME_FORBIDDEN_CHARACTERS = /[|\[\]]/;
+
+function checkNameText(text, what) {
+  if (NAME_FORBIDDEN_CHARACTERS.test(text)) {
+    throw new Error(`${what} can't contain |, [ or ]`);
+  }
+}
+
 export function editName(driverID, newName) {
-  const parts = newName.split(" ");
+  const parts = String(newName ?? "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length < 2) {
+    throw new Error("Enter a first and a last name");
+  }
   const newFirstName = parts[0];
   const newLastName = parts.slice(1).join(" ");
+  checkNameText(newFirstName, "A name");
+  checkNameText(newLastName, "A name");
   const stringLiteralFirstName = `[STRING_LITERAL:Value=|${newFirstName}|]`;
   const stringLiteralLastName = `[STRING_LITERAL:Value=|${newLastName}|]`;
   queryDB(`
@@ -306,7 +320,12 @@ export function editName(driverID, newName) {
 }
 
 export function editCode(driverID, newCode) {
-  const stringLiteralCode = `[STRING_LITERAL:Value=|${newCode}|]`;
+  const code = String(newCode ?? "").trim();
+  if (!code) {
+    throw new Error("Enter a driver code");
+  }
+  checkNameText(code, "A driver code");
+  const stringLiteralCode = `[STRING_LITERAL:Value=|${code}|]`;
   queryDB(`
     UPDATE Staff_DriverData
     SET DriverCode = ?
