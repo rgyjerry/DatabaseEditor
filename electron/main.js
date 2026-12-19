@@ -3,6 +3,7 @@ const fs = require("fs/promises");
 const path = require("path");
 const { pathToFileURL } = require("url");
 const { registerRaceModsIpc } = require("./raceModsIpc");
+const { writeFileAtomic } = require("./atomicWrite");
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -194,7 +195,7 @@ function registerIpc() {
       ? bytes
       : Buffer.from(bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : bytes);
 
-    await fs.writeFile(result.filePath, buffer);
+    await writeFileAtomic(result.filePath, buffer);
     return { canceled: false, path: result.filePath };
   });
 
