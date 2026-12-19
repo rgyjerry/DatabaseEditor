@@ -35,6 +35,7 @@ import { loadRecordsList, loadTeamRecordsList } from './seasonViewer';
 import { updateEditsWithModData } from '../backend/scriptUtils/modUtils.js';
 import { dbWorker, handleDragEnter, handleDragLeave, handleDragOver, handleDrop, processSaveFile, reloadCurrentSave } from './dragFile';
 import { Command, backendErrorReason } from "../backend/command.js";
+import { readWholeNumber } from "./numberInput.js";
 import { saveAs } from "file-saver";
 import members from "../../data/members.json"
 import { createTeamReplacers, logos_configs, pretty_names } from "./teamReplacements.js";
@@ -303,10 +304,17 @@ function editModeHandler() {
         return;
     }
 
+    if (!document.querySelector(".clicked")) {
+        new_update_notifications("Select a driver or staff member first.", "error");
+        return;
+    }
+
     let stats = "";
-    document.querySelectorAll(".elegible").forEach(function (elem) {
-        stats += elem.value + " ";
-    });
+    for (const elem of document.querySelectorAll(".elegible")) {
+        const value = readWholeNumber(elem.value, { label: "Stats", min: 0, max: 100 });
+        if (value === null) return;
+        stats += value + " ";
+    }
     stats = stats.slice(0, -1);
 
     let id;
@@ -436,6 +444,7 @@ function calendarModeHandler() {
 
 function regulationsModeHandler() {
     const data = gather_regulations_data();
+    if (data === false) return;
     if (!data) {
         new_update_notifications("Regulations not loaded", "error");
         return;
@@ -446,14 +455,22 @@ function regulationsModeHandler() {
 
 function teamsModeHandler() {
 
-    let seasonObjData = document.querySelector("#seasonObjectiveInput").value;
+    // Check every typed number first; nothing is sent if one isn't valid
+    const seasonObjData = readWholeNumber(document.querySelector("#seasonObjectiveInput").value, { label: "Season objective", min: 1, max: 11 });
+    if (seasonObjData === null) return;
     let longTermData = longTermObj;
-    let longTermYearData = document.querySelector("#longTermInput").value;
-    let teamBudgetData = document.querySelector("#teamBudgetInput").value.replace(/[$,]/g, "");
-    let costCapTransactionData = originalCostCap - document.querySelector("#costCapInput").value.replace(/[$,]/g, "");
+    const longTermYearData = readWholeNumber(document.querySelector("#longTermInput").value, { label: "Long-term objective year", min: 2000, max: 2100 });
+    if (longTermYearData === null) return;
+    const teamBudgetData = readWholeNumber(document.querySelector("#teamBudgetInput").value, { label: "Budget", money: true, min: -1e12, max: 1e12 });
+    if (teamBudgetData === null) return;
+    const costCapSpent = readWholeNumber(document.querySelector("#costCapInput").value, { label: "Cost cap spending", money: true, min: -1e12, max: 1e12 });
+    if (costCapSpent === null) return;
+    const costCapTransactionData = originalCostCap - costCapSpent;
     let confidenceData = document.querySelector("#confidenceInput").value;
+    if (confidenceData !== "-1" && readWholeNumber(confidenceData, { label: "Board confidence", min: 0, max: 100 }) === null) return;
     let facilitiesData = gather_team_data()
     let pitCrew = gather_pit_crew()
+    if (!pitCrew) return;
     let engine = document.querySelector("#engineButton").dataset.value
     let data = {
         teamID: teamCod,

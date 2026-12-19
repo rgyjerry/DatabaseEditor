@@ -94,7 +94,12 @@ export function fetchTeamData(teamID){
 
 // manageCostCap(teamID, amount)
 export function manageCostCap(teamID, amount) {
-  let remaining = parseInt(amount, 10);
+  let remaining = Number(amount);
+  if (!Number.isSafeInteger(remaining)) {
+    throw new Error("The cost cap change must be a whole number");
+  }
+  // Nothing changed: don't add an empty cost-cap transaction
+  if (remaining === 0) return;
 
   if (remaining > 0) {
     while (remaining > 0) {
@@ -143,7 +148,7 @@ export function manageCostCap(teamID, amount) {
     queryDB(`
       INSERT INTO Finance_Transactions
       VALUES (?, ?, ?, 9, -1, 1)
-    `, [teamID, daySeason[0], amount], 'run');
+    `, [teamID, daySeason[0], remaining], 'run');
   }
 }
 
@@ -201,12 +206,16 @@ export function editTeam(info) {
     `, [info.confidence, daySeason[1]], 'run');
   }
 
-  // Finance_TeamBalance
+  // Finance_TeamBalance (a bigint in the game: never store text there)
+  const teamBudget = Number(info.teamBudget);
+  if (!Number.isSafeInteger(teamBudget)) {
+    throw new Error("The budget must be a whole number");
+  }
   queryDB(`
     UPDATE Finance_TeamBalance
     SET Balance = ?
     WHERE TeamID = ?
-  `, [info.teamBudget, teamID], 'run');
+  `, [teamBudget, teamID], 'run');
 
   // Ajuste de CostCap
   manageCostCap(teamID, info.costCapEdit);

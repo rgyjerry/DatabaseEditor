@@ -1,5 +1,6 @@
 import { staff_pics, team_dict, combined_dict, staff_positions, typeStaff_dict, f1_teams, f2_teams, f3_teams, inverted_dict, getUpdatedName, logos_disc } from "./config";
 import { attachHold, game_version, make_name_prettier, new_update_notifications, showNumberPrompt } from "./renderer";
+import { readWholeNumber } from "./numberInput.js";
 import bootstrap from "bootstrap/dist/js/bootstrap.bundle.min.js";
 import interact from 'interactjs';
 import { Command } from "../backend/command.js";
@@ -1017,9 +1018,45 @@ function manageDrivers(...divs) {
 }
 
 /**
+ * Checks the contract boxes of the modal (suffix "" for the current contract, "Future" for the
+ * future one). Bonuses and the bonus position may be left empty.
+ * @returns {boolean} false after showing which box is wrong
+ */
+function contractInputsAreValid(suffix = "") {
+    const box = (id) => document.getElementById(id + suffix);
+    const season = Number(currentSeason) || 2023;
+    const what = suffix ? "Future contract" : "Contract";
+    const checks = [
+        { id: "salaryInput", label: `${what} salary`, money: true, min: 0, max: 1e10 },
+        { id: "yearInput", label: `${what} end year`, min: suffix ? season + 1 : season, max: season + 50 },
+        { id: "signBonusInput", label: `${what} signing bonus`, money: true, min: 0, max: 1e10, optional: true },
+        { id: "raceBonusAmt", label: `${what} race bonus`, money: true, min: 0, max: 1e10, optional: true },
+        { id: "raceBonusPos", label: `${what} race bonus position`, min: 1, max: 22, optional: true },
+    ];
+    for (const check of checks) {
+        const input = box(check.id);
+        if (!input) continue;
+        if (check.optional && input.value.trim() === "") continue;
+        if (readWholeNumber(input.value, check) === null) return false;
+    }
+    return true;
+}
+
+/**
  * Event listener for the confirm button from the modal
  */
 document.getElementById("confirmButton").addEventListener('click', function () {
+    const futureTeamChosen = document.querySelector("#teamContractButton")?.dataset.teamid !== "-1";
+    if ((modalType === "hire" || modalType === "edit") && !contractInputsAreValid("")) {
+        modalType = "";
+        setTimeout(clearModal, 500);
+        return;
+    }
+    if (modalType === "edit" && futureTeamChosen && !contractInputsAreValid("Future")) {
+        modalType = "";
+        setTimeout(clearModal, 500);
+        return;
+    }
     if (modalType === "hire") {
         if (((f2_teams.includes(originalTeamId) | f3_teams.includes(originalTeamId)) && !destinationParent.classList.contains("affiliates-space")) | originalParent.className === "driver-space" | originalParent.classList.contains("affiliates-space") | originalParent.className === "staff-space") {
             signDriver("fireandhire")

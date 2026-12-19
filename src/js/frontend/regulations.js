@@ -1,4 +1,5 @@
 import { attachHold } from "./renderer";
+import { parseWholeNumber, readWholeNumber } from "./numberInput.js";
 
 let regulationsState = null;
 
@@ -28,9 +29,10 @@ function getEnumChange(id) {
   return regulationsState?.enumChanges?.[id] ?? null;
 }
 
+// Whole number from a box, or the fallback when it isn't one (used while typing)
 function parseIntSafe(val, fallback = 0) {
-  const n = Number.parseInt(String(val).replace(/[^\d-]/g, ""), 10);
-  return n;
+  const n = parseWholeNumber(val, { money: true });
+  return n === null ? fallback : n;
 }
 
 function formatMoney(val) {
@@ -165,7 +167,9 @@ function createBarCell(body, col, value, onChange) {
   input.value = String(value ?? 0);
   input.className = "custom-input-number";
   input.addEventListener("input", () => {
-    onChange(parseIntSafe(input.value, 0));
+    const n = parseWholeNumber(input.value);
+    if (n === null || n < 0) return; // keep the last valid value while the box is being edited
+    onChange(n);
     refreshBars(body);
   });
 
@@ -234,7 +238,8 @@ function initHoldControlsOnce() {
   if (spendingCapInput && spendingCapInput.dataset.moneyInit !== "1") {
     spendingCapInput.dataset.moneyInit = "1";
     spendingCapInput.addEventListener("blur", () => {
-      spendingCapInput.value = formatMoney(parseIntSafe(spendingCapInput.value, 0));
+      const n = parseWholeNumber(spendingCapInput.value, { money: true });
+      if (n !== null) spendingCapInput.value = formatMoney(n);
     });
   }
 
@@ -335,13 +340,29 @@ export function load_regulations(data) {
   renderResourcePackageTable();
 }
 
+/** @returns the data to save, null if no regulations are loaded, false if a box isn't valid (already reported) */
 export function gather_regulations_data() {
   if (!regulationsState) return null;
 
-  regulationsState.enumChanges.SpendingCap.CurrentValue = parseIntSafe(spendingCapInput.value, 0);
-  regulationsState.enumChanges.EngineLimit.CurrentValue = parseIntSafe(engineLimitInput.value, 0);
-  regulationsState.enumChanges.ErsLimit.CurrentValue = parseIntSafe(ersLimitInput.value, 0);
-  regulationsState.enumChanges.GearboxLimit.CurrentValue = parseIntSafe(gearboxLimitInput.value, 0);
+  // Typed values must be whole numbers inside the game's own limits for each regulation
+  const typed = [
+    ["SpendingCap", spendingCapInput, "Spending cap", true],
+    ["EngineLimit", engineLimitInput, "Engine limit", false],
+    ["ErsLimit", ersLimitInput, "ERS limit", false],
+    ["GearboxLimit", gearboxLimitInput, "Gearbox limit", false],
+  ];
+  const values = {};
+  for (const [id, input, label, money] of typed) {
+    const row = regulationsState.enumChanges[id];
+    const min = Number.isFinite(Number(row?.MinValue)) && Number(row?.MaxValue) > Number(row?.MinValue) ? Number(row.MinValue) : 0;
+    const max = Number.isFinite(Number(row?.MaxValue)) && Number(row?.MaxValue) > min ? Number(row.MaxValue) : Infinity;
+    const value = readWholeNumber(input.value, { label, money, min, max });
+    if (value === null) return false;
+    values[id] = value;
+  }
+  for (const id of Object.keys(values)) {
+    regulationsState.enumChanges[id].CurrentValue = values[id];
+  }
 
   regulationsState.enumChanges.DoubleLastRacePoints.CurrentValue = doubleLastRacePointsToggle.checked ? 1 : 0;
   regulationsState.enumChanges.FastestLapBonusPoint.CurrentValue = fastestLapBonusPointToggle.checked ? 1 : 0;

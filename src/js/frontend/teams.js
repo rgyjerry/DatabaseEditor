@@ -2,7 +2,7 @@ import { team_dict, logos_disc } from "./config";
 import { getCustomTeamLogo } from "./teamCustomization.js";
 import { Command } from "../backend/command.js";
 import { manage_stat_bar } from "./stats";
-import { attachHold, custom_team } from "./renderer.js";
+import { attachHold, custom_team, new_update_notifications } from "./renderer.js";
 
 export let teamCod;
 let currYear;
@@ -229,11 +229,14 @@ export function fillLevels(teamData) {
     document.querySelector("#longTermObj" + teamData[17][0]).click()
     document.querySelector("#longTermInput").value = teamData[17][1]
     document.querySelector("#teamBudgetInput").value = teamData[18].toLocaleString("en-US")
-    document.querySelector("#costCapInput").value = Math.abs(teamData[19][0]).toLocaleString("en-US")
+    // Cost cap spending is the negative sum of the season's cost-cap transactions; keep its sign,
+    // so a team with more refunds than spending isn't shown (and saved) as having spent
+    const costCapSpent = -(Number(teamData[19]?.[0]) || 0)
+    document.querySelector("#costCapInput").value = costCapSpent.toLocaleString("en-US")
     manageConfidence(teamData[20])
     document.querySelector("#confidenceInput").value = teamData[20]
     currYear = teamData[21]
-    originalCostCap = Math.abs(teamData[19][0])
+    originalCostCap = costCapSpent
     // F1 Manager 2022 has fewer pit crew stats: hide the panels the save doesn't have
     document.querySelectorAll(".pit-crew-details .one-stat-panel").forEach(function (panel) {
         panel.classList.toggle("d-none", !(panel.dataset.crewstat in teamData[22]));
@@ -402,14 +405,24 @@ export function gather_team_data() {
 export function gather_pit_crew() {
     let pitCrewStats = document.querySelectorAll(".pit-crew-details .one-stat-panel");
     let result = {};
+    let invalid = false;
     pitCrewStats.forEach(function (elem) {
         if (elem.classList.contains("d-none")) return;
         let key = elem.dataset.crewstat;
-        let value = elem.querySelector("input").value.split("%")[0];
+        const text = elem.querySelector("input").value.split("%")[0].trim();
+        let value = text === "" ? NaN : Number(text);
+        if (!Number.isFinite(value) || value < 0 || value > 100) {
+            invalid = true;
+            return;
+        }
         if (key === "38") {
             value = value * 10;
         }
         result[key] = value;
     });
+    if (invalid) {
+        new_update_notifications("Pit crew: enter numbers from 0 to 100.", "error");
+        return null;
+    }
     return result;
 }

@@ -243,6 +243,9 @@ export function place_drivers_editStats(driversArray) {
             if (elem.value > 100) {
                 elem.value = 100;
             }
+            else if (elem.value !== "" && elem.value < 0) {
+                elem.value = 0;
+            }
             handleAttributesChanged()
         });
     });
