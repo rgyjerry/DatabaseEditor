@@ -1,7 +1,15 @@
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
 contextBridge.exposeInMainWorld("f1DbDesktop", {
   isDesktop: true,
+  // Electron 32 removed File.path; this is the supported way to get a dropped file's path
+  pathForFile: (file) => {
+    try {
+      return webUtils.getPathForFile(file) || null;
+    } catch {
+      return null;
+    }
+  },
   platform: process.platform,
   openSaveFile: () => ipcRenderer.invoke("desktop:open-save-file"),
   readRecentFile: (filePath) => ipcRenderer.invoke("desktop:read-recent-file", filePath),

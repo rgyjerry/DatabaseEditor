@@ -105,13 +105,19 @@ export async function saveDesktopFile(defaultName, data) {
   return getBridge().saveFile({ defaultName, bytes });
 }
 
+/** The path on disk of a file that was dropped or chosen, or null (in a browser, or unknown). */
+export function desktopPathOfFile(file) {
+  if (!isDesktopApp() || !file) return null;
+  return file.desktopPath || getBridge().pathForFile?.(file) || null;
+}
+
 export async function rememberDesktopFile(fileOrPath) {
   if (!isDesktopApp()) return;
 
   const filePath =
     typeof fileOrPath === "string"
       ? fileOrPath
-      : fileOrPath?.desktopPath || fileOrPath?.path;
+      : desktopPathOfFile(fileOrPath);
 
   if (filePath) {
     await getBridge().rememberRecent(filePath);

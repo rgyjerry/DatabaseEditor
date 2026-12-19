@@ -2,7 +2,7 @@
 import { gamePill, editorPill, settingsPill, setSaveName, new_update_notifications, dismissNotification, confirmModal } from "./renderer.js";
 import { saveHandleToRecents } from "./recentsManager.js";
 import { Command } from "../backend/command.js";
-import { isDesktopApp, readDesktopSaveFilePath, rememberDesktopFile } from "./desktopBridge.js";
+import { isDesktopApp, readDesktopSaveFilePath, rememberDesktopFile, desktopPathOfFile } from "./desktopBridge.js";
 import { markSaveClean, isSaveDirty } from "../platform/index.js";
 
 let carAnalysisUtils = null;
@@ -84,7 +84,7 @@ function attachDroppedFileHandle(file, handle) {
 }
 
 function sourceFromFile(file, options = {}) {
-    const desktopPath = options.desktopPath || options.path || file?.desktopPath || file?.path || null;
+    const desktopPath = options.desktopPath || options.path || desktopPathOfFile(file);
     const fileHandle = options.fileHandle || options.handle || droppedFileHandles.get(file) || null;
 
     return {
