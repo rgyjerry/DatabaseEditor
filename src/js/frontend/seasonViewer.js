@@ -2232,6 +2232,11 @@ function manageText(raceDiv) {
 
 }
 
+/** Shows the two drivers' values on two lines, as text (they come from the save). */
+function setTwoLines(element, first, second) {
+    element.replaceChildren(String(first ?? ""), document.createElement("br"), String(second ?? ""))
+}
+
 function manageTeamsText(raceDiv) {
     if (raceDiv.innerText === "-") {
         return raceDiv
@@ -2274,14 +2279,14 @@ function manageTeamsText(raceDiv) {
             d2SprPos = raceDiv.dataset.sprintpos2
         }
 
-        let text = d1Pos + "<br>" + d2Pos
         if (d1SprPos !== "" && d2SprPos !== "") {
-            text = d1Pos + "(" + d1SprPos + ")" + "<br>" + d2Pos + "(" + d2SprPos + ")"
+            setTwoLines(raceDiv, d1Pos + "(" + d1SprPos + ")", d2Pos + "(" + d2SprPos + ")")
+        } else {
+            setTwoLines(raceDiv, d1Pos, d2Pos)
         }
-        raceDiv.innerHTML = text
     }
     else if (pointsOrPos === "quali") {
-        raceDiv.innerHTML = raceDiv.dataset.quali1 + "<br>" + raceDiv.dataset.quali2
+        setTwoLines(raceDiv, raceDiv.dataset.quali1, raceDiv.dataset.quali2)
     }
     else if (pointsOrPos === "gapWinner") {
         let d1, d2;
@@ -2298,10 +2303,10 @@ function manageTeamsText(raceDiv) {
             d2 = raceDiv.dataset.gapToWinner2
         }
 
-        raceDiv.innerHTML = d1 + "<br>" + d2
+        setTwoLines(raceDiv, d1, d2)
     }
     else if (pointsOrPos === "gapPole") {
-        raceDiv.innerHTML = raceDiv.dataset.gapToPole1 + "<br>" + raceDiv.dataset.gapToPole2
+        setTwoLines(raceDiv, raceDiv.dataset.gapToPole1, raceDiv.dataset.gapToPole2)
     }
     return raceDiv
 }

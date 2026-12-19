@@ -671,6 +671,8 @@ let notificationTimer = null;
 /**
  * Shows a message in the footer. Messages queue with their own type, and every message,
  * errors included, goes away after a while or when clicked, so a later one is never stuck.
+ * A string is shown as plain text, never as HTML: messages carry names and other text read
+ * from the save. A message that needs a link passes a DOM node instead.
  */
 export function new_update_notifications(message, type = "success") {
     notificationsQueue.push({ message, type: type === "error" ? "error" : "success" });
@@ -699,7 +701,7 @@ function showNextNotification() {
 
     const { message, type } = notificationsQueue.shift();
 
-    footerNotification.innerHTML = message;
+    footerNotification.replaceChildren(message);
     footerNotification.classList.toggle('error', type === "error");
     footerNotification.classList.add('show');
 

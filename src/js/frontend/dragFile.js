@@ -202,7 +202,7 @@ export async function processSaveFile(file, options = {}) {
     if (extension === "vdf") {
         console.error("File not supported");
         await reportLoadProblem(
-            'File type not supported. See <a href="https://www.youtube.com/watch?v=w-USlPQxZm0" target="_blank">this video</a> to find your save file.',
+            vdfHelpMessage(),
             "That's a Steam file, not a save. Look for a .sav file in the game's Saved folder."
         );
         return false;
@@ -283,6 +283,18 @@ export async function processSaveFile(file, options = {}) {
     return true;
 }
 
+
+/** "File type not supported" with a link to the video on finding the save, built without HTML text. */
+function vdfHelpMessage() {
+    const link = document.createElement("a");
+    link.href = "https://www.youtube.com/watch?v=w-USlPQxZm0";
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "this video";
+    const message = document.createDocumentFragment();
+    message.append("File type not supported. See ", link, " to find your save file.");
+    return message;
+}
 
 /**
  * Before a save is open the footer (and its messages) is hidden, so a problem is shown in the
