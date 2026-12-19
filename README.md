@@ -68,7 +68,7 @@ npm run test:quick
 npm run check:save -- path/to/save.sav
 ```
 
-`npm test` runs every test (about 100 seconds; Node 22 or later). `npm run test:quick` leaves out the slow Race mods failure sweeps and takes a few seconds. `npm run check:save` checks a save against the editor's SQL; on F1 Manager 2022 and 2023 saves it can stop on a limit of Node's own SQLite that the app does not share (see the note in `tools/check-save-compat.mjs`).
+`npm test` runs every test (about 100 seconds; Node 22 or later). The save tests (round trips, the engine trigger, atomic edits) need a copy of an F1 Manager 2024 save, which is never part of this repository: `F1DB_TEST_SAVE=/path/to/copy.sav npm test`. Without it they are skipped. `npm run test:quick` leaves out the slow Race mods failure sweeps and takes a few seconds. `npm run check:save` checks a save against the editor's SQL; on F1 Manager 2022 and 2023 saves it can stop on a limit of Node's own SQLite that the app does not share (see the note in `tools/check-save-compat.mjs`).
 
 ## Changelog
 
