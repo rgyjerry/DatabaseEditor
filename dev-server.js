@@ -124,8 +124,8 @@ const server = http.createServer((request, response) => {
   fs.createReadStream(filePath).pipe(response);
 });
 
-server.listen(port, '0.0.0.0', () => {
-  console.log(`Webpack development server listening on port ${port}`);
+server.listen(port, '127.0.0.1', () => {
+  console.log(`Webpack development server listening on http://127.0.0.1:${port}`);
 });
 
 function shutdown() {
