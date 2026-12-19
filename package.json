@@ -28,7 +28,7 @@
   "contributors": [
     "IUrreta <https://github.com/IUrreta>"
   ],
-  "license": "LGPL-3.0-or-later",
+  "license": "SEE LICENSE IN LICENSE",
   "dependencies": {
     "bootstrap": "^5.3.3",
     "bootstrap-icons": "^1.11.0",

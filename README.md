@@ -57,13 +57,15 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 ## Attribution
 
-This app is adapted from [IUrreta/DatabaseEditor](https://github.com/IUrreta/DatabaseEditor). The original editor UI, save parsing/editing behavior, and core feature set come from IUrreta's LGPL-licensed work.
+This app is adapted from [IUrreta/DatabaseEditor](https://github.com/IUrreta/DatabaseEditor). The original editor UI, save parsing/editing behavior, and core feature set come from IUrreta's open-source work (see Licence below).
 
 Additional original project credits preserved from upstream:
 
 - [xAranaktu for the Save Repacker](https://github.com/xAranaktu/F1-Manager-2022-SaveFile-Repacker)
 - F1 Dark font, used under CC BY 4.0. Source: https://www.onlinewebfonts.com
 
-## License
+## Licence
 
-LGPL-3.0-or-later. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
+This fork follows its [LICENSE](LICENSE) file, which is the text of the GNU General Public License, version 3 (GPL-3.0), unchanged from the original repository.
+
+The original repository is not consistent about its licence: it ships the GPL-3.0 text in `LICENSE`, while its `package.json` says `LGPL-3.0-or-later`. This fork follows the `LICENSE` file, and its `package.json` points there (`SEE LICENSE IN LICENSE`). Credits are in [NOTICE.md](NOTICE.md).

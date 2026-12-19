@@ -6,9 +6,9 @@ Original project:
 
 - Repository: https://github.com/IUrreta/DatabaseEditor
 - Author: IUrreta
-- License: LGPL-3.0-or-later
+- Licence: the original repository ships the text of the GNU General Public License, version 3 (GPL-3.0) in its `LICENSE` file, while its `package.json` says `LGPL-3.0-or-later`. This fork follows the `LICENSE` file: GPL-3.0, with the same `LICENSE` file, unchanged.
 
-The original editor UI, data model, save parsing/editing behavior, and most application functionality come from IUrreta's work. This repository preserves the original LGPL license and attribution while adding a local Electron-based Mac app wrapper and desktop file handling.
+The original editor UI, data model, save parsing/editing behavior, and most application functionality come from IUrreta's work. This repository keeps the original `LICENSE` file and attribution while adding a local Electron-based Mac app wrapper and desktop file handling.
 
 ## Design and fonts
 

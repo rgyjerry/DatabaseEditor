@@ -2,7 +2,7 @@
 
 All notable changes to this standalone Mac app adaptation are documented here.
 
-This project is based on the original [DatabaseEditor](https://github.com/IUrreta/DatabaseEditor) by [IUrreta](https://github.com/IUrreta), licensed under LGPL-3.0-or-later.
+This project is based on the original [DatabaseEditor](https://github.com/IUrreta/DatabaseEditor) by [IUrreta](https://github.com/IUrreta). Licence: see [LICENSE](LICENSE) (GPL-3.0) and the note in [README.md](README.md#licence).
 
 ## 3.7.0-local.1 - 2026-12-19
 
