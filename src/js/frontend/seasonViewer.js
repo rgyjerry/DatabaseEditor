@@ -1415,15 +1415,10 @@ function checkIfTeamIsChamp(team1Points, team2Points, pointsInfo, teamRows = [])
     const firstTeamPos = firstTeamRow?.querySelector(".teams-table-position");
     const firstTeamPoints = firstTeamRow?.querySelector(".teams-table-points");
 
+    // The table may have no P1 row yet (a save opened before its first race is drawn)
     const championClinched = pointsDif > pointsRemaining;
-    if (championClinched) {
-        firstTeamPos.classList.add("champion")
-        firstTeamPoints.classList.add("champion")
-    }
-    else {
-        firstTeamPos.classList.remove("champion")
-        firstTeamPoints.classList.remove("champion")
-    }
+    firstTeamPos?.classList.toggle("champion", championClinched)
+    firstTeamPoints?.classList.toggle("champion", championClinched)
 
     teamRows.forEach((team) => {
         team?.row?.classList.remove("last-title-contender");
