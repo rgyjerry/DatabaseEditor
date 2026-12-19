@@ -486,24 +486,29 @@ export function getSelectedRecord(type, year) {
     else if (type === "races") recordTargetColumn = "TotalStarts";
 
     if (year === "all") {
+        // One row per driver: a driver can hold two current contracts (an F1 reserve with an
+        // F2 seat), so the team is looked up on its own, an F1 team first, instead of joined.
+        const CURRENT_TEAM_SQL = `COALESCE((
+          SELECT con.TeamID FROM Staff_Contracts con
+          WHERE con.StaffID = tab1.StaffID AND con.ContractType = 0
+          ORDER BY CASE WHEN con.TeamID BETWEEN 1 AND 10 OR con.TeamID = 32 THEN 0 ELSE 1 END, con.TeamID
+          LIMIT 1), -1)`;
         const recordTargetTableBefore = "Staff_Driver_RaceRecordBeforeGameStart";
         const recordTargetTableSince = "Staff_Driver_RaceRecordSinceGameStart";
 
         const beforeGameStart = queryDB(`
-      SELECT bas.FirstName, bas.LastName, tab1.StaffID, tab1.${recordTargetColumn}, COALESCE(con.TeamID, -1) AS TeamID, gam.Retired
+      SELECT bas.FirstName, bas.LastName, tab1.StaffID, tab1.${recordTargetColumn}, ${CURRENT_TEAM_SQL} AS TeamID, gam.Retired
       FROM ${recordTargetTableBefore} tab1
       JOIN Staff_BasicData bas ON tab1.StaffID = bas.StaffID
-      LEFT JOIN Staff_Contracts con ON tab1.StaffID = con.StaffID AND con.ContractType = 0
       LEFT JOIN Staff_GameData gam ON tab1.StaffID = gam.StaffID
       WHERE tab1.Formula = 1 AND tab1.${recordTargetColumn} IS NOT 0
       ORDER BY tab1.${recordTargetColumn} DESC
     `, [], 'allRows');
 
         const sinceGameStart = queryDB(`
-      SELECT bas.FirstName, bas.LastName, tab1.StaffID, tab1.${recordTargetColumn}, COALESCE(con.TeamID, -1) AS TeamID, gam.Retired
+      SELECT bas.FirstName, bas.LastName, tab1.StaffID, tab1.${recordTargetColumn}, ${CURRENT_TEAM_SQL} AS TeamID, gam.Retired
       FROM ${recordTargetTableSince} tab1
       JOIN Staff_BasicData bas ON tab1.StaffID = bas.StaffID
-      LEFT JOIN Staff_Contracts con ON tab1.StaffID = con.StaffID AND con.ContractType = 0
       LEFT JOIN Staff_GameData gam ON tab1.StaffID = gam.StaffID
       WHERE tab1.Formula = 1 AND tab1.${recordTargetColumn} IS NOT 0
       ORDER BY tab1.${recordTargetColumn} DESC
