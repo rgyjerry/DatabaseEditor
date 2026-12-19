@@ -1,8 +1,63 @@
 # Changelog
 
-All notable changes to this standalone Mac app adaptation are documented here.
+All notable changes to this fork's Mac app are documented here.
 
 This project is based on the original [DatabaseEditor](https://github.com/IUrreta/DatabaseEditor) by [IUrreta](https://github.com/IUrreta). Licence: see [LICENSE](LICENSE) (GPL-3.0) and the note in [README.md](README.md#licence).
+
+## 3.7.0-local.2 - 2026-12-19
+
+Fixes from a code review of the 3.7.0 merge.
+
+### Saves
+
+- An export with no edits changes nothing the game reads. The editor no longer stores inbox triggers, SQLite's statistics table or its own Driver of the Day picks in the save. It still adds its own `Custom_` tables, which the game ignores. The engine-sync trigger is fixed, and the editor stores it only when engines are edited.
+- Exports are written to a temporary file and then renamed into place. Exporting over an existing save keeps the old one as `<name>.sav.bak`, and the export stops if that backup can't be made.
+- An edit that fails is undone completely and shows its error. A failing automatic fix no longer blocks the export.
+- Fixes for edits that could leave a save in a state the game doesn't expect:
+  - F2 and F3 seats, junior engineer pairs and chassis part fitting;
+  - new part manufacture numbers;
+  - the save header's team and its Int8/Int16/Int64 sizes;
+  - dates of birth, the minimap colour override and the "contracts end in year" check;
+  - name and driver-code checks.
+- A file that isn't a save is reported instead of loading for ever.
+
+### Messages and unsaved edits
+
+- The app asks before unsaved edits are lost: on quit, on View > Reload, when you open another save and when you drop one.
+- Errors are shown once and can be dismissed. Load problems appear on the start screen.
+- Typed numbers and race-result times are checked before an edit is sent.
+- Saves opened by dragging them onto the app are added to Recents.
+
+### Security
+
+- Text from a save is shown as text, not HTML.
+- The page runs in Chromium's sandbox with a content security policy.
+- The recent-files list stays in the main process, and the page opens saves by id, never by path.
+- `app://` paths are checked against the app's own folder.
+- Only https links open outside the app.
+- Another running copy's Race mods lock is never removed.
+
+### Records, standings and graphs
+
+- These fixes apply only to how things are shown; none of them change the save:
+  - The head-to-head graph and its current-season results.
+  - The Records page after another save is opened.
+  - All-time records for drivers with two contracts, and a season's stats for drivers who changed team.
+  - The sprint shootout no longer counts in gap to pole or in qualifying head-to-heads.
+  - F2 and F3 retirements show as DNF, and teams on equal points keep the game's order.
+  - Current-season poles are counted from qualifying.
+  - The performance graph's start day and race order.
+
+### Dependencies and repository
+
+- Electron 41.2.1 → 41.10.7.
+- 16 unused packages removed. The build tools are now listed as dev dependencies.
+- Unused code, two broken npm scripts, upstream's nightly deploy workflow and the sponsor button file removed.
+- Less logging.
+- `npm run test:quick` skips the slow Race mods sweeps.
+- Fast tests added for save round trips, the compatibility layer, the engine-sync trigger, atomic edits and number checks. Set `F1DB_TEST_SAVE` to run the save tests on a local save copy.
+- The licence wording follows the `LICENSE` file (GPL-3.0).
+- The Netherlands Antilles shows a placeholder flag.
 
 ## 3.7.0-local.1 - 2026-12-19
 
