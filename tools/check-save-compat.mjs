@@ -5,6 +5,11 @@
 //
 // Usage: node tools/check-save-compat.mjs <file.sav | file.db>
 // Needs Node 22.5+ (node:sqlite).
+//
+// Known limit: node:sqlite's SQLite (3.50 in Node 24.9) refuses the compatibility layer's
+// triggers on 2022/2023 saves ("qualified table names are not allowed ... within triggers"),
+// although the app's own engine, sql.js 1.17 (SQLite 3.54), accepts them. On those saves the
+// tool stops with that message; it is a limit of the tool, not a problem in the app.
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import os from "node:os";
@@ -38,7 +43,16 @@ const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "dbeditor-compat-"))
 fs.writeFileSync(tmp, dbBytes);
 const db = new DatabaseSync(tmp);
 
-const applied = applySchemaCompat({ exec: (s) => db.exec(s), all: (s) => db.prepare(s).all() });
+let applied;
+try {
+  applied = applySchemaCompat({ exec: (s) => db.exec(s), all: (s) => db.prepare(s).all() });
+} catch (error) {
+  if (/qualified table names are not allowed/i.test(String(error?.message))) {
+    console.error("This Node's SQLite can't apply the compatibility layer to this older save (see the note at the top of this file). The app itself is not affected.");
+    process.exit(3);
+  }
+  throw error;
+}
 console.log(applied.length
   ? `Older save: the compatibility layer emulates ${applied.length} things:\n  ${applied.join("\n  ")}`
   : "F1 Manager 2024 layout: nothing to emulate.");
