@@ -1,6 +1,5 @@
 import { Gvas, Serializer } from "./UESaveTool";
 import pako from "pako";
-import { saveAs } from "file-saver";
 import { Buffer } from "buffer";
 
 export const parseGvasProps = (Properties) => {
@@ -152,12 +151,10 @@ export const repack = (db, metadata, overwrite = false) => {
     finalData.set(compressed, meta_length + 16);
 
     return { finalData, metadata };
-
-    saveAs(new Blob([finalData], { type: "application/binary" }), metadata.filename);
-
-  } else {
-    alert("Savefile Serialization Check failed.")
   }
+
+  // alert() doesn't exist in the worker; an error reaches the page as a failed export
+  throw new Error("The save's header didn't read back the same after repacking, so nothing was exported.");
 
 }
 
