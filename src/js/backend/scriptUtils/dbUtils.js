@@ -1888,18 +1888,26 @@ export function fetchOneDriverSeasonResults(driver, year, isCurrentYear = true, 
   }
   else if (Number(formula) > 1) {
 
+    // The feature-race table has no DNF column: a driver who completed fewer laps than the
+    // most anyone completed in that race retired. (A car lapped by the leader would count too;
+    // that hasn't been seen in F2/F3 saves.)
     const results = queryDB(`
-      SELECT RaceID, TeamID, FinishingPos, ChampionshipPoints, 0, FastestLap
-      FROM Races_FeatureRaceResults
-      WHERE SeasonID = ?
-        AND DriverID = ?
-        AND RaceFormula = ?
-      ORDER BY RaceID
+      SELECT fr.RaceID, fr.TeamID, fr.FinishingPos, fr.ChampionshipPoints,
+        CASE WHEN fr.LapCount < (
+          SELECT MAX(all_fr.LapCount) FROM Races_FeatureRaceResults all_fr
+          WHERE all_fr.SeasonID = fr.SeasonID AND all_fr.RaceID = fr.RaceID AND all_fr.RaceFormula = fr.RaceFormula
+        ) THEN 1 ELSE 0 END,
+        fr.FastestLap
+      FROM Races_FeatureRaceResults fr
+      WHERE fr.SeasonID = ?
+        AND fr.DriverID = ?
+        AND fr.RaceFormula = ?
+      ORDER BY fr.RaceID
     `, [season, driverID, formula], 'allRows') || [];
 
     if (results.length > 0) {
       const sprintResults = queryDB(`
-        SELECT RaceID, FinishingPos, ChampionshipPoints
+        SELECT RaceID, FinishingPos, ChampionshipPoints, DNF
         FROM Races_SprintResults
         WHERE SeasonID = ?
           AND DriverID = ?
@@ -3115,11 +3123,12 @@ function formatSeasonResultsF2F3(
 
   if (Array.isArray(sprints)) {
     for (const sprintRow of sprints) {
-      const [sprintRaceID, sprintPos, sprintPoints] = sprintRow;
+      const [sprintRaceID, sprintPos, sprintPoints, sprintDnf] = sprintRow;
       const obj = byRace.get(sprintRaceID);
       if (obj) {
         obj.sprintPoints = sprintPoints ?? 0;
-        obj.sprintPos = sprintPos ?? null;
+        // -1 is how the page marks a sprint DNF
+        obj.sprintPos = Number(sprintDnf) === 1 ? -1 : (sprintPos ?? null);
       }
     }
   }
