@@ -65,6 +65,15 @@ export const handleDrop = async (event) => {
     }
 };
 
+// A file dropped anywhere else in the window would make it open the file itself; ignore it there
+const isFileDrag = (event) => Array.from(event.dataTransfer?.types || []).includes("Files");
+document.addEventListener("dragover", (event) => {
+    if (isFileDrag(event)) event.preventDefault();
+});
+document.addEventListener("drop", (event) => {
+    if (isFileDrag(event)) event.preventDefault();
+});
+
 dropDiv.addEventListener("dragenter", handleDragEnter);
 dropDiv.addEventListener("dragover", handleDragOver);
 dropDiv.addEventListener("dragleave", handleDragLeave);

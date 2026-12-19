@@ -55,6 +55,19 @@ function safeDistPath(urlPathname) {
   return resolvedPath;
 }
 
+/** Opens a link in the user's browser: https only, never files or other schemes. */
+function openInBrowser(url) {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return;
+  }
+  if (parsed.protocol === "https:") {
+    shell.openExternal(parsed.toString());
+  }
+}
+
 async function readRecents() {
   try {
     const raw = await fs.readFile(getRecentsPath(), "utf8");
@@ -156,14 +169,16 @@ function createWindow() {
   });
 
   window.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    openInBrowser(url);
     return { action: "deny" };
   });
 
+  // The window only ever shows the app's own page; a dropped file or a link goes to the browser
+  // if it is an https address and is otherwise ignored.
   window.webContents.on("will-navigate", (event, url) => {
     if (!url.startsWith(`app://${APP_HOST}/`)) {
       event.preventDefault();
-      shell.openExternal(url);
+      openInBrowser(url);
     }
   });
 
