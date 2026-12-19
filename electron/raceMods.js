@@ -404,22 +404,48 @@ function createRaceMods({ setDir, dataDir, bottlesDir, isGameRunning, fs = requi
 
   /* One change at a time, also between two copies of the app */
 
-  async function otherAppHoldsLock() {
+  // A lock file's owner and age, or null if there is none
+  async function readLock(filePath) {
     try {
-      const [text, info] = [await fs.readFile(lockPath, "utf8"), await fs.stat(lockPath)];
-      const pid = Number.parseInt(text, 10);
-      if (pid === process.pid || Date.now() - info.mtimeMs > LOCK_STALE_MS) return false;
-      if (!Number.isInteger(pid) || pid <= 0) return false;
-      try {
-        process.kill(pid, 0);
-        return true;
-      } catch (error) {
-        return error.code === "EPERM";
-      }
+      const [text, info] = [await fs.readFile(filePath, "utf8"), await fs.stat(filePath)];
+      return { pid: Number.parseInt(text, 10), mtimeMs: info.mtimeMs, ino: info.ino };
     } catch (error) {
-      if (isMissing(error)) return false;
+      if (isMissing(error)) return null;
       throw error;
     }
+  }
+
+  function lockIsLive(lock) {
+    if (lock.pid === process.pid || Date.now() - lock.mtimeMs > LOCK_STALE_MS) return false;
+    if (!Number.isInteger(lock.pid) || lock.pid <= 0) return false;
+    try {
+      process.kill(lock.pid, 0);
+      return true;
+    } catch (error) {
+      return error.code === "EPERM";
+    }
+  }
+
+  // Takes away a lock left by a copy of the app that stopped or hung. It is moved aside first,
+  // then checked again: if another copy took the lock in the meantime, it is put back.
+  async function clearDeadLock() {
+    const seen = await readLock(lockPath);
+    if (!seen) return;
+    if (lockIsLive(seen)) fail("busy");
+    const aside = path.join(dataDir, `lock-dead-${process.pid}-${Date.now()}.tmp`);
+    try {
+      await fs.rename(lockPath, aside);
+    } catch (error) {
+      if (isMissing(error)) return;
+      throw error;
+    }
+    const moved = await readLock(aside);
+    if (moved && (moved.ino !== seen.ino || moved.pid !== seen.pid || moved.mtimeMs !== seen.mtimeMs)) {
+      await fs.link(aside, lockPath).catch(() => {});
+      await fs.rm(aside, { force: true }).catch(() => {});
+      fail("busy");
+    }
+    await fs.rm(aside, { force: true });
   }
 
   async function withLock(action) {
@@ -427,8 +453,7 @@ function createRaceMods({ setDir, dataDir, bottlesDir, isGameRunning, fs = requi
     lockHeld = true;
     try {
       await fs.mkdir(dataDir, { recursive: true });
-      if (await otherAppHoldsLock()) fail("busy");
-      await fs.rm(lockPath, { force: true });
+      await clearDeadLock();
       // Written first and linked into place second, so a lock always says whose it is.
       const draft = path.join(dataDir, `lock-${process.pid}.tmp`);
       await fs.rm(draft, { force: true });
@@ -770,7 +795,8 @@ function createRaceMods({ setDir, dataDir, bottlesDir, isGameRunning, fs = requi
       const game = await findGame();
       result.gameDir = game.gameDir;
       if (await lstatOrNull(game.pending)) {
-        if (await otherAppHoldsLock()) result.busy = true;
+        const lock = await readLock(lockPath);
+        if (lock && lockIsLive(lock)) result.busy = true;
         else result.interrupted = !(await finishIfComplete(game));
       }
       if (set) {
