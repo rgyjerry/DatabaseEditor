@@ -31,7 +31,7 @@ import {
 } from './head2head';
 import { load_regulations, gather_regulations_data } from './regulations.js';
 import { initSetupPage, loadSetupPage } from './setup.js';
-import { loadRecordsList, loadTeamRecordsList } from './seasonViewer';
+import { loadRecordsList, loadTeamRecordsList, resetSessionResultsPointsInfo, restoreSessionResultsSaveButton } from './seasonViewer';
 import { updateEditsWithModData } from '../backend/scriptUtils/modUtils.js';
 import { dbWorker, handleDragEnter, handleDragLeave, handleDragOver, handleDrop, processSaveFile, reloadCurrentSave } from './dragFile';
 import { Command, backendErrorReason } from "../backend/command.js";
@@ -953,6 +953,7 @@ const messageHandlers = {
         new_update_notifications(message[1], "error");
     },
     "Save loaded succesfully": (message) => {
+        resetSessionResultsPointsInfo();
         isSaveSelected = 1;
         resetJuniorView();
         viewerLoaded = false;
@@ -1009,6 +1010,7 @@ const messageHandlers = {
         load_calendar(message)
     },
     "Regulations fetched": (message) => {
+        resetSessionResultsPointsInfo();
         load_regulations(message)
     },
     "Engines fetched": (message) => {
@@ -2127,6 +2129,7 @@ viewPill.addEventListener("click", function () {
     scriptSelected = 1
     check_selected()
     manageSaveButton(false)
+    restoreSessionResultsSaveButton()
 })
 
 driverTransferPill.addEventListener("click", function () {

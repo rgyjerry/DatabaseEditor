@@ -2246,7 +2246,8 @@ function resetComparisonUI() {
         const comparisonValueInput = marketabilityPanel.querySelector('.custom-input-number');
         if (comparisonValueInput){
             comparisonValueInput.removeAttribute('readonly');
-            comparisonValueInput.className = "custom-input-number elegible";
+            // Back to its own class: marketability is not one of the stats in the .elegible list
+            comparisonValueInput.className = "custom-input-number";
         } 
     }
 

@@ -4321,6 +4321,18 @@ async function saveSessionResultsRaceEdits() {
     }
 }
 
+/** The points regulations can change (Regulations page, another save): fetch them again next time. */
+export function resetSessionResultsPointsInfo() {
+    sessionResultsPointsInfo = null;
+}
+
+/** Coming back to the season viewer while a race edit is open: its Save button comes back too. */
+export function restoreSessionResultsSaveButton() {
+    if (sessionResultsEditMode && sessionResultsLastFetched) {
+        manageSaveButton(true, "custom", saveSessionResultsRaceEdits);
+    }
+}
+
 async function loadSessionResultsPointsInfo() {
     if (sessionResultsPointsInfo) return sessionResultsPointsInfo;
     if (sessionResultsPointsInfoPromise) return sessionResultsPointsInfoPromise;
