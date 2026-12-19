@@ -646,7 +646,8 @@ export async function updateFront(data) {
         handler(message);
     }
     if (data.noti_msg !== undefined) {
-        new_update_notifications(data.noti_msg, data.noti_type === "error" ? "error" : "success");
+        const isError = data.noti_type === "error" || responseTyppe === "Error";
+        new_update_notifications(data.noti_msg, isError ? "error" : "success");
     }
     if (data.unlocksDownload !== undefined) {
         downloadSaveButton.classList.remove("hidden")

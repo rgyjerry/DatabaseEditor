@@ -3991,6 +3991,8 @@ export function onSessionResultsFetched(data) {
             input.className = "session-results-time-input";
             input.type = "text";
             input.value = dnf ? "DNF" : ((rowTime > 0) ? formatLapTime(rowTime) : "");
+            // What was shown at first: an untouched box keeps the exact time from the save
+            input.dataset.originalValue = input.value;
             input.placeholder = "DNF or 0:00.000";
             input.addEventListener("input", () => {
                 const v = String(input.value || "").trim();
@@ -4223,24 +4225,37 @@ function reindexRaceEditPositions(container) {
     });
 }
 
+/**
+ * Seconds from a typed time (h:mm:ss.sss, m:ss.sss or s.sss). Null for an empty box, "-" or
+ * DNF; NaN for text that isn't a time.
+ */
 function parseSessionResultsTimeToSeconds(txt) {
     const s = String(txt || "").trim();
     if (!s || s === "-") return null;
     if (/^dnf$/i.test(s)) return null;
-    const parts = s.split(":").map(p => p.trim());
-    if (parts.length === 3) {
-        const h = Number(parts[0]);
-        const m = Number(parts[1]);
-        const sec = Number(parts[2]);
-        return h * 3600 + m * 60 + sec;
+    if (!/^\d+(:\d{1,2}){0,2}(\.\d+)?$/.test(s)) return NaN;
+    const parts = s.split(":").map(Number);
+    const seconds = parts.reduce((total, part) => total * 60 + part, 0);
+    return Number.isFinite(seconds) && seconds > 0 ? seconds : NaN;
+}
+
+/** Time and DNF for one row of the race edit, or null when its box isn't a time. */
+function readRaceEditRow(rowEl, timeByDriver, dnfByDriver) {
+    const driverId = Number(rowEl.dataset.driverid);
+    const input = rowEl.querySelector(".session-results-time-input");
+    const txt = input ? input.value : "";
+    const origTime = timeByDriver.get(String(driverId));
+    const origDnf = dnfByDriver.get(String(driverId)) ?? 0;
+    // Untouched, or emptied: keep the save's own time and DNF exactly
+    if (!input || txt === input.dataset.originalValue || String(txt).trim() === "" || String(txt).trim() === "-") {
+        return { driverId, time: origTime, dnf: origDnf };
     }
-    if (parts.length === 2) {
-        const m = Number(parts[0]);
-        const sec = Number(parts[1]);
-        return m * 60 + sec;
+    if (/^dnf$/i.test(String(txt).trim())) {
+        return { driverId, time: origDnf ? origTime : 0, dnf: 1 };
     }
-    const sec = Number(parts[0]);
-    return sec;
+    const time = parseSessionResultsTimeToSeconds(txt);
+    if (!Number.isFinite(time)) return null;
+    return { driverId, time, dnf: 0 };
 }
 
 async function saveSessionResultsRaceEdits() {
@@ -4259,34 +4274,43 @@ async function saveSessionResultsRaceEdits() {
     const rows = Array.from(container.querySelectorAll(".session-results-row"));
     const edits = [];
 
+    const originalOrder = original.map(r => String(r?.driverId));
+    let resultsChanged = false;
     for (let i = 0; i < rows.length; i++) {
-        const rowEl = rows[i];
-        const driverId = Number(rowEl.dataset.driverid);
-
-        const input = rowEl.querySelector(".session-results-time-input");
-        const txt = input ? input.value : "";
-        const isDnf = /^dnf$/i.test(String(txt || "").trim());
-        let dnf = isDnf ? 1 : 0;
-
-        let time = isDnf ? 0 : parseSessionResultsTimeToSeconds(txt);
-        if (time == null && !isDnf) {
-            const orig = timeByDriver.get(String(driverId));
-            time = orig;
-            dnf = dnfByDriver.get(String(driverId)) ?? 0;
+        const row = readRaceEditRow(rows[i], timeByDriver, dnfByDriver);
+        if (!row) {
+            const name = rows[i].querySelector(".session-results-driver-name")?.textContent?.trim();
+            new_update_notifications(`${name ? name + ": " : ""}enter a time like 1:32:05.123, or DNF.`, "error");
+            return;
         }
-
-        edits.push({ driverId, finishingPos: i + 1, time, dnf });
+        if (originalOrder[i] !== String(row.driverId) || row.time !== timeByDriver.get(String(row.driverId))
+            || row.dnf !== (dnfByDriver.get(String(row.driverId)) ?? 0)) {
+            resultsChanged = true;
+        }
+        edits.push({ driverId: row.driverId, finishingPos: i + 1, time: row.time, dnf: row.dnf });
     }
 
     try {
         const isSprint = sessionKeyLower === "sprintrace";
-        const payload = { raceId, edits, isSprint, sessionKey: sessionKeyLower };
         const originalDotd = Number(meta?.dotdDriverId);
-        if (sessionKeyLower === "race" && Number(sessionResultsEditDotdId) > 0 && Number(sessionResultsEditDotdId) !== originalDotd) {
-            payload.dotdDriverId = Number(sessionResultsEditDotdId);
+        const newDotd = sessionKeyLower === "race" && Number(sessionResultsEditDotdId) > 0 && Number(sessionResultsEditDotdId) !== originalDotd
+            ? Number(sessionResultsEditDotdId) : null;
+        let resp;
+        if (resultsChanged) {
+            const payload = { raceId, edits, isSprint, sessionKey: sessionKeyLower };
+            if (newDotd) payload.dotdDriverId = newDotd;
+            resp = await new Command("editRaceResults", payload).promiseExecute();
+        } else if (newDotd) {
+            // Only the Driver of the Day changed: leave the results as they are
+            resp = await new Command("setDriverOfTheDay", { raceId, driverId: newDotd }).promiseExecute();
+        } else {
+            sessionResultsEditMode = false;
+            manageSaveButton(false);
+            new Command("sessionResultsRequest", { year, gameYear: game_version, raceId, sessionKey: sessionKeyLower }).execute();
+            return;
         }
-        const resp = await new Command("editRaceResults", payload).promiseExecute();
-        await updateFront(resp);
+        // The worker's shared message handler shows the reply; stay in edit mode if it failed
+        if (resp?.responseMessage === "Error") return;
         sessionResultsEditMode = false;
         manageSaveButton(false);
         new Command("sessionResultsRequest", { year, gameYear: game_version, raceId, sessionKey: sessionKeyLower }).execute();
@@ -4574,16 +4598,9 @@ function getShownSessionResultsRowsForExport() {
         const driverId = Number(rowEl.dataset.driverid);
         const base = byDriverId.get(driverId) || { driverId };
 
-        const input = rowEl.querySelector(".session-results-time-input");
-        const txt = input ? input.value : "";
-        const isDnf = /^dnf$/i.test(String(txt || "").trim());
-        let dnf = isDnf ? 1 : 0;
-        let time = isDnf ? 0 : parseSessionResultsTimeToSeconds(txt);
-        if (time == null && !isDnf) {
-            const orig = timeByDriver.get(String(driverId));
-            time = orig;
-            dnf = dnfByDriver.get(String(driverId)) ?? 0;
-        }
+        const read = readRaceEditRow(rowEl, timeByDriver, dnfByDriver);
+        const time = read ? read.time : timeByDriver.get(String(driverId));
+        const dnf = read ? read.dnf : (dnfByDriver.get(String(driverId)) ?? 0);
 
         merged.push({
             ...base,

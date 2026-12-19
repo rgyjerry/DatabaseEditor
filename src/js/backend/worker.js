@@ -1631,6 +1631,18 @@ const workerCommands = {
       isEditCommand: true
     });
   },
+  setDriverOfTheDay: (data, postMessage) => {
+    const res = setDriverOfTheDay(data.raceId, data.driverId);
+    if (!res.ok) {
+      throw new Error(res.error || "Could not set the Driver of the Day");
+    }
+    postMessage({
+      responseMessage: "Driver of the Day updated",
+      noti_msg: "Driver of the Day updated",
+      unlocksDownload: true,
+      isEditCommand: true
+    });
+  },
   pointsRegulationsRequest: (data, postMessage) => {
     const pointsInfo = fetchPointsRegulations();
     postMessage({ responseMessage: "Points regulations fetched", content: pointsInfo });

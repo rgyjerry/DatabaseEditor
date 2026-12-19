@@ -1339,6 +1339,11 @@ export function editRaceResults(raceId, edits = [], opts = {}) {
                 rollbackRaceResultsEdit();
                 return { ok: false, error: "Invalid edits payload" };
             }
+            // A finisher needs a real time (Races_Results.Time is NOT NULL; NaN would become NULL)
+            if (dnf === 0 && !(Number.isFinite(Number(edit?.time)) && Number(edit.time) > 0)) {
+                rollbackRaceResultsEdit();
+                return { ok: false, error: "Every finisher needs a time" };
+            }
         }
         const posSet = new Set(edits.map(e => Number(e?.finishingPos)));
         if (posSet.size !== edits.length) {
@@ -1359,7 +1364,8 @@ export function editRaceResults(raceId, edits = [], opts = {}) {
 
             for (const edit of edits) {
                 const dnf = Number(edit.dnf) === 1 ? 1 : 0;
-                const time = dnf ? 0 : Number(edit.time);
+                // A DNF keeps the time it was given (the game's own DNF rows have one), else 0
+                const time = dnf ? (Number.isFinite(Number(edit.time)) ? Number(edit.time) : 0) : Number(edit.time);
                 queryDB(
                     `UPDATE Races_Results SET FinishingPos = ?, Time = ?, DNF = ? WHERE RaceID = ? AND DriverID = ?`,
                     [Number(edit.finishingPos), time, dnf, raceIdNum, Number(edit.driverId)],
@@ -1436,7 +1442,7 @@ export function editRaceResults(raceId, edits = [], opts = {}) {
 
             for (const edit of edits) {
                 const dnf = Number(edit.dnf) === 1 ? 1 : 0;
-                const time = dnf ? 0 : Number(edit.time);
+                const time = dnf ? (Number.isFinite(Number(edit.time)) ? Number(edit.time) : 0) : Number(edit.time);
                 queryDB(
                     `UPDATE Races_SprintResults
                      SET FinishingPos = ?, RaceTime = ?, DNF = ?
