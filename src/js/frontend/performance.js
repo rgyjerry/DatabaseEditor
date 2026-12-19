@@ -2015,9 +2015,7 @@ export function updateEngineLabels() {
     let engine_allocations = window.__ENGINE_ALLOCATIONS__ || {}
     let engine_names = window.__ENGINE_NAMES__ || {}
     for (const teamId in engine_allocations) {
-        console.log("Updating engine label for team", teamId, "with engine", engine_allocations[teamId])
         let engine_label = document.querySelector("#teamsPerformance .team-performance[data-teamid='" + teamId + "'] .engine-label")
-        console.log("Found engine label element:", engine_label)
         if (!engine_label) continue;
         let engineName = engine_names[engine_allocations[teamId]] || "Default Engine";
         engine_label.innerText = engineName;
