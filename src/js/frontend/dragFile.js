@@ -201,14 +201,14 @@ export async function processSaveFile(file, options = {}) {
     const extension = file.name.split('.').pop().toLowerCase();
     if (extension === "vdf") {
         console.error("File not supported");
-        new_update_notifications(
+        await reportLoadProblem(
             'File type not supported. See <a href="https://www.youtube.com/watch?v=w-USlPQxZm0" target="_blank">this video</a> to find your save file.',
-            "error"
+            "That's a Steam file, not a save. Look for a .sav file in the game's Saved folder."
         );
         return false;
     }
     if (extension !== "sav") {
-        new_update_notifications("That isn't an F1 Manager save: choose a .sav file.", "error");
+        await reportLoadProblem("That isn't an F1 Manager save: choose a .sav file.");
         return false;
     }
 
@@ -242,8 +242,13 @@ export async function processSaveFile(file, options = {}) {
             throw error;
         }
         // The worker keeps the save that was open before, if any
-        await updateStatusUI(editorWasOpen ? 'success' : 'failed', { filename: currentSaveSource?.name || file.name });
-        new_update_notifications(`Could not open ${file.name}: ${String(error?.message || error).replace(/^Error:\s*/, "")}`, "error");
+        const reason = `Could not open ${file.name}: ${String(error?.message || error).replace(/^Error:\s*/, "")}`;
+        if (editorWasOpen) {
+            await updateStatusUI('success', { filename: currentSaveSource.name });
+            new_update_notifications(reason, "error");
+        } else {
+            await updateStatusUI('failed', { reason });
+        }
         return false;
     }
 
@@ -279,6 +284,18 @@ export async function processSaveFile(file, options = {}) {
 }
 
 
+/**
+ * Before a save is open the footer (and its messages) is hidden, so a problem is shown in the
+ * status box instead; once a save is open it goes to the footer as usual.
+ */
+async function reportLoadProblem(footerMessage, statusText = footerMessage) {
+    if (currentSaveSource !== null) {
+        new_update_notifications(footerMessage, "error");
+    } else {
+        await updateStatusUI('failed', { reason: statusText });
+    }
+}
+
 async function updateStatusUI(type, textConfig = {}) {
     statusIcon.classList.add("icon-scale-0");
 
@@ -310,7 +327,7 @@ async function updateStatusUI(type, textConfig = {}) {
         statusCircle.classList.remove("success-mode");
 
         statusTitle.textContent = "Couldn't open that save";
-        statusDescText.textContent = "";
+        statusDescText.textContent = textConfig.reason ? `${textConfig.reason} ` : "";
         statusDescChoose.classList.remove("d-none");
 
         await wait(50);
