@@ -1635,6 +1635,17 @@ export function setFittedPartsCountAllTeams(requestedCount, customTeam = false) 
     };
 }
 
+/**
+ * Parts_Items links of a fitted item, as the game writes them: engine, ERS and gearbox items
+ * (part types 0-2) have AssociatedCar and LastEquippedCar set to the car; fitted chassis parts
+ * (3-8) only LastEquippedCar, with AssociatedCar left NULL.
+ */
+function fittedItemLinks(partType, loadoutId) {
+    const car = loadoutId === null || loadoutId === undefined ? null : Number(loadoutId);
+    const isChassis = Number(partType) >= 3 && Number(partType) <= 8;
+    return { associatedCar: isChassis ? null : car, lastEquippedCar: car };
+}
+
 function releaseLoadoutItem(teamId, partType, loadoutId) {
     const row = queryDB(`
         SELECT ItemID
@@ -1657,11 +1668,12 @@ function releaseLoadoutItem(teamId, partType, loadoutId) {
     `, [itemId, teamId, partType, loadoutId], "singleRow");
 
     const remainingLoadoutId = toFiniteNumberOrNull(remainingLoadout?.[0]);
+    const links = fittedItemLinks(partType, remainingLoadoutId);
     queryDB(`
         UPDATE Parts_Items
         SET AssociatedCar = ?, LastEquippedCar = ?
         WHERE ItemID = ?
-    `, [remainingLoadoutId, remainingLoadoutId, itemId], "run");
+    `, [links.associatedCar, links.lastEquippedCar, itemId], "run");
 }
 
 function getAvailableItemForDesign(designId, partType, excludedItemIds = new Set()) {
@@ -1727,11 +1739,12 @@ function fitDesignToLoadout(teamId, partType, loadoutId, designId) {
     }
 
     if (!needsNewItem) {
+        const links = fittedItemLinks(partType, loadoutId);
         queryDB(`
             UPDATE Parts_Items
             SET AssociatedCar = ?, LastEquippedCar = ?
             WHERE ItemID = ?
-        `, [loadoutId, loadoutId, currentItemId], "run");
+        `, [links.associatedCar, links.lastEquippedCar, currentItemId], "run");
         return { changed: false, created: false };
     }
 
@@ -1831,12 +1844,16 @@ export function repairCarLoadoutItemAssociations() {
             WHERE ItemID = ?
         `, [itemId], "singleRow");
 
-        if (toFiniteNumberOrNull(association?.[0]) !== loadoutId) {
+        // Only repair links that differ from the game's own: a fitted chassis part has
+        // AssociatedCar NULL and LastEquippedCar set to its car.
+        const links = fittedItemLinks(partType, loadoutId);
+        if (toFiniteNumberOrNull(association?.[0]) !== links.associatedCar
+            || toFiniteNumberOrNull(association?.[1]) !== links.lastEquippedCar) {
             queryDB(`
                 UPDATE Parts_Items
                 SET AssociatedCar = ?, LastEquippedCar = ?
                 WHERE ItemID = ?
-            `, [loadoutId, loadoutId, itemId], "run");
+            `, [links.associatedCar, links.lastEquippedCar, itemId], "run");
             fixedAssociations += 1;
         }
     }
@@ -2347,11 +2364,12 @@ export function addPartToLoadout(designId, part, teamId, loadoutId, itemId) {
                 AND LoadoutID = ?
         `, [designId, itemId, teamId, part, loadoutId], 'run');
 
+    const links = fittedItemLinks(part, loadoutId);
     queryDB(`
             UPDATE Parts_Items
             SET AssociatedCar = ?, LastEquippedCar = ?
             WHERE ItemID = ?
-        `, [loadoutId, loadoutId, itemId], 'run');
+        `, [links.associatedCar, links.lastEquippedCar, itemId], 'run');
 }
 
 export function overwritePerformanceTeam(teamId, performance, customTeam = null, yearIteration = null, loadoutDict = null) {
