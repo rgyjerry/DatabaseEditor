@@ -91,6 +91,25 @@ test("an atomic write replaces the file whole and leaves nothing behind when it 
   assert.deepEqual(fs.readdirSync(dir), ["save.sav"]);
 });
 
+test("an export over an existing save keeps it as <name>.bak, and stops if it can't", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "f1db-backup-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const target = path.join(dir, "save1.sav");
+  await writeFileAtomic(target, Buffer.from("first"), { backup: true });
+  assert.deepEqual(fs.readdirSync(dir), ["save1.sav"], "nothing to keep for a new file");
+  await writeFileAtomic(target, Buffer.from("second"), { backup: true });
+  await writeFileAtomic(target, Buffer.from("third"), { backup: true });
+  assert.equal(fs.readFileSync(target, "utf8"), "third");
+  assert.equal(fs.readFileSync(`${target}.bak`, "utf8"), "second", "one backup, the file just replaced");
+  assert.deepEqual(fs.readdirSync(dir).sort(), ["save1.sav", "save1.sav.bak"]);
+
+  fs.rmSync(`${target}.bak`);
+  fs.mkdirSync(`${target}.bak`); // a backup can't be written here
+  await assert.rejects(writeFileAtomic(target, Buffer.from("fourth"), { backup: true }), { name: "BackupError" });
+  assert.equal(fs.readFileSync(target, "utf8"), "third", "the save is not replaced without its backup");
+  assert.deepEqual(fs.readdirSync(dir).sort(), ["save1.sav", "save1.sav.bak"]);
+});
+
 /* ---- With a save ------------------------------------------------------------------------------ */
 
 const query = async () => (await import(SRC("backend/dbManager.js"))).queryDB;

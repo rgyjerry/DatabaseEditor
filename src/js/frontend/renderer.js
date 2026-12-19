@@ -2054,7 +2054,9 @@ function downloadExportedSave(command) {
         } catch (e) {
             console.error("Failed to download exported save:", e);
             resetDownloadSaveProgress();
-            new_update_notifications("Error exporting save.", "error");
+            // Errors from the Mac app's main process arrive wrapped in Electron's own text
+            const reason = String(e?.message || e).replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, "");
+            new_update_notifications(`Error exporting save: ${reason}`, "error");
         }
     };
 

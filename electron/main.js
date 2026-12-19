@@ -271,7 +271,8 @@ function registerIpc() {
       ? bytes
       : Buffer.from(bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : bytes);
 
-    await writeFileAtomic(result.filePath, buffer);
+    // The file being replaced is kept as "<name>.bak", one per save
+    await writeFileAtomic(result.filePath, buffer, { backup: true });
     return { canceled: false, path: result.filePath };
   });
 
