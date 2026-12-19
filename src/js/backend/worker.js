@@ -1593,8 +1593,8 @@ const workerCommands = {
     if (res.ok && data?.dotdDriverId) {
       const dotd = setDriverOfTheDay(raceId, data.dotdDriverId);
       if (!dotd.ok) {
-        res.ok = false;
-        res.error = dotd.error;
+        // Undo the results too (the command's savepoint), so nothing is half-saved.
+        throw new Error(dotd.error || "Could not set the Driver of the Day");
       }
     }
     postMessage({
@@ -1613,18 +1613,48 @@ const workerCommands = {
 };
 
 
-self.addEventListener('message', async (e) => {
-  // console.log(e.data);
+// Commands that must not run inside the per-command savepoint: loading replaces the database,
+// and sql.js closes and reopens the database when it exports.
+const COMMANDS_WITHOUT_SAVEPOINT = new Set(["loadDB", "exportSave", "panicDownload", "devDownloadDatabase"]);
+
+function runInSavepoint(command, run) {
+  const db = getDatabase();
+  if (!db || COMMANDS_WITHOUT_SAVEPOINT.has(command)) return run();
+  db.run("SAVEPOINT editor_command");
+  return Promise.resolve()
+    .then(run)
+    .then((result) => {
+      db.run("RELEASE editor_command");
+      return result;
+    }, (error) => {
+      // Undo everything the command changed, so a failed edit never stays half-applied.
+      try {
+        db.run("ROLLBACK TO editor_command");
+        db.run("RELEASE editor_command");
+      } catch (rollbackError) {
+        console.error(`[Worker] Could not roll back '${command}':`, rollbackError);
+      }
+      throw error;
+    });
+}
+
+// One command at a time, so one command's savepoint never wraps another's statements.
+let commandQueue = Promise.resolve();
+
+self.addEventListener('message', (e) => {
   const { command, data } = e.data;
-  if (workerCommands[command]) {
-    try {
-      await workerCommands[command](data, (response) => postMessage({ command, ...response }));
-    } catch (error) {
-      console.error(`[Worker] Error executing command '${command}':`, error);
-      postMessage({ command, responseMessage: "Error", error: error.message });
+  commandQueue = commandQueue.then(async () => {
+    if (workerCommands[command]) {
+      try {
+        await runInSavepoint(command, () => workerCommands[command](data, (response) => postMessage({ command, ...response })));
+      } catch (error) {
+        console.error(`[Worker] Error executing command '${command}':`, error);
+        postMessage({ command, responseMessage: "Error", error: error?.message || String(error) });
+      }
+    } else {
+      console.error(`[Worker] Unknown command: '${command}'`);
+      postMessage({ responseMessage: "Unknown command", command });
     }
-  } else {
-    console.error(`[Worker] Unknown command: '${command}'`);
-    postMessage({ responseMessage: "Unknown command", command });
-  }
+  });
+  return commandQueue;
 });

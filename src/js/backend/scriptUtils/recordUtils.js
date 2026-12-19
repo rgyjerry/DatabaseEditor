@@ -1300,6 +1300,12 @@ function resortF1StandingsForSeason(seasonId) {
     }
 }
 
+// A savepoint rather than BEGIN, since the worker already runs each command inside one.
+function rollbackRaceResultsEdit() {
+    queryDB(`ROLLBACK TO edit_race_results`, [], "run");
+    queryDB(`RELEASE edit_race_results`, [], "run");
+}
+
 export function editRaceResults(raceId, edits = [], opts = {}) {
     const raceIdNum = Number(raceId);
     if (!Array.isArray(edits) || edits.length === 0) return { ok: false, error: "No edits provided" };
@@ -1307,11 +1313,11 @@ export function editRaceResults(raceId, edits = [], opts = {}) {
     const isSprint = sessionKey === "sprintrace" || sessionKey === "sprint" || sessionKey === "sprintrace";
 
     try {
-        queryDB(`BEGIN IMMEDIATE`, [], "run");
+        queryDB(`SAVEPOINT edit_race_results`, [], "run");
 
         const seasonId = queryDB(`SELECT SeasonID FROM Races WHERE RaceID = ?`, [raceIdNum], "singleValue");
         if (seasonId == null) {
-            queryDB(`ROLLBACK`, [], "run");
+            rollbackRaceResultsEdit();
             return { ok: false, error: "Race not found" };
         }
 
@@ -1323,20 +1329,20 @@ export function editRaceResults(raceId, edits = [], opts = {}) {
             "singleValue"
         ) ?? 0);
         if (rowCount > 0 && edits.length !== rowCount) {
-            queryDB(`ROLLBACK`, [], "run");
+            rollbackRaceResultsEdit();
             return { ok: false, error: `Edits count (${edits.length}) does not match ${isSprint ? "sprint" : "race"} entries (${rowCount}).` };
         }
 
         for (const edit of edits) {
             const dnf = Number(edit?.dnf);
             if (!(dnf === 0 || dnf === 1)) {
-                queryDB(`ROLLBACK`, [], "run");
+                rollbackRaceResultsEdit();
                 return { ok: false, error: "Invalid edits payload" };
             }
         }
         const posSet = new Set(edits.map(e => Number(e?.finishingPos)));
         if (posSet.size !== edits.length) {
-            queryDB(`ROLLBACK`, [], "run");
+            rollbackRaceResultsEdit();
             return { ok: false, error: "Duplicate finishing positions in edits." };
         }
 
@@ -1526,10 +1532,10 @@ export function editRaceResults(raceId, edits = [], opts = {}) {
 
         resortF1StandingsForSeason(seasonId);
 
-        queryDB(`COMMIT`, [], "run");
+        queryDB(`RELEASE edit_race_results`, [], "run");
         return { ok: true };
     } catch (e) {
-        try { queryDB(`ROLLBACK`, [], "run"); } catch (e2) { /* ignore */ }
+        try { rollbackRaceResultsEdit(); } catch (e2) { /* ignore */ }
         return { ok: false, error: e?.message || String(e) };
     }
 }

@@ -1,8 +1,20 @@
 // Command.js
-import { updateFront } from "../frontend/renderer";
+import { updateFront, new_update_notifications } from "../frontend/renderer";
 import { dbWorker } from "../frontend/dragFile";
 import { teamReplaceDict, prettyNames, getGlobals, setGlobals } from "./commandGlobals";
 
+
+/**
+ * A short message for an error from the worker. The worker undoes everything a failed command
+ * changed, so the save is as it was before the command.
+ */
+export function describeBackendError(error) {
+    const text = String(error || "Unknown error");
+    const original = text.match(/Original:\s*(.*)$/m);
+    let reason = (original ? original[1] : text.split("\n")[0]).trim();
+    if (reason.length > 160) reason = reason.slice(0, 157) + "...";
+    return `That didn't work: ${reason}. Nothing in the save was changed.`;
+}
 
 export class Command {
     /**
@@ -24,7 +36,8 @@ export class Command {
         dbWorker.onmessage = async (msg) => {
             const response = msg.data;
             if (response.error) {
-                console.error(`[${this.commandName}] Error:`, response.error);
+                console.error(`[${response.command || this.commandName}] Error:`, response.error);
+                new_update_notifications(describeBackendError(response.error), "error");
             } else {
                 // console.log(`[${this.commandName}] Response:`, response.responseMessage);
                 await updateFront(response);
