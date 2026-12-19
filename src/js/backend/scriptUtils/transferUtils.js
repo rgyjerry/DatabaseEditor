@@ -213,7 +213,7 @@ export function transferJuniorDriver(driverID,newTeamID, posInTeam, yearIteratio
   if (teamHasDriverInPosition) {
     releaseJuniorDriver(teamHasDriverInPosition);
   }
-  releaseJuniorDriver(driverID);
+  const previousTeamID = releaseJuniorDriver(driverID);
   //add the driver to the new team
   const day = queryDB("SELECT Day FROM Player_State",[],"singleValue");
   const year = queryDB("SELECT CurrentSeason FROM Player_State",[],"singleValue");
@@ -243,7 +243,10 @@ export function transferJuniorDriver(driverID,newTeamID, posInTeam, yearIteratio
   }
   // The game only uses FeederSeriesAssignedCarNumber for junior seats; AssignedCarNumber is the F1 car
   queryDB(`UPDATE Staff_DriverData SET FeederSeriesAssignedCarNumber = ? WHERE StaffID = ?`,[contractValues.posInTeam,driverID],'run');
-  rearrangeDriverEngineerPairings(contractValues.teamID);
+  pairJuniorTeamEngineers(contractValues.teamID);
+  if (previousTeamID && Number(previousTeamID) !== Number(contractValues.teamID)) {
+    pairJuniorTeamEngineers(previousTeamID);
+  }
   //if teamid is less than 22, then its 2, if more is 3
   const juniorFormula = (contractValues.teamID < 22) ? 2 : 3;
   //check if he is in the standings of that formula
@@ -266,7 +269,42 @@ export function releaseJuniorDriver(driverID) {
   if (!juniorTeamID) return null;
   queryDB(`DELETE FROM Staff_Contracts WHERE StaffID = ? AND ContractType = 0 AND TeamID BETWEEN 11 AND 31`, [driverID], 'run');
   queryDB(`UPDATE Staff_DriverData SET FeederSeriesAssignedCarNumber = NULL WHERE StaffID = ?`, [driverID], 'run');
+  // A driver without a junior seat has no junior race engineer either
+  queryDB(`UPDATE Staff_RaceEngineerDriverAssignments SET IsCurrentAssignment = 0
+           WHERE DriverID = ? AND RaceEngineerID IN (
+             SELECT StaffID FROM Staff_Contracts WHERE TeamID = ? AND ContractType = 0)`, [driverID, juniorTeamID], 'run');
   return juniorTeamID;
+}
+
+/**
+ * Junior teams pair each seat's driver with the race engineer at the same PosInTeam, as the
+ * game's own saves do. F3 teams have three of each, which rearrangeDriverEngineerPairings skips.
+ */
+export function pairJuniorTeamEngineers(teamID) {
+  const series = juniorSeriesOfTeam(teamID);
+  if (!series) return;
+  for (let pos = 1; pos <= JUNIOR_SERIES[series].seats; pos++) {
+    const engineerID = queryDB(`
+      SELECT con.StaffID FROM Staff_Contracts con
+      JOIN Staff_GameData gam ON gam.StaffID = con.StaffID
+      WHERE con.TeamID = ? AND con.PosInTeam = ? AND con.ContractType = 0 AND gam.StaffType = 2`,
+      [teamID, pos], "singleValue");
+    if (!engineerID) continue;
+    const driverID = queryDB(`
+      SELECT con.StaffID FROM Staff_Contracts con
+      JOIN Staff_DriverData dri ON dri.StaffID = con.StaffID
+      WHERE con.TeamID = ? AND con.PosInTeam = ? AND con.ContractType = 0`,
+      [teamID, pos], "singleValue");
+    queryDB(`UPDATE Staff_RaceEngineerDriverAssignments SET IsCurrentAssignment = 0 WHERE RaceEngineerID = ?`, [engineerID], 'run');
+    if (!driverID) continue;
+    queryDB(`UPDATE Staff_RaceEngineerDriverAssignments SET IsCurrentAssignment = 0 WHERE DriverID = ?`, [driverID], 'run');
+    const pairExists = queryDB(`SELECT 1 FROM Staff_RaceEngineerDriverAssignments WHERE RaceEngineerID = ? AND DriverID = ?`, [engineerID, driverID], "singleValue");
+    if (pairExists) {
+      queryDB(`UPDATE Staff_RaceEngineerDriverAssignments SET IsCurrentAssignment = 1 WHERE RaceEngineerID = ? AND DriverID = ?`, [engineerID, driverID], 'run');
+    } else {
+      queryDB(`INSERT INTO Staff_RaceEngineerDriverAssignments VALUES (?, ?, 0, 0, 1)`, [engineerID, driverID], 'run');
+    }
+  }
 }
 
 const JUNIOR_SERIES = {
@@ -311,9 +349,11 @@ export function hasF1RaceSeat(driverID) {
 }
 
 /**
- * Puts a driver in an F2/F3 seat. If the seat is taken by a driver of the same series and
- * the moving driver already had a seat in that series, the two swap seats; otherwise the
- * previous occupant is left without a seat.
+ * Puts a driver in an F2/F3 seat without ever leaving a seat empty, since every junior team
+ * races with all its cars. If the moving driver already had a junior seat, the seat's
+ * occupant takes that seat (a swap, also between F2 and F3); a move into an empty seat from
+ * another seat is refused. A driver without a junior seat replaces the occupant, who is
+ * then left without a seat.
  * @returns {{ ok: boolean, error?: string, swappedWith?: number }}
  */
 export function assignJuniorSeat(driverID, teamID, posInTeam, yearIteration = "24") {
@@ -339,8 +379,15 @@ export function assignJuniorSeat(driverID, teamID, posInTeam, yearIteration = "2
     WHERE con.TeamID = ? AND con.PosInTeam = ? AND con.ContractType = 0 AND con.StaffID != ?`,
     [teamID, posInTeam, driverID], "singleValue");
 
+  if (from && !occupant) {
+    return { ok: false, error: "That would leave a seat empty: move a driver without a seat into this one instead" };
+  }
+  if (from && occupant && hasF1RaceSeat(occupant)) {
+    return { ok: false, error: "The driver in that seat can't take the other seat" };
+  }
+
   transferJuniorDriver(driverID, teamID, posInTeam, yearIteration);
-  if (occupant && from && juniorSeriesOfTeam(from.teamID) === series) {
+  if (occupant && from) {
     transferJuniorDriver(occupant, from.teamID, from.posInTeam, yearIteration);
     return { ok: true, swappedWith: occupant };
   }

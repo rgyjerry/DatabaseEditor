@@ -3,6 +3,7 @@ import interact from 'interactjs';
 import { Command } from "../backend/command.js";
 import { combined_dict, logos_disc, team_dict, f2_teams, f3_teams } from "./config";
 import { format_name } from "./transfers";
+import { new_update_notifications } from "./renderer";
 
 const transfersPage = document.getElementById("driver_transfers");
 const f1Layout = document.getElementById("transfersMainLayout");
@@ -294,10 +295,7 @@ function assignToSeat(pill, seat, fromSeat) {
 }
 
 function releaseFromSeat(pill, fromSeat) {
-    pill.remove();
-    new Command("juniorSeatRelease", {
-        driverID: Number(pill.dataset.driverid),
-        formula: activeFormula,
-        driver: pill.dataset.name,
-    }).execute();
+    // Every F2/F3 car must keep a driver: put the driver back and say how to replace them.
+    fromSeat.appendChild(pill);
+    new_update_notifications("A seat can't be left empty: drag a driver from the list onto the seat to replace them", "error");
 }

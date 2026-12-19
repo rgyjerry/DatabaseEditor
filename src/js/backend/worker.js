@@ -24,7 +24,7 @@ import { overwritePerformanceTeam, updateItemsForDesignDict, fitLoadoutsDict, ge
 import { setGlobals, getGlobals } from "./commandGlobals";
 import { editAge, editGeneratedStaffBasicData, editMarketability, editName, editRetirement, editSuperlicense, editCode, editMentality, editStats, setAllDriversStatsTo85, setMainStatsForStaff } from "./scriptUtils/eidtStatsUtils";
 import { editCalendar, fetchCalendar, fetchPreviousSeasonCalendar, fetchTrackMetadata } from "./scriptUtils/calendarUtils";
-import { fireDriver, hireDriver, swapDrivers, editContract, futureContract, CONTRACT_PLACEHOLDERS_24, fetchJuniorGrid, assignJuniorSeat, releaseJuniorDriver, bulkUpdateCurrentGridContractEndSeason } from "./scriptUtils/transferUtils";
+import { fireDriver, hireDriver, swapDrivers, editContract, futureContract, CONTRACT_PLACEHOLDERS_24, fetchJuniorGrid, assignJuniorSeat, bulkUpdateCurrentGridContractEndSeason } from "./scriptUtils/transferUtils";
 import {
   change2024Standings, changeDriverLineUps, changeStats, removeFastestLap, timeTravelWithData, manageAffiliates, changeRaces, manageStandings,
   insertStaff2025, manageFeederSeries, changeDriverEngineerPairs, updatePerofmrnace2025, fixes_mod
@@ -1298,14 +1298,9 @@ const workerCommands = {
     postJuniorGridAndDrivers(data.formula, postMessage);
   },
   juniorSeatRelease(data, postMessage) {
-    releaseJuniorDriver(data.driverID);
-    postMessage({
-      responseMessage: "Junior driver released",
-      noti_msg: `${data.driver} no longer has a seat in F${data.formula}`,
-      isEditCommand: true,
-      unlocksDownload: true
-    });
-    postJuniorGridAndDrivers(data.formula, postMessage);
+    // Every F2/F3 car must keep a driver, so a seat is only given up by replacing its driver.
+    postMessage({ responseMessage: "ERROR", content: ["ERROR", "A seat can't be left empty: drag a driver from the list onto the seat to replace them"] });
+    postMessage({ responseMessage: "Junior grid fetched", content: fetchJuniorGrid(data.formula) });
   },
   autoContract: (data, postMessage) => {
     hireDriver("auto", data.driverID, data.teamID, data.position, getGlobals().yearIteration);
