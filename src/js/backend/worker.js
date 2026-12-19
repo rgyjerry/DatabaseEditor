@@ -528,7 +528,7 @@ const workerCommands = {
     const inboxCleanupResult = cleanupBrokenInboxMessages();
 
     const drivers = fetchDrivers(yearData[0]);
-    postMessage({ responseMessage: "Save loaded succesfully", content: drivers, noti_msg: "Save loaded succesfully" });
+    postMessage({ responseMessage: "Save loaded successfully", content: drivers, noti_msg: "Save loaded successfully" });
 
     if (repairResult.totalChanges > 0) {
       postMessage({
@@ -656,7 +656,7 @@ const workerCommands = {
     updateCustomEngines(data.enginesData);
     postMessage({
       responseMessage: "Custom engines updated",
-      noti_msg: "Succesfully updated the custom engines",
+      noti_msg: "Successfully updated the custom engines",
       isEditCommand: true,
       unlocksDownload: true
     });
@@ -720,7 +720,7 @@ const workerCommands = {
     updateTeamPowerUnitCondition(data.items);
     postMessage({
       responseMessage: "Engine conditions updated",
-      noti_msg: `Succesfully edited ${getTeamName(data)}'s engine part condition`,
+      noti_msg: `Successfully edited ${getTeamName(data)}'s engine part condition`,
       isEditCommand: true,
       unlocksDownload: true
     });
@@ -742,7 +742,7 @@ const workerCommands = {
     editWithFreezeDevelopmentRefresh(() => updateTeamExpertise(data.teamID, data.expertise, globals.yearIteration));
     postMessage({
       responseMessage: "Expertise updated",
-      noti_msg: `Succesfully edited ${getTeamName(data)}'s expertise`,
+      noti_msg: `Successfully edited ${getTeamName(data)}'s expertise`,
       isEditCommand: true,
       unlocksDownload: true
     });
@@ -754,7 +754,7 @@ const workerCommands = {
     editWithFreezeDevelopmentRefresh(() => updateTeamNextSeasonExpertise(data.teamID, data.expertise, globals.yearIteration));
     postMessage({
       responseMessage: "Next season expertise updated",
-      noti_msg: `Succesfully edited ${getTeamName(data)}'s ${Number(fetchYear()) + 1} car`,
+      noti_msg: `Successfully edited ${getTeamName(data)}'s ${Number(fetchYear()) + 1} car`,
       isEditCommand: true,
       unlocksDownload: true
     });
@@ -799,7 +799,7 @@ const workerCommands = {
     editTeam(data);
     postMessage({
       responseMessage: "Team updated",
-      noti_msg: `Succesfully edited ${getTeamName(data)}'s details`,
+      noti_msg: `Successfully edited ${getTeamName(data)}'s details`,
       isEditCommand: true,
       unlocksDownload: true
     });
@@ -831,7 +831,7 @@ const workerCommands = {
 
     postMessage({
       responseMessage: "Stats updated",
-      noti_msg: `Succesfully edited ${data.driver}'s stats`,
+      noti_msg: `Successfully edited ${data.driver}'s stats`,
       isEditCommand: true,
       unlocksDownload: true
     });
@@ -987,7 +987,7 @@ const workerCommands = {
 
     const [performance, races] = getPerformanceAllTeamsSeason(yearData[2], { useHistoricalEnginePower: true });
     const engineUpgradeRaceIds = getEngineEditRaceIds();
-    const performanceResponse = { responseMessage: "Season performance fetched", content: [performance, races, engineUpgradeRaceIds], noti_msg: `Succesfully edited ${getTeamName(data)}'s car performance` };
+    const performanceResponse = { responseMessage: "Season performance fetched", content: [performance, races, engineUpgradeRaceIds], noti_msg: `Successfully edited ${getTeamName(data)}'s car performance` };
     postMessage(performanceResponse);
 
     const attibutes = getAttributesAllTeams(yearData[2]);
@@ -1170,7 +1170,7 @@ const workerCommands = {
     editEngines(data.engines)
     postMessage({
       responseMessage: "Engines updated",
-      noti_msg: "Succesfully edited all engines performance",
+      noti_msg: "Successfully edited all engines performance",
       isEditCommand: true,
       unlocksDownload: true
     });
@@ -1197,7 +1197,7 @@ const workerCommands = {
 
     postMessage({
       responseMessage: "Contract updated",
-      noti_msg: `Succesfully edited ${data.driver}'s contract`,
+      noti_msg: `Successfully edited ${data.driver}'s contract`,
       isEditCommand: true,
       unlocksDownload: true
     });
@@ -1227,7 +1227,7 @@ const workerCommands = {
     editCalendar(year, data.racesData);
     postMessage({
       responseMessage: "Calendar updated",
-      noti_msg: "Succesfully updated the calendar",
+      noti_msg: "Successfully updated the calendar",
       isEditCommand: true,
       unlocksDownload: true
     });
@@ -1238,7 +1238,7 @@ const workerCommands = {
     postMessage({
       responseMessage: "Regulations fetched",
       content: regulations,
-      noti_msg: "Succesfully updated regulations",
+      noti_msg: "Successfully updated regulations",
       isEditCommand: true,
       unlocksDownload: true
     });
@@ -1251,7 +1251,7 @@ const workerCommands = {
     updateCustomConfig(data);
     postMessage({
       responseMessage: "Config updated",
-      noti_msg: "Succesfully updated the configuration",
+      noti_msg: "Successfully updated the configuration",
       unlocksDownload: true
     });
   },
@@ -1264,7 +1264,7 @@ const workerCommands = {
     fireDriver(data.driverID, data.teamID);
     postMessage({
       responseMessage: "Driver fired",
-      noti_msg: `Succesfully fired ${data.driver} from ${data.team}`,
+      noti_msg: `Successfully fired ${data.driver} from ${data.team}`,
       isEditCommand: true,
       unlocksDownload: true
     });
@@ -1273,7 +1273,7 @@ const workerCommands = {
     hireDriver("hire", data.driverID, data.teamID, data.position, data.salary, data.signBonus, data.raceBonus, data.raceBonusPos, data.year, getGlobals().yearIteration);
     postMessage({
       responseMessage: "Driver hired",
-      noti_msg: `Succesfully hired ${data.driver} to ${data.team}`,
+      noti_msg: `Successfully hired ${data.driver} to ${data.team}`,
       isEditCommand: true,
       unlocksDownload: true
     });
@@ -1291,8 +1291,8 @@ const workerCommands = {
     postMessage({
       responseMessage: "Junior driver transferred",
       noti_msg: result.swappedWith
-        ? `Succesfully swapped ${data.driver} and ${data.otherDriver || "the other driver"}`
-        : `Succesfully transferred ${data.driver} to ${data.team}`,
+        ? `Successfully swapped ${data.driver} and ${data.otherDriver || "the other driver"}`
+        : `Successfully transferred ${data.driver} to ${data.team}`,
       isEditCommand: true,
       unlocksDownload: true
     });
@@ -1307,7 +1307,7 @@ const workerCommands = {
     hireDriver("auto", data.driverID, data.teamID, data.position, getGlobals().yearIteration);
     postMessage({
       responseMessage: "Driver hired",
-      noti_msg: `Succesfully hired ${data.driver} to ${data.team}`,
+      noti_msg: `Successfully hired ${data.driver} to ${data.team}`,
       isEditCommand: true,
       unlocksDownload: true
     });
@@ -1316,7 +1316,7 @@ const workerCommands = {
     swapDrivers(data.driver1ID, data.driver2ID);
     postMessage({
       responseMessage: "Drivers swapped",
-      noti_msg: `Succesfully swapped ${data.driver1} and ${data.driver2}`,
+      noti_msg: `Successfully swapped ${data.driver1} and ${data.driver2}`,
       isEditCommand: true,
       unlocksDownload: true
     });

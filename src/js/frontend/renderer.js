@@ -950,7 +950,7 @@ const messageHandlers = {
     "ERROR": (message) => {
         new_update_notifications(message[1], "error");
     },
-    "Save loaded succesfully": (message) => {
+    "Save loaded successfully": (message) => {
         resetSessionResultsPointsInfo();
         isSaveSelected = 1;
         resetJuniorView();
