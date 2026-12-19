@@ -16,10 +16,16 @@ export const parseGvasProps = (Properties) => {
 }
 
 export const analyzeFileToDatabase = async (file, SQL) => {
-  return new Promise((resolve) => {
-    if (file !== undefined) {
+  return new Promise((resolve, reject) => {
+    if (file === undefined) {
+      reject(new Error("No save file was given"));
+      return;
+    }
+    {
       let reader = new FileReader();
-      reader.onload = async (e) => {
+      reader.onerror = () => reject(reader.error || new Error("Could not read the file"));
+      // Errors thrown while reading the file must reach the caller, or loading waits for ever.
+      reader.onload = (e) => { try {
         const serial = new Serializer(Buffer.from(reader.result));
         const gvasMeta = new Gvas().deserialize(serial);
         const { Header, Properties } = gvasMeta;
@@ -95,7 +101,9 @@ export const analyzeFileToDatabase = async (file, SQL) => {
         }
 
         resolve({ db, metadata });
-      };
+      } catch (error) {
+        reject(new Error(`This file isn't an F1 Manager save the editor can read (${error?.message || error})`));
+      } };
       reader.readAsArrayBuffer(file);
     }
   });
