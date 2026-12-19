@@ -372,33 +372,40 @@ export function excelFromYMD(year, month, day) {
 }
 
 export function changeYearsInExcelDate(excelDate, years) {
+  // Excel days count from midnight UTC, so the calendar date is read in UTC too.
   const oldDate = excelToDate(excelDate);
-  let newYear = oldDate.getFullYear() + years;
-  let newDate = new Date(oldDate.getTime());
-  newDate.setFullYear(newYear);
-  if (newDate.getMonth() !== oldDate.getMonth()) {
-    newDate = new Date(newYear, 1, 28);
+  const newYear = oldDate.getUTCFullYear() + years;
+  let newDate = new Date(Date.UTC(newYear, oldDate.getUTCMonth(), oldDate.getUTCDate()));
+  if (newDate.getUTCMonth() !== oldDate.getUTCMonth()) {
+    // 29 February in a year without one
+    newDate = new Date(Date.UTC(newYear, 1, 28));
   }
   const newExcelDate = dateToExcel(newDate);
   return { newDate, newExcelDate };
 }
 
 export function editAge(driverID, ageGap) {
+  const gap = Number(ageGap);
+  if (!Number.isInteger(gap)) {
+    throw new Error("The age change must be a whole number of years");
+  }
+  // Saving the stats always sends the age; leave the date of birth alone when it didn't change.
+  if (gap === 0) return;
   const driverBirthdate = queryDB(`
     SELECT DOB
     FROM Staff_BasicData
     WHERE StaffID = ?
   `, [driverID], 'singleValue');
-  const { newDate, newExcelDate } = changeYearsInExcelDate(driverBirthdate, parseInt(ageGap, 10));
-  const y = newDate.getFullYear();
-  const m = newDate.getMonth() + 1;
-  const d = newDate.getDate();
+  const { newDate, newExcelDate } = changeYearsInExcelDate(driverBirthdate, gap);
+  // The game writes DOB_ISO as YYYY-MM-DD with zero padding
+  const pad = (value) => String(value).padStart(2, "0");
+  const dobIso = `${newDate.getUTCFullYear()}-${pad(newDate.getUTCMonth() + 1)}-${pad(newDate.getUTCDate())}`;
   queryDB(`
     UPDATE Staff_BasicData
     SET DOB = ?,
         DOB_ISO = ?
     WHERE StaffID = ?
-  `, [newExcelDate, `${y}-${m}-${d}`, driverID], 'run');
+  `, [newExcelDate, dobIso, driverID], 'run');
 }
 
 export function editMentality(driverID, mentalityStr) {
