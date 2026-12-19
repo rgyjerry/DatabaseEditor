@@ -1357,7 +1357,9 @@ export function new_load_teams_table(data) {
     const needsFallbackPositions = false;
     const sortByPoints = currentFormula !== 1 || needsFallbackPositions;
     if (sortByPoints) {
-        const sorted = [...teamRows].sort((a, b) => b.points - a.points);
+        // Teams on equal points keep the game's own order (its stored position)
+        const storedPos = (team) => Number(team.pos) || Number.MAX_SAFE_INTEGER;
+        const sorted = [...teamRows].sort((a, b) => (b.points - a.points) || (storedPos(a) - storedPos(b)));
         sorted.forEach((team, index) => {
             const position = index + 1;
             team.pos = position;
