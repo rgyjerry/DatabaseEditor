@@ -215,7 +215,7 @@ export function clearCustomTeamStyles() {
 export function applyCustomTeamStyle(teamId, style) {
     const team = teamById.get(Number(teamId));
     if (!team || !style) return;
-    const name = (style.name || team.label).trim();
+    const name = String(style.name || "").trim() || team.label;
     const applied = {
         name,
         primary: style.primary || "#ffffff",

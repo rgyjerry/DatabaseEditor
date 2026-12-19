@@ -974,7 +974,8 @@ function manage_teams_table_names() {
     let names = document.querySelectorAll(".teams-table-team")
     names.forEach(function (name) {
         if (hasCustomTeamStyle(name.dataset.teamid)) {
-            name.firstChild.innerText = String(combined_dict[name.dataset.teamid] || "").toUpperCase()
+            // Natural case, like every other name: the Canvas themes set capitals in CSS
+            name.firstChild.innerText = String(combined_dict[name.dataset.teamid] || "")
             return
         }
         if (name.dataset.teamid === "5") {

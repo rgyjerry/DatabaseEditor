@@ -80,7 +80,7 @@ export function collectTeamEditor() {
         if (s.style === CUSTOM_STYLE || s.custom.name || s.custom.primary) {
             const fallback = presetColors(team, team.presets[0] || team.key);
             teamStyles[team.id] = {
-                name: (s.custom.name || team.label).trim(),
+                name: (s.custom.name || "").trim() || team.label,
                 primary: s.custom.primary || fallback.primary,
                 secondary: s.custom.secondary || fallback.secondary,
             };

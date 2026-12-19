@@ -4196,7 +4196,7 @@ export function updateCustomConfig(data) {
     const style = teamStyles[teamId];
     if (style && typeof style === 'object') {
       setConfigValue(`teamStyle_${teamId}`, JSON.stringify({
-        name: String(style.name || '').slice(0, 40),
+        name: String(style.name || '').trim().slice(0, 40),
         primary: String(style.primary || ''),
         secondary: String(style.secondary || ''),
       }));
