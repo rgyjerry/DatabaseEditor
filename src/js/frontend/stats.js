@@ -239,6 +239,9 @@ export function place_drivers_editStats(driversArray) {
     })
 
     document.querySelector("#edit_stats").querySelectorAll(".custom-input-number").forEach(function (elem) {
+        // Called on every driver refresh: add the listener once, or they pile up
+        if (elem.dataset.statListener === "1") return;
+        elem.dataset.statListener = "1";
         elem.addEventListener("change", function () {
             if (elem.value > 100) {
                 elem.value = 100;
@@ -844,6 +847,9 @@ document.querySelector(".order-space").querySelectorAll("i").forEach(function (e
  */
 export function listenersStaffGroups() {
     document.querySelectorAll('#staffMenu a').forEach(item => {
+        // Called on every save load: add the listener once, or they pile up
+        if (item.dataset.staffListener === "1") return;
+        item.dataset.staffListener = "1";
         item.addEventListener("click", function () {
             if (isComparisonModeActive) toggleComparisonMode();
             const staffButton = document.getElementById('staffDropdown');
