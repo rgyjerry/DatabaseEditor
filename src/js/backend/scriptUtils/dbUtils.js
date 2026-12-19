@@ -4240,6 +4240,13 @@ function updateTeam(teamID) {
   queryDB(`UPDATE Player_History SET EndDay = ? WHERE EndDay IS NULL`, [currentDay - 1], 'run');
   queryDB(`DELETE FROM Player_History WHERE EndDay < StartDay`, [], 'run');
   queryDB(`INSERT INTO Player_History VALUES (?, ?, NULL)`, [teamID, currentDay], 'run');
+
+  // The save header's TeamID is what the game's save list shows
+  metaProperty?.Properties?.[0]?.Properties?.forEach(x => {
+    if (x.Name === "TeamID") {
+      x.Property = Number(teamID);
+    }
+  });
 }
 
 
