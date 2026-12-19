@@ -3,7 +3,10 @@
 
 <head>
   <meta charset="UTF-8">
-  <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
+  <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP
+       Everything the editor needs is bundled: no outside scripts, styles, fonts, images or connections.
+       'wasm-unsafe-eval' is for sql.js; inline styles are used throughout the page. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <title>Database Editor for F1 Manager</title>
   <link rel="icon" href="../assets/images/logoAlter.png" type="image/png">
 </head>
