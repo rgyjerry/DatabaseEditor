@@ -35,14 +35,21 @@ function getRecentsPath() {
   return path.join(app.getPath("userData"), "recent-files.json");
 }
 
+/** The file under dist/ that an app:// path names, or null if it names anything outside dist/ or is malformed. */
 function safeDistPath(urlPathname) {
-  const requestedPath = decodeURIComponent(urlPathname === "/" ? "/index.html" : urlPathname);
+  let requestedPath;
+  try {
+    requestedPath = decodeURIComponent(urlPathname === "/" ? "/index.html" : urlPathname);
+  } catch {
+    return null;
+  }
   const relativePath = requestedPath.replace(/^\/+/, "");
-  const resolvedPath = path.normalize(path.join(getDistPath(), relativePath));
   const distRoot = path.normalize(getDistPath());
+  const resolvedPath = path.normalize(path.join(distRoot, relativePath));
 
-  if (!resolvedPath.startsWith(distRoot)) {
-    return path.join(distRoot, "index.html");
+  // A folder check, not a text prefix: "dist-old/…" must not pass as "dist/…"
+  if (!resolvedPath.startsWith(distRoot + path.sep)) {
+    return null;
   }
 
   return resolvedPath;
@@ -125,6 +132,9 @@ function registerAppProtocol() {
     }
 
     const filePath = safeDistPath(url.pathname);
+    if (!filePath) {
+      return new Response("Bad request", { status: 400 });
+    }
     return net.fetch(pathToFileURL(filePath).toString());
   });
 }
