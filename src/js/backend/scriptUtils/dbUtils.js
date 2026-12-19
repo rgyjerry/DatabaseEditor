@@ -4159,9 +4159,17 @@ function updateMinimapColors(minimap, minimapColors) {
     const was = minimapOverridden(teamId);
     const hex = minimapColors?.[teamId];
     if (wanted && hex) {
+      if (!was) {
+        // Keep the save's own colour, to put back when the override is turned off
+        const previous = queryDB(`SELECT Colour FROM Teams_Colours WHERE TeamID = ?`, [teamId], 'singleValue');
+        if (previous !== null && previous !== undefined) setConfigValue(`minimapPrevious_${teamId}`, String(previous));
+      }
       queryDB(`UPDATE Teams_Colours SET Colour = ? WHERE TeamID = ?`, [hexToDbArgb(hex), teamId], 'run');
     } else if (!wanted && was) {
-      queryDB(`UPDATE Teams_Colours SET Colour = ? WHERE TeamID = ?`, [defaultColors[teamId], teamId], 'run');
+      const previous = getConfigValue(`minimapPrevious_${teamId}`);
+      const restored = previous !== null && previous !== undefined && previous !== '' ? Number(previous) : defaultColors[teamId];
+      queryDB(`UPDATE Teams_Colours SET Colour = ? WHERE TeamID = ?`, [restored, teamId], 'run');
+      queryDB(`DELETE FROM Custom_Save_Config WHERE key = ?`, [`minimapPrevious_${teamId}`], 'run');
     }
     setConfigValue(`minimap_${teamId}`, wanted ? 1 : 0);
   }
