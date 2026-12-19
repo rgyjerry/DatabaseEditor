@@ -325,11 +325,12 @@ if (bulkContractYearButton) {
         const mode = document.querySelector("#staffTransfersDropdown")?.dataset?.value === "staff" ? "staff" : "drivers";
         const label = mode === "staff" ? "staff" : "drivers and reserve drivers";
         const fallbackYear = Number(currentSeason) ? Number(currentSeason) + 1 : new Date().getFullYear() + 1;
+        const minYear = Number(currentSeason) || 2023;
         const answer = await showNumberPrompt({
             title: "Set valid until year",
             label: `Current-grid ${label}`,
             defaultValue: String(fallbackYear),
-            min: 2023,
+            min: minYear,
             max: 9999,
             step: 1,
             description: "Use the arrows to move one year at a time, or type a year."
@@ -337,8 +338,8 @@ if (bulkContractYearButton) {
         if (answer === null) return;
 
         const year = Number.parseInt(String(answer).trim(), 10);
-        if (!Number.isInteger(year) || year < 2023 || year > 9999) {
-            new_update_notifications("Enter a valid contract year.", "error");
+        if (!Number.isInteger(year) || year < minYear || year > 9999) {
+            new_update_notifications(`Enter a year from ${minYear} on.`, "error");
             return;
         }
 

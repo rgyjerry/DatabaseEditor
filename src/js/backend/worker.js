@@ -1204,12 +1204,13 @@ const workerCommands = {
   },
   bulkContractEndSeason: (data, postMessage) => {
     const mode = data.mode === "staff" ? "staff" : "drivers";
-    const count = bulkUpdateCurrentGridContractEndSeason(data.year, mode);
+    const { count, skipped } = bulkUpdateCurrentGridContractEndSeason(data.year, mode);
     const label = mode === "staff" ? "staff" : "drivers";
+    const skippedText = skipped ? `; left ${skipped} with a signed future contract unchanged` : "";
 
     postMessage({
       responseMessage: "Bulk contracts updated",
-      noti_msg: `Updated ${count} current-grid ${label} contracts to end in ${data.year}`,
+      noti_msg: `Updated ${count} current-grid ${label} contracts to end in ${data.year}${skippedText}`,
       isEditCommand: true,
       unlocksDownload: true
     });

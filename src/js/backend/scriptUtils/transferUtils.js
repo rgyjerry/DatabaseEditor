@@ -928,12 +928,21 @@ export function editContract(driverID,salary,endSeason,startingBonus,raceBonus,r
   }
 }
 
+/**
+ * Sets the end season of every current-grid driver's (or staff member's) contract.
+ * The year can't be before the current season. People who already signed a future contract
+ * are skipped, since a longer current contract would overlap it.
+ * @returns {{ count: number, skipped: number }}
+ */
 export function bulkUpdateCurrentGridContractEndSeason(endSeason, mode = "drivers") {
-  const contractEndSeason = toContractInt(endSeason, CONTRACT_PLACEHOLDERS_24.endSeason);
+  const currentSeason = Number(queryDB(`SELECT CurrentSeason FROM Player_State`, [], "singleValue"));
+  const contractEndSeason = Number(endSeason);
+  if (!Number.isInteger(contractEndSeason) || contractEndSeason < currentSeason || contractEndSeason > currentSeason + 50) {
+    throw new Error(`Contracts must end in ${currentSeason} or later`);
+  }
   const staffTypeClause = mode === "staff" ? "gam.StaffType != 0" : "gam.StaffType = 0";
-  const params = [contractEndSeason];
 
-  const countWhereClause = `
+  const gridClause = `
     con.ContractType = 0
     AND (con.TeamID BETWEEN 1 AND 10 OR con.TeamID = 32)
     AND EXISTS (
@@ -943,31 +952,24 @@ export function bulkUpdateCurrentGridContractEndSeason(endSeason, mode = "driver
         AND ${staffTypeClause}
     )
   `;
+  const hasFutureContract = `EXISTS (SELECT 1 FROM Staff_Contracts fut WHERE fut.StaffID = con.StaffID AND fut.ContractType = 3)`;
 
-  const updateWhereClause = `
-    ContractType = 0
-    AND (TeamID BETWEEN 1 AND 10 OR TeamID = 32)
-    AND EXISTS (
-      SELECT 1
-      FROM Staff_GameData gam
-      WHERE gam.StaffID = Staff_Contracts.StaffID
-        AND ${staffTypeClause}
-    )
-  `;
-
-  const count = queryDB(`
-    SELECT COUNT(*)
-    FROM Staff_Contracts con
-    WHERE ${countWhereClause}
-  `, [], "singleValue") || 0;
+  const count = Number(queryDB(`
+    SELECT COUNT(*) FROM Staff_Contracts con WHERE ${gridClause} AND NOT ${hasFutureContract}
+  `, [], "singleValue") || 0);
+  const skipped = Number(queryDB(`
+    SELECT COUNT(*) FROM Staff_Contracts con WHERE ${gridClause} AND ${hasFutureContract}
+  `, [], "singleValue") || 0);
 
   queryDB(`
     UPDATE Staff_Contracts
     SET EndSeason = ?
-    WHERE ${updateWhereClause}
-  `, params, "run");
+    WHERE rowid IN (
+      SELECT con.rowid FROM Staff_Contracts con WHERE ${gridClause} AND NOT ${hasFutureContract}
+    )
+  `, [contractEndSeason], "run");
 
-  return count;
+  return { count, skipped };
 }
 
 export function futureContract(teamID,driverID,salary,endSeason,startingBonus,raceBonus,raceBonusTargetPos,position,yearIteration = "24") {
