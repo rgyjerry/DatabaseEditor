@@ -21,9 +21,6 @@ protocol.registerSchemesAsPrivileged([
 
 const APP_HOST = "local";
 
-// Whether each window's open save has edits that haven't been exported, as the page reports it
-const unsavedChanges = new Map();
-
 function getAppRoot() {
   return path.join(__dirname, "..");
 }
@@ -191,25 +188,21 @@ function createWindow() {
     }
   });
 
-  // A freshly loaded page has no open save yet
-  window.webContents.on("did-finish-load", () => unsavedChanges.delete(window.webContents.id));
-
-  // Ask before closing the window (and so quitting) while the open save has unsaved edits.
-  window.on("close", (event) => {
-    if (!unsavedChanges.get(window.webContents.id)) return;
+  // While the open save has unsaved edits, the page's beforeunload handler holds back anything
+  // that would unload it: closing the window, quitting, View > Reload or its shortcut. Ask here;
+  // "Discard changes" lets it go ahead.
+  window.webContents.on("will-prevent-unload", (event) => {
     const choice = dialog.showMessageBoxSync(window, {
       type: "warning",
       buttons: ["Cancel", "Discard changes"],
       defaultId: 0,
       cancelId: 0,
       message: "Discard unsaved changes?",
-      detail: "The open save has edits that haven't been exported yet. If you close the editor now, they are lost.",
+      detail: "The open save has edits that haven't been exported yet. If you close or reload the editor now, they are lost.",
     });
-    if (choice === 0) {
+    if (choice === 1) {
       event.preventDefault();
-      return;
     }
-    unsavedChanges.delete(window.webContents.id);
   });
 
   window.loadURL(`app://${APP_HOST}/index.html`);
@@ -274,11 +267,6 @@ function registerIpc() {
     // The file being replaced is kept as "<name>.bak", one per save
     await writeFileAtomic(result.filePath, buffer, { backup: true });
     return { canceled: false, path: result.filePath };
-  });
-
-  ipcMain.on("desktop:set-unsaved-changes", (event, value) => {
-    if (!isFromAppPage(event)) return;
-    unsavedChanges.set(event.sender.id, value === true);
   });
 
   ipcMain.handle("desktop:list-recents", async (event) => {
