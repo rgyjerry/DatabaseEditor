@@ -7,6 +7,7 @@ import {
     readLogoFile, getEditorTeam
 } from "./teamCustomization.js";
 import { combined_dict } from "./config";
+import { new_update_notifications } from "./renderer";
 
 const el = (id) => document.getElementById(id);
 
@@ -265,7 +266,12 @@ export function initTeamEditor() {
         const file = e.target.files?.[0];
         e.target.value = "";
         if (!file) return;
-        current().custom.logo = await readLogoFile(file);
+        try {
+            current().custom.logo = await readLogoFile(file);
+        } catch (error) {
+            new_update_notifications(`Logo not used: ${error?.message || error}.`, "error");
+            return;
+        }
         render();
     });
     el("teamEditorLogoReset").addEventListener("click", () => {

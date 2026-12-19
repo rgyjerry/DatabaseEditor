@@ -233,14 +233,24 @@ export function applyCustomTeamStyle(teamId, style) {
     }
 }
 
-/** Shrinks an uploaded image (at most 256 px) so it adds little to the save. */
+// Larger files aren't read at all; what is stored is shrunk to at most 256 px anyway
+const LOGO_MAX_FILE_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Shrinks an uploaded image (at most 256 px) so it adds little to the save. Rejects files
+ * the app can't show as an image (for example HEIC photos) instead of storing them whole.
+ */
 export function readLogoFile(file) {
     return new Promise((resolve, reject) => {
+        if (file.size > LOGO_MAX_FILE_BYTES) {
+            reject(new Error("That image is larger than 10 MB"));
+            return;
+        }
         const reader = new FileReader();
         reader.onerror = () => reject(reader.error);
         reader.onload = () => {
             const img = new Image();
-            img.onerror = () => resolve(reader.result);
+            img.onerror = () => reject(new Error("That file can't be shown as an image here; use a PNG, JPEG, WebP or SVG"));
             img.onload = () => {
                 const scale = Math.min(1, LOGO_MAX_SIZE / Math.max(img.width, img.height));
                 if (scale === 1 && String(reader.result).length < 200000) {
