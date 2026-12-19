@@ -2,7 +2,7 @@
 import { gamePill, editorPill, settingsPill, setSaveName, new_update_notifications, dismissNotification, confirmModal } from "./renderer.js";
 import { saveHandleToRecents } from "./recentsManager.js";
 import { Command } from "../backend/command.js";
-import { isDesktopApp, readDesktopSaveFilePath, rememberDesktopFile, desktopPathOfFile } from "./desktopBridge.js";
+import { isDesktopApp, readDesktopRecentFile, rememberDroppedDesktopFile } from "./desktopBridge.js";
 import { markSaveClean, isSaveDirty } from "../platform/index.js";
 
 let carAnalysisUtils = null;
@@ -47,12 +47,13 @@ export const handleDrop = async (event) => {
     const handlePromise = item.getAsFileSystemHandle ? item.getAsFileSystemHandle() : Promise.resolve(null);
 
     // Loading the save must not depend on the recents list (IndexedDB / File System Access can fail or hang)
+    let desktopRecentId = null;
     try {
-        await rememberDesktopFile(file);
+        desktopRecentId = await rememberDroppedDesktopFile(file);
     } catch (e) {
-        console.error("Could not remember the dropped file's path:", e);
+        console.error("Could not add the dropped file to Recents:", e);
     }
-    processSaveFile(file);
+    processSaveFile(file, { desktopRecentId });
 
     try {
         const handle = await handlePromise;
@@ -93,20 +94,20 @@ function attachDroppedFileHandle(file, handle) {
 }
 
 function sourceFromFile(file, options = {}) {
-    const desktopPath = options.desktopPath || options.path || desktopPathOfFile(file);
+    const desktopRecentId = options.desktopRecentId || file?.desktopRecentId || null;
     const fileHandle = options.fileHandle || options.handle || droppedFileHandles.get(file) || null;
 
     return {
         name: file?.name || options.name || "save.sav",
         file,
-        desktopPath,
+        desktopRecentId,
         fileHandle
     };
 }
 
 function canReloadCurrentSave() {
     return !!(
-        currentSaveSource?.desktopPath ||
+        currentSaveSource?.desktopRecentId ||
         currentSaveSource?.fileHandle
     );
 }
@@ -135,12 +136,12 @@ export async function reloadCurrentSave() {
         throw new Error("No reloadable save file is currently loaded.");
     }
 
-    if (isDesktopApp() && currentSaveSource.desktopPath) {
-        const file = await readDesktopSaveFilePath(currentSaveSource.desktopPath);
+    if (isDesktopApp() && currentSaveSource.desktopRecentId) {
+        const file = await readDesktopRecentFile(currentSaveSource.desktopRecentId);
         if (!file) {
             throw new Error("Could not read the current save file from disk.");
         }
-        return processSaveFile(file, { desktopPath: currentSaveSource.desktopPath, isReload: true });
+        return processSaveFile(file, { desktopRecentId: currentSaveSource.desktopRecentId, isReload: true });
     }
 
     if (currentSaveSource.fileHandle) {

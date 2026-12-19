@@ -2601,14 +2601,14 @@ function populateRecentHandles(recents) {
         fileName.addEventListener("click", async () => {
             if (isDesktopApp()) {
                 try {
-                    const file = await readDesktopRecentFile(handle);
+                    const file = await readDesktopRecentFile(handle.id);
                     if (!file) return;
                     handle.lastOpened = new Date();
                     updateTimeLabel();
                     await processSaveFile(file);
                 } catch (error) {
                     console.error("Failed to open recent file:", error);
-                    await removeRecentHandle(handle.path);
+                    await removeRecentHandle(handle.id);
                     listItem.remove();
                     if (recentList.children.length === 0) {
                         const recentsContainer = document.querySelector(".recents-container");

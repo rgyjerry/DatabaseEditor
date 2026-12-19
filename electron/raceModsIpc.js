@@ -17,6 +17,13 @@ function isGameRunning() {
   });
 }
 
+// Only the editor's own page may ask for Race mods changes
+function fromAppPage(event) {
+  if (!(event?.senderFrame?.url || "").startsWith("app://local/")) {
+    throw new Error("Refused: the request didn't come from the editor's own page.");
+  }
+}
+
 function registerRaceModsIpc() {
   const userData = app.getPath("userData");
   const raceMods = createRaceMods({
@@ -26,11 +33,21 @@ function registerRaceModsIpc() {
     isGameRunning,
   });
 
-  ipcMain.handle("race-mods:status", () => raceMods.status());
-  ipcMain.handle("race-mods:apply", (_event, request) => raceMods.apply(request));
-  ipcMain.handle("race-mods:resolve-interrupted", (_event, request) => raceMods.resolveInterrupted(request));
+  ipcMain.handle("race-mods:status", (event) => {
+    fromAppPage(event);
+    return raceMods.status();
+  });
+  ipcMain.handle("race-mods:apply", (event, request) => {
+    fromAppPage(event);
+    return raceMods.apply(request);
+  });
+  ipcMain.handle("race-mods:resolve-interrupted", (event, request) => {
+    fromAppPage(event);
+    return raceMods.resolveInterrupted(request);
+  });
 
   ipcMain.handle("race-mods:choose-game-folder", async (event) => {
+    fromAppPage(event);
     const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), {
       title: "Choose the F1 Manager 2024 folder",
       message: "Choose the “F1 Manager 2024” folder, the one that holds F1Manager24.exe",

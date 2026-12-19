@@ -44,8 +44,9 @@ function payloadToFile(payload) {
   const bytes = bytesToUint8Array(payload.bytes);
   const file = new File([bytes], payload.name, { type: "application/binary" });
 
-  Object.defineProperty(file, "desktopPath", {
-    value: payload.path,
+  // The save's id in the main process's recent list, used to reload it from disk
+  Object.defineProperty(file, "desktopRecentId", {
+    value: payload.recentId || null,
     configurable: false,
     enumerable: false,
   });
@@ -84,17 +85,11 @@ export async function openDesktopSaveFile() {
   return payloadToFile(payload);
 }
 
-export async function readDesktopRecentFile(recent) {
-  if (!isDesktopApp() || !recent?.path) return null;
+/** Reads a save from the recent list by its id (from listRecents, a dialog or a drop). */
+export async function readDesktopRecentFile(recentId) {
+  if (!isDesktopApp() || !recentId) return null;
 
-  const payload = await getBridge().readRecentFile(recent.path);
-  return payloadToFile(payload);
-}
-
-export async function readDesktopSaveFilePath(filePath) {
-  if (!isDesktopApp() || !filePath) return null;
-
-  const payload = await getBridge().readRecentFile(filePath);
+  const payload = await getBridge().readRecentFile(recentId);
   return payloadToFile(payload);
 }
 
@@ -105,23 +100,11 @@ export async function saveDesktopFile(defaultName, data) {
   return getBridge().saveFile({ defaultName, bytes });
 }
 
-/** The path on disk of a file that was dropped or chosen, or null (in a browser, or unknown). */
-export function desktopPathOfFile(file) {
+/** Adds a file dropped on the Mac app to Recents; returns its recent id, or null (browser, or unknown). */
+export async function rememberDroppedDesktopFile(file) {
   if (!isDesktopApp() || !file) return null;
-  return file.desktopPath || getBridge().pathForFile?.(file) || null;
-}
-
-export async function rememberDesktopFile(fileOrPath) {
-  if (!isDesktopApp()) return;
-
-  const filePath =
-    typeof fileOrPath === "string"
-      ? fileOrPath
-      : desktopPathOfFile(fileOrPath);
-
-  if (filePath) {
-    await getBridge().rememberRecent(filePath);
-  }
+  if (file.desktopRecentId) return file.desktopRecentId;
+  return (await getBridge().rememberDroppedFile?.(file)) || null;
 }
 
 export function getDesktopTier() {

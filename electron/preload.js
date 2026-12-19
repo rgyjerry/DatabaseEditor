@@ -2,21 +2,25 @@ const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
 contextBridge.exposeInMainWorld("f1DbDesktop", {
   isDesktop: true,
-  // Electron 32 removed File.path; this is the supported way to get a dropped file's path
-  pathForFile: (file) => {
-    try {
-      return webUtils.getPathForFile(file) || null;
-    } catch {
-      return null;
-    }
-  },
   platform: process.platform,
   openSaveFile: () => ipcRenderer.invoke("desktop:open-save-file"),
-  readRecentFile: (filePath) => ipcRenderer.invoke("desktop:read-recent-file", filePath),
+  // Recent saves are named by id; their paths stay in the main process.
+  readRecentFile: (recentId) => ipcRenderer.invoke("desktop:read-recent-file", recentId),
+  // Adds a file the user dropped on the window to the recent list and returns its id (or null).
+  // The path comes from the File itself (File.path went in Electron 32), so the page can't
+  // name a path of its own.
+  rememberDroppedFile: (file) => {
+    let filePath = "";
+    try {
+      filePath = webUtils.getPathForFile(file);
+    } catch {
+      return Promise.resolve(null);
+    }
+    return filePath ? ipcRenderer.invoke("desktop:remember-dropped-file", filePath) : Promise.resolve(null);
+  },
   saveFile: (payload) => ipcRenderer.invoke("desktop:save-file", payload),
   listRecents: () => ipcRenderer.invoke("desktop:list-recents"),
-  rememberRecent: (filePath) => ipcRenderer.invoke("desktop:remember-recent", filePath),
-  forgetRecent: (filePath) => ipcRenderer.invoke("desktop:forget-recent", filePath),
+  forgetRecent: (recentId) => ipcRenderer.invoke("desktop:forget-recent", recentId),
   setUnsavedChanges: (value) => ipcRenderer.send("desktop:set-unsaved-changes", value === true),
   raceMods: {
     getStatus: () => ipcRenderer.invoke("race-mods:status"),

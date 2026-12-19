@@ -22,10 +22,7 @@ function openDB() {
 
 export async function saveHandleToRecents(handle) {
     if (isDesktopApp()) {
-        const filePath = handle?.desktopPath || handle?.path;
-        if (filePath) {
-            await window.f1DbDesktop.rememberRecent(filePath);
-        }
+        // The Mac app's main process adds saves to Recents itself when they are opened or dropped
         return;
     }
 
@@ -57,6 +54,7 @@ export async function getRecentHandles() {
     return (await get('recentFiles')) || [];
 }
 
+/** Removes a recent save: by name in a browser, by its id in the Mac app. */
 export async function removeRecentHandle(name) {
     if (isDesktopApp()) {
         return await window.f1DbDesktop.forgetRecent(name);
