@@ -15,3 +15,7 @@ The original editor UI, data model, save parsing/editing behavior, and most appl
 - The Canvas themes use colours, type scale, spacing, radii and component styles from `design-md/claude/DESIGN.md` in [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md), MIT License, Copyright (c) 2026 VoltAgent. No logos, wordmarks or product names from that design are used.
 - [Inter](https://github.com/rsms/inter), Copyright 2016 The Inter Project Authors, SIL Open Font License 1.1 (`assets/fonts/font-licences/Inter-OFL-1.1`). Bundled from the Fontsource package `@fontsource-variable/inter` 5.3.0 (Latin and Latin Extended subsets).
 - [Source Serif 4](https://github.com/adobe-fonts/source-serif) by Adobe, SIL Open Font License 1.1 (`assets/fonts/font-licences/SourceSerif4-OFL-1.1`). Bundled from the Fontsource package `@fontsource-variable/source-serif-4` 5.3.1 (Latin and Latin Extended subsets).
+
+## Country flags
+
+- [flag-icons](https://github.com/lipis/flag-icons) 7.8.0, Copyright (c) 2013 Panayiotis Lipiridis, MIT License. The SVG flags are copied into the build (`dist/assets/flags`) from the npm package, with its licence (`dist/assets/flags/LICENSE`), as upstream DatabaseEditor 3.7.0 bundles them.

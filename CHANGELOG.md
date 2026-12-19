@@ -4,6 +4,35 @@ All notable changes to this standalone Mac app adaptation are documented here.
 
 This project is based on the original [DatabaseEditor](https://github.com/IUrreta/DatabaseEditor) by [IUrreta](https://github.com/IUrreta), licensed under LGPL-3.0-or-later.
 
+## 3.7.0-local.1 - 2026-12-19
+
+### Added
+
+- Merged upstream DatabaseEditor 3.7.0 (`release` branch up to 2026-12-13) as an ordinary merge.
+- F1 Manager 2022 and 2023 saves open through upstream's compatibility layer, which makes an older save look like a 2024 one while it is open. It works in a temporary part of the database that is never written to the save, and it changes nothing in F1 Manager 2024 saves. Things a 2022 save can't do are hidden, including the Game settings freeze control. `npm run check:save -- <save>` checks a save against the editor's queries.
+- Race results editor: choose the Driver of the Day.
+- Team editor in Settings for every team: name, appearance preset, logo, colours and the in-game minimap colour. Logos are stored in the save. It replaces the old per-team replacement menus and the custom-team logo and colour controls.
+- Transfers: an F1/F2/F3 selector with a grid view for F2 and F3 seats.
+- Country flags are bundled with the app (flag-icons, MIT) instead of being fetched from flagsapi.com.
+
+### Changed
+
+- Only the user's own edits count as unsaved changes. Automatic fixes on load, including this app's car-loadout repair and inbox cleanup, no longer do.
+- Dropping a save file on the start screen loads it even if the recent-files list can't be updated.
+- Fixes upstream made while editing real F1 Manager 22, 23 and 24 saves; scrollbar, dropdown and Records Hub layout tweaks.
+- Upstream's new team names and menus follow the Canvas themes' normal capitalisation.
+- sql.js 1.13 → 1.17.
+
+### Removed
+
+- The F2/F3 tab in the contract modal, following upstream (replaced by the Transfers selector).
+
+### Not taken from upstream
+
+- The Tauri desktop app (`src-tauri/`, its build workflow and its updater), the Windows download and Grand Chelem Racing cards on the start screen, the start-screen redesign and its animated background, and the online-status indicator. This app keeps its Electron Mac app, start screen and background.
+- Hosted API, Patreon sign-in, AI and quota features, News, Turning Points and the player nationality setting, as before.
+- Google Analytics, as before.
+
 ## 3.6.3-local.5 - 2026-12-16
 
 ### Added

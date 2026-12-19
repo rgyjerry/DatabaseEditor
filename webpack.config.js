@@ -5,7 +5,7 @@ const CopyWebpackPlugin = require('copy-webpack-plugin');
 const webpack = require('webpack');
 const packageJson = require('./package.json');
 
-module.exports = (env, argv) => {
+module.exports = (env = {}, argv = {}) => {
   const mode = argv.mode || process.env.NODE_ENV || 'development';
   const isDevelopment = mode === 'development';
 
@@ -43,8 +43,19 @@ module.exports = (env, argv) => {
             to: 'data'
           },
           {
-            from: require.resolve('sql.js/dist/sql-wasm.wasm'),
-            to: 'sql-wasm.wasm'
+            // sql.js resolves to its "browser" build in the bundle, which loads this file
+            from: require.resolve('sql.js/dist/sql-wasm-browser.wasm'),
+            to: 'sql-wasm-browser.wasm'
+          },
+          {
+            // Country flags are bundled (flag-icons, MIT) so they work offline
+            from: path.join(path.dirname(require.resolve('flag-icons/package.json')), 'flags/4x3'),
+            to: 'assets/flags'
+          },
+          {
+            // flag-icons' MIT licence travels with the flags
+            from: path.join(path.dirname(require.resolve('flag-icons/package.json')), 'LICENSE'),
+            to: 'assets/flags/[name][ext]'
           }
         ]
       }),

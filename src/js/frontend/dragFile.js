@@ -3,6 +3,7 @@ import { gamePill, editorPill, settingsPill, setSaveName, new_update_notificatio
 import { saveHandleToRecents } from "./recentsManager.js";
 import { Command } from "../backend/command.js";
 import { isDesktopApp, readDesktopSaveFilePath, rememberDesktopFile } from "./desktopBridge.js";
+import { markSaveClean } from "../platform/index.js";
 
 let carAnalysisUtils = null;
 export const dbWorker = new Worker(new URL('../backend/worker.js', import.meta.url));
@@ -38,28 +39,28 @@ export const handleDrop = async (event) => {
     body.classList.remove("drag-active");
 
     const item = event.dataTransfer.items[0];
-    
-    // ... el resto de tu lógica de drop ...
-    if (item && item.kind === 'file') {
-        try {
-            const handle = await item.getAsFileSystemHandle();
-            
-            if (handle) {
-                await saveHandleToRecents(handle);
-                const file = await handle.getFile();
-                await rememberDesktopFile(file);
-                await processSaveFile(file, { fileHandle: handle });
-            } else {
-                const file = item.getAsFile();
-                await rememberDesktopFile(file);
-                await processSaveFile(file);
-            }
-        } catch (e) {
-            console.error("Error with file handle:", e);
-            const file = event.dataTransfer.files[0];
-            await rememberDesktopFile(file);
-            await processSaveFile(file);
+    if (!item || item.kind !== 'file') return;
+
+    // Both must be read synchronously: dataTransfer is emptied after the first await
+    const file = item.getAsFile();
+    const handlePromise = item.getAsFileSystemHandle ? item.getAsFileSystemHandle() : Promise.resolve(null);
+
+    // Loading the save must not depend on the recents list (IndexedDB / File System Access can fail or hang)
+    try {
+        await rememberDesktopFile(file);
+    } catch (e) {
+        console.error("Could not remember the dropped file's path:", e);
+    }
+    processSaveFile(file);
+
+    try {
+        const handle = await handlePromise;
+        if (handle) {
+            attachDroppedFileHandle(file, handle);
+            await saveHandleToRecents(handle);
         }
+    } catch (e) {
+        console.error("Could not save file to recents:", e);
     }
 };
 
@@ -70,12 +71,24 @@ dropDiv.addEventListener("drop", handleDrop);
 
 const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
+// File handles of dropped saves arrive after loading has started (see handleDrop)
+const droppedFileHandles = new WeakMap();
+
+function attachDroppedFileHandle(file, handle) {
+    droppedFileHandles.set(file, handle);
+    if (currentSaveSource?.file === file && !currentSaveSource.fileHandle) {
+        currentSaveSource.fileHandle = handle;
+        updateReloadButtonVisibility();
+    }
+}
+
 function sourceFromFile(file, options = {}) {
     const desktopPath = options.desktopPath || options.path || file?.desktopPath || file?.path || null;
-    const fileHandle = options.fileHandle || options.handle || null;
+    const fileHandle = options.fileHandle || options.handle || droppedFileHandles.get(file) || null;
 
     return {
         name: file?.name || options.name || "save.sav",
+        file,
         desktopPath,
         fileHandle
     };
@@ -129,6 +142,39 @@ export async function reloadCurrentSave() {
     throw new Error("No reloadable save file is currently loaded.");
 }
 
+function showSaveDate(isoDate) {
+    const dateObj = new Date(isoDate);
+    const day = dateObj.getDate();
+    const month = new Intl.DateTimeFormat('en-US', { month: 'long' }).format(dateObj);
+    const year = dateObj.getFullYear();
+    const completeDay = day + (day % 10 == 1 && day != 11 ? "st" : day % 10 == 2 && day != 12 ? "nd" : day % 10 == 3 && day != 13 ? "rd" : "th");
+
+    document.querySelector("#dateDay").textContent = completeDay;
+    document.querySelector("#dateMonth").textContent = month;
+    document.querySelector("#dateYear").textContent = year;
+}
+
+/** Parses a .sav in the worker and makes it the active database. */
+export function loadSaveIntoWorker(file) {
+    return new Promise((resolve, reject) => {
+        const handler = (msg) => {
+            if (msg.data.command && msg.data.command !== "loadDB") return;
+            if (msg.data.responseMessage === "Database loaded") {
+                dbWorker.removeEventListener("message", handler);
+                console.log("[Main Thread] Database loaded in Worker");
+                showSaveDate(msg.data.content);
+                resolve();
+            } else if (msg.data.error) {
+                dbWorker.removeEventListener("message", handler);
+                console.error("[Main Thread] Error loading DB:", msg.data.error);
+                reject(new Error(msg.data.error));
+            }
+        };
+        dbWorker.addEventListener("message", handler);
+        dbWorker.postMessage({ command: 'loadDB', data: { file: file } });
+    });
+}
+
 export async function processSaveFile(file, options = {}) {
     if (!file) return;
 
@@ -141,7 +187,7 @@ export async function processSaveFile(file, options = {}) {
         );
         return;
     } else if (file.name.split('.').pop() === "sav") {
-        
+
         const footerNotification = document.querySelector('.footer-notification');
         if (footerNotification && footerNotification.classList.contains('error')) {
             footerNotification.classList.remove('show');
@@ -151,6 +197,7 @@ export async function processSaveFile(file, options = {}) {
         const nextSaveSource = sourceFromFile(file, options);
         const isReload = options.isReload === true;
         setSaveName(file.name);
+        markSaveClean();
 
         // 1. Ponemos el icono en modo SPINNER
         if (isReload) {
@@ -159,35 +206,10 @@ export async function processSaveFile(file, options = {}) {
             await updateStatusUI('loading');
         }
 
-        // 2. Definimos la tarea de carga
-        const dbLoadTask = new Promise((resolve, reject) => {
-            dbWorker.postMessage({ command: 'loadDB', data: { file: file } });
-
-            dbWorker.onmessage = (msg) => {
-                if (msg.data.responseMessage === "Database loaded") {
-                    console.log("[Main Thread] Database loaded in Worker");
-                    const dateObj = new Date(msg.data.content);
-                    const day = dateObj.getDate();
-                    const month = new Intl.DateTimeFormat('en-US', { month: 'long' }).format(dateObj);
-                    const year = dateObj.getFullYear();
-                    const completeDay = day + (day % 10 == 1 && day != 11 ? "st" : day % 10 == 2 && day != 12 ? "nd" : day % 10 == 3 && day != 13 ? "rd" : "th");
-                    
-                    document.querySelector("#dateDay").textContent = completeDay;
-                    document.querySelector("#dateMonth").textContent = month;
-                    document.querySelector("#dateYear").textContent = year;
-
-                    resolve(); 
-                } else if (msg.data.error) {
-                    console.error("[Main Thread] Error loading DB:", msg.data.error);
-                    reject(new Error(msg.data.error));
-                }
-            };
-        });
-
-        // 3. Ejecutamos: Carga + Espera
+        // 2-3. Carga + Espera
         try {
             await Promise.all([
-                dbLoadTask,
+                loadSaveIntoWorker(file),
                 wait(isReload ? 400 : 2000)
             ]);
 
