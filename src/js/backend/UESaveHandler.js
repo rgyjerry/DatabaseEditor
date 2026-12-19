@@ -102,11 +102,12 @@ export const analyzeFileToDatabase = async (file, SQL) => {
 }
 
 export const repack = (db, metadata, overwrite = false) => {
+  // No PRAGMA optimize: it adds SQLite's statistics table (sqlite_stat1), which the game's
+  // own saves never have.
   db.exec(`
     PRAGMA journal_mode = OFF;
     PRAGMA temp_store = MEMORY;
     PRAGMA synchronous = OFF;
-    PRAGMA optimize;
     VACUUM;
   `);
   const db_data = db.export();
