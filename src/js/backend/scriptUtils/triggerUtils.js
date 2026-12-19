@@ -157,17 +157,23 @@ function brokenInboxWhereClause() {
   return conditions.length ? conditions.join("\n      OR ") : null;
 }
 
-function brokenInboxTriggerCondition(tableName, alias, candidateTextColumns) {
-  const columns = tableColumns(tableName);
-  const conditions = [
-    ...mailTextConditions(alias, columns, candidateTextColumns)
-  ];
-
-  if (tableName === "Mail_Inbox") {
-    conditions.push(...invalidSenderStaffIDConditions(alias, columns));
+/**
+ * Mails the game still waits on or tracks are never deleted: ones that block the calendar
+ * until answered (BlockType), ones with answers (dilemmas) and ones in a mail chain.
+ */
+function mailStillTrackedExclusion(alias) {
+  const columns = tableColumns("Mail_Inbox");
+  const parts = [];
+  for (const column of ["BlockType", "InitialBlockType"]) {
+    if (columns.includes(column)) parts.push(`AND COALESCE(${alias}.${column}, 0) = 0`);
   }
-
-  return conditions.length ? conditions.join("\n      OR ") : null;
+  if (tableExists("Mail_Dilemmas_Responses")) {
+    parts.push(`AND NOT EXISTS (SELECT 1 FROM Mail_Dilemmas_Responses r WHERE r.MailID = ${alias}.MailID)`);
+  }
+  if (tableExists("Mail_ChainSequences")) {
+    parts.push(`AND NOT EXISTS (SELECT 1 FROM Mail_ChainSequences c WHERE c.MailID = ${alias}.MailID)`);
+  }
+  return parts.join("\n      ");
 }
 
 function deleteMailRows(mailIDs) {
@@ -240,148 +246,41 @@ function deleteMailRows(mailIDs) {
   return ids.length;
 }
 
-function mailCleanupStatements(mailIDExpression) {
-  const statements = [];
-
-  if (
-    tableExists("Mail_Inbox_AttachmentStats_StringValues") &&
-    tableExists("Mail_Inbox_AttachmentStats") &&
-    tableExists("Mail_Inbox_Attachments")
-  ) {
-    statements.push(`
-      DELETE FROM Mail_Inbox_AttachmentStats_StringValues
-      WHERE AttachmentStatID IN (
-        SELECT mas.AttachmentStatID
-        FROM Mail_Inbox_AttachmentStats mas
-        JOIN Mail_Inbox_Attachments mia ON mia.AttachmentID = mas.AttachmentID
-        WHERE mia.MailID = ${mailIDExpression}
-      );
-    `);
-  }
-
-  if (
-    tableExists("Mail_Inbox_AttachmentStats_Values") &&
-    tableExists("Mail_Inbox_AttachmentStats") &&
-    tableExists("Mail_Inbox_Attachments")
-  ) {
-    statements.push(`
-      DELETE FROM Mail_Inbox_AttachmentStats_Values
-      WHERE AttachmentStatID IN (
-        SELECT mas.AttachmentStatID
-        FROM Mail_Inbox_AttachmentStats mas
-        JOIN Mail_Inbox_Attachments mia ON mia.AttachmentID = mas.AttachmentID
-        WHERE mia.MailID = ${mailIDExpression}
-      );
-    `);
-  }
-
-  if (
-    tableExists("Mail_Inbox_AttachmentStats") &&
-    tableExists("Mail_Inbox_Attachments")
-  ) {
-    statements.push(`
-      DELETE FROM Mail_Inbox_AttachmentStats
-      WHERE AttachmentID IN (
-        SELECT AttachmentID
-        FROM Mail_Inbox_Attachments
-        WHERE MailID = ${mailIDExpression}
-      );
-    `);
-  }
-
-  if (tableExists("Mail_Inbox_Attachments")) {
-    statements.push(`DELETE FROM Mail_Inbox_Attachments WHERE MailID = ${mailIDExpression};`);
-  }
-  if (tableExists("Mail_Inbox_Links")) {
-    statements.push(`DELETE FROM Mail_Inbox_Links WHERE MailID = ${mailIDExpression};`);
-  }
-  if (hasMailSectionsTable()) {
-    statements.push(`DELETE FROM Mail_Inbox_Sections WHERE MailID = ${mailIDExpression};`);
-  }
-  if (hasMailInboxTable()) {
-    statements.push(`DELETE FROM Mail_Inbox WHERE MailID = ${mailIDExpression};`);
-  }
-
-  return statements.join("\n");
-}
-
 function dropBrokenInboxCleanupTriggers() {
   for (const triggerName of mailCleanupTriggerNames) {
     queryDB(`DROP TRIGGER IF EXISTS ${triggerName}`, [], "run");
   }
 }
 
-function installBrokenInboxCleanupTriggers() {
+
+/**
+ * Removes inbox mails whose sender or text the game left broken. It runs when a save is
+ * opened and exported, never inside the game: earlier versions stored triggers that deleted
+ * such mails during the game's own insert, before the game could add the mail's other rows,
+ * so those triggers are removed here.
+ */
+export function cleanupBrokenInboxMessages() {
   dropBrokenInboxCleanupTriggers();
-
   if (!hasMailInboxTable()) {
-    return false;
-  }
-
-  const inboxBrokenCondition = brokenInboxTriggerCondition("Mail_Inbox", "NEW", inboxTextColumns);
-  const sectionBrokenCondition = brokenInboxTriggerCondition("Mail_Inbox_Sections", "NEW", sectionTextColumns);
-
-  if (inboxBrokenCondition) {
-    for (const [triggerName, action] of [
-      ["cleanup_invalid_mail_inbox_insert", "INSERT"],
-      ["cleanup_invalid_mail_inbox_update", "UPDATE"]
-    ]) {
-      queryDB(`
-        CREATE TRIGGER ${triggerName}
-        AFTER ${action} ON Mail_Inbox
-        FOR EACH ROW
-        WHEN ${inboxBrokenCondition}
-        BEGIN
-          ${mailCleanupStatements("NEW.MailID")}
-        END;
-      `, [], "run");
-    }
-  }
-
-  if (hasMailSectionsTable() && sectionBrokenCondition) {
-    for (const [triggerName, action] of [
-      ["cleanup_invalid_mail_section_insert", "INSERT"],
-      ["cleanup_invalid_mail_section_update", "UPDATE"]
-    ]) {
-      queryDB(`
-        CREATE TRIGGER ${triggerName}
-        AFTER ${action} ON Mail_Inbox_Sections
-        FOR EACH ROW
-        WHEN ${sectionBrokenCondition}
-        BEGIN
-          ${mailCleanupStatements("NEW.MailID")}
-        END;
-      `, [], "run");
-    }
-  }
-
-  return !!(inboxBrokenCondition || sectionBrokenCondition);
-}
-
-export function cleanupBrokenInboxMessages({ installTriggers = true } = {}) {
-  if (!hasMailInboxTable()) {
-    return { removed: 0, triggersInstalled: false };
+    return { removed: 0 };
   }
 
   const whereClause = brokenInboxWhereClause();
   if (!whereClause) {
-    return {
-      removed: 0,
-      triggersInstalled: installTriggers ? installBrokenInboxCleanupTriggers() : false
-    };
+    return { removed: 0 };
   }
 
   const brokenRows = queryDB(`
     SELECT DISTINCT mi.MailID
     FROM Mail_Inbox mi
     ${hasMailSectionsTable() ? "LEFT JOIN Mail_Inbox_Sections mis ON mis.MailID = mi.MailID" : ""}
-    WHERE ${whereClause}
+    WHERE (${whereClause})
+      ${mailStillTrackedExclusion("mi")}
   `, [], "allRows") || [];
 
   const removed = deleteMailRows(brokenRows.map((row) => row[0]));
-  const triggersInstalled = installTriggers ? installBrokenInboxCleanupTriggers() : false;
 
-  return { removed, triggersInstalled };
+  return { removed };
 }
 
 

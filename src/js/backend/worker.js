@@ -525,7 +525,7 @@ const workerCommands = {
     CONTRACT_PLACEHOLDERS_24.endSeason = Number(yearData[0]) + 1;
 
     const repairResult = repairCarLoadoutItemAssociations(hasCustomTeam(yearData));
-    const inboxCleanupResult = cleanupBrokenInboxMessages({ installTriggers: false });
+    const inboxCleanupResult = cleanupBrokenInboxMessages();
 
     const drivers = fetchDrivers(yearData[0]);
     postMessage({ responseMessage: "Save loaded succesfully", content: drivers, noti_msg: "Save loaded succesfully" });
