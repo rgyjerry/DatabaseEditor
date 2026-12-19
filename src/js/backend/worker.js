@@ -399,6 +399,38 @@ function cleanupBrokenInboxAfterEdit(postMessage) {
   return result;
 }
 
+/**
+ * Runs one of the automatic fixes made before an export. A fix that fails is undone and
+ * skipped, so it can never stop the save from being exported. Returns the fix's name if it failed.
+ */
+function runRepairBeforeExport(name, repair) {
+  const db = getDatabase();
+  db.run("SAVEPOINT export_repair");
+  try {
+    repair();
+    db.run("RELEASE export_repair");
+    return null;
+  } catch (error) {
+    console.warn(`[Worker] ${name} failed before export, skipped:`, error);
+    try {
+      db.run("ROLLBACK TO export_repair");
+      db.run("RELEASE export_repair");
+    } catch (rollbackError) {
+      console.error(`[Worker] Could not undo the failed ${name}:`, rollbackError);
+    }
+    return name;
+  }
+}
+
+function postRepairWarnings(failed, postMessage) {
+  if (!failed.length) return;
+  postMessage({
+    responseMessage: "Export warning",
+    noti_msg: `Exported without the ${failed.join(" and ")}, which failed on this save.`,
+    noti_type: "error"
+  });
+}
+
 // Diccionario de comandos
 function postJuniorGridAndDrivers(formula, postMessage) {
   postMessage({ responseMessage: "Junior grid fetched", content: fetchJuniorGrid(formula) });
@@ -425,27 +457,26 @@ const workerCommands = {
     postMessage({ responseMessage: "Database loaded", content: date });
   },
   exportSave: async (data, postMessage) => {
-    repairCarLoadoutItemAssociations();
-    cleanupBrokenInboxMessages();
+    const failed = [
+      runRepairBeforeExport("car-part loadout repair", () => repairCarLoadoutItemAssociations()),
+      runRepairBeforeExport("inbox cleanup", () => cleanupBrokenInboxMessages()),
+    ].filter(Boolean);
 
-    const db = getDatabase();
-    const metadata = getMetadata();
-
-    const result = repack(db, metadata);
+    const result = repack(getDatabase(), getMetadata());
 
     postMessage({ responseMessage: "Database exported", content: result });
+    postRepairWarnings(failed, postMessage);
   },
   panicDownload: async (data, postMessage) => {
-    deleteProblematicTriggers();
-    repairCarLoadoutItemAssociations();
-    cleanupBrokenInboxMessages();
+    // The rescue export: only remove the editor's problem triggers, then write the save as it is.
+    const failed = [
+      runRepairBeforeExport("removal of problem triggers", () => deleteProblematicTriggers()),
+    ].filter(Boolean);
 
-    const db = getDatabase();
-    const metadata = getMetadata();
-
-    const result = repack(db, metadata);
+    const result = repack(getDatabase(), getMetadata());
 
     postMessage({ responseMessage: "Database exported", content: result });
+    postRepairWarnings(failed, postMessage);
   },
 
   yearSelected: (data, postMessage) => {
