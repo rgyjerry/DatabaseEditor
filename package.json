@@ -13,6 +13,7 @@
     "start:desktop": "npm run build:desktop && electron .",
     "package:mac": "npm run build:desktop && electron-builder --mac dir --publish=never",
     "test": "node --test \"tests/**/*.test.js\"",
+    "test:quick": "node --test --test-skip-pattern=\"at any step|stays broken|any mix can follow\" \"tests/**/*.test.js\"",
     "check:save": "node tools/check-save-compat.mjs"
   },
   "repository": {
