@@ -81,6 +81,7 @@ export function fetchHead2Head(driver1ID, driver2ID, year, isCurrentYear = true)
         SELECT MAX(QualifyingStage)
         FROM Races_QualifyingResults
         WHERE RaceFormula = 1
+          AND SprintShootout = 0
           AND RaceID = ?
           AND SeasonID = ?
           AND DriverID = ?
@@ -90,6 +91,7 @@ export function fetchHead2Head(driver1ID, driver2ID, year, isCurrentYear = true)
         SELECT MAX(QualifyingStage)
         FROM Races_QualifyingResults
         WHERE RaceFormula = 1
+          AND SprintShootout = 0
           AND RaceID = ?
           AND SeasonID = ?
           AND DriverID = ?
@@ -102,6 +104,7 @@ export function fetchHead2Head(driver1ID, driver2ID, year, isCurrentYear = true)
         SELECT FinishingPos
         FROM Races_QualifyingResults
         WHERE RaceFormula = 1
+          AND SprintShootout = 0
           AND RaceID = ?
           AND SeasonID = ?
           AND DriverID = ?
@@ -112,6 +115,7 @@ export function fetchHead2Head(driver1ID, driver2ID, year, isCurrentYear = true)
         SELECT FinishingPos
         FROM Races_QualifyingResults
         WHERE RaceFormula = 1
+          AND SprintShootout = 0
           AND RaceID = ?
           AND SeasonID = ?
           AND DriverID = ?
@@ -147,6 +151,7 @@ export function fetchHead2Head(driver1ID, driver2ID, year, isCurrentYear = true)
         SELECT FastestLap
         FROM Races_QualifyingResults
         WHERE RaceFormula = 1
+          AND SprintShootout = 0
           AND RaceID = ?
           AND SeasonID = ?
           AND DriverID = ?
@@ -157,6 +162,7 @@ export function fetchHead2Head(driver1ID, driver2ID, year, isCurrentYear = true)
         SELECT FastestLap
         FROM Races_QualifyingResults
         WHERE RaceFormula = 1
+          AND SprintShootout = 0
           AND RaceID = ?
           AND SeasonID = ?
           AND DriverID = ?
@@ -508,6 +514,7 @@ export function fetchHead2HeadTeam(teamID1, teamID2, year, isCurrentYear = true)
         SELECT MAX(QualifyingStage)
         FROM Races_QualifyingResults
         WHERE RaceFormula = 1
+          AND SprintShootout = 0
           AND RaceID = ?
           AND SeasonID = ?
           AND DriverID IN (${d1Placeholders})
@@ -517,6 +524,7 @@ export function fetchHead2HeadTeam(teamID1, teamID2, year, isCurrentYear = true)
         SELECT MAX(QualifyingStage)
         FROM Races_QualifyingResults
         WHERE RaceFormula = 1
+          AND SprintShootout = 0
           AND RaceID = ?
           AND SeasonID = ?
           AND DriverID IN (${d2Placeholders})
@@ -530,6 +538,7 @@ export function fetchHead2HeadTeam(teamID1, teamID2, year, isCurrentYear = true)
         SELECT MIN(FinishingPos)
         FROM Races_QualifyingResults
         WHERE RaceFormula = 1
+          AND SprintShootout = 0
           AND RaceID = ?
           AND SeasonID = ?
           AND DriverID IN (${d1Placeholders})
@@ -540,6 +549,7 @@ export function fetchHead2HeadTeam(teamID1, teamID2, year, isCurrentYear = true)
         SELECT MIN(FinishingPos)
         FROM Races_QualifyingResults
         WHERE RaceFormula = 1
+          AND SprintShootout = 0
           AND RaceID = ?
           AND SeasonID = ?
           AND DriverID IN (${d2Placeholders})
@@ -571,6 +581,7 @@ export function fetchHead2HeadTeam(teamID1, teamID2, year, isCurrentYear = true)
         SELECT FastestLap
         FROM Races_QualifyingResults
         WHERE RaceFormula = 1
+          AND SprintShootout = 0
           AND RaceID = ?
           AND SeasonID = ?
           AND DriverID IN (${d1Placeholders})
@@ -581,6 +592,7 @@ export function fetchHead2HeadTeam(teamID1, teamID2, year, isCurrentYear = true)
         SELECT FastestLap
         FROM Races_QualifyingResults
         WHERE RaceFormula = 1
+          AND SprintShootout = 0
           AND RaceID = ?
           AND SeasonID = ?
           AND DriverID IN (${d2Placeholders})

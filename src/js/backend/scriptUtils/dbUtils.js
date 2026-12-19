@@ -3077,6 +3077,7 @@ function formatSeasonResultsF2F3(
         SELECT FinishingPos, ChampionshipPoints
         FROM Races_QualifyingResults
         WHERE RaceFormula = ?
+          AND SprintShootout = 0
           AND RaceID = ?
           AND SeasonID = ?
           AND DriverID = ?
@@ -3283,6 +3284,7 @@ export function formatSeasonResults(
           SELECT MAX(QualifyingStage)
           FROM Races_QualifyingResults
           WHERE RaceFormula = 1
+            AND SprintShootout = 0
             AND RaceID = ?
             AND SeasonID = ?
             AND DriverID = ?
@@ -3293,6 +3295,7 @@ export function formatSeasonResults(
           SELECT FinishingPos, ChampionshipPoints
           FROM Races_QualifyingResults
           WHERE RaceFormula = 1
+            AND SprintShootout = 0
             AND RaceID = ?
             AND SeasonID = ?
             AND DriverID = ?
@@ -3314,6 +3317,7 @@ export function formatSeasonResults(
           SELECT MAX(QualifyingStage)
           FROM Races_QualifyingResults
           WHERE RaceFormula = 1
+            AND SprintShootout = 0
             AND RaceID = ?
             AND SeasonID = ?
             AND DriverID = ?
@@ -3324,6 +3328,7 @@ export function formatSeasonResults(
           SELECT ChampionshipPoints
           FROM Races_QualifyingResults
           WHERE RaceFormula = 1
+            AND SprintShootout = 0
             AND RaceID = ?
             AND SeasonID = ?
             AND DriverID = ?
@@ -3427,6 +3432,7 @@ export function calculateTimeToPole(driverID, raceID) {
       SELECT MAX(QualifyingStage)
       FROM Races_QualifyingResults
       WHERE RaceFormula = 1
+        AND SprintShootout = 0
         AND RaceID = ?
         AND DriverID = ?
     `, [raceID, driverID], 'singleValue') || 0;
@@ -3435,20 +3441,26 @@ export function calculateTimeToPole(driverID, raceID) {
       SELECT MIN(FastestLap)
       FROM Races_QualifyingResults
       WHERE RaceFormula = 1
+        AND SprintShootout = 0
         AND RaceID = ?
         AND QualifyingStage = 3
         AND FastestLap IS NOT 0
-    `, [raceID], 'singleValue') || 9999;
+    `, [raceID], 'singleValue');
 
   const driverTime = queryDB(`
       SELECT FastestLap
       FROM Races_QualifyingResults
       WHERE RaceFormula = 1
+        AND SprintShootout = 0
         AND RaceID = ?
         AND QualifyingStage = ?
         AND DriverID = ?
-    `, [raceID, QStage, driverID], 'singleValue') || 9999;
+    `, [raceID, QStage, driverID], 'singleValue');
 
+  // No lap time (no time set, or no qualifying stored): there is no gap to show
+  if (!poleTime || !driverTime) {
+    return "-";
+  }
   if (driverTime < poleTime) {
     return "NR";
   } else {
