@@ -1,5 +1,5 @@
 // dragDrop.js
-import { gamePill, editorPill, settingsPill, setSaveName, new_update_notifications, setIsShowingNotification } from "./renderer.js";
+import { gamePill, editorPill, settingsPill, setSaveName, new_update_notifications, dismissNotification } from "./renderer.js";
 import { saveHandleToRecents } from "./recentsManager.js";
 import { Command } from "../backend/command.js";
 import { isDesktopApp, readDesktopSaveFilePath, rememberDesktopFile } from "./desktopBridge.js";
@@ -188,10 +188,8 @@ export async function processSaveFile(file, options = {}) {
         return;
     } else if (file.name.split('.').pop() === "sav") {
 
-        const footerNotification = document.querySelector('.footer-notification');
-        if (footerNotification && footerNotification.classList.contains('error')) {
-            footerNotification.classList.remove('show');
-            setIsShowingNotification(false);
+        if (document.querySelector('.footer-notification.error.show')) {
+            dismissNotification();
         }
         
         const nextSaveSource = sourceFromFile(file, options);

@@ -187,9 +187,6 @@ export function getSaveName() {
     return saveName;
 }
 
-export function setIsShowingNotification(value) {
-    isShowingNotification = value;
-}
 
 
 
@@ -644,44 +641,48 @@ export async function updateFront(data) {
     }
 }
 
+const NOTIFICATION_DURATION_MS = { success: 4000, error: 9000 };
+let notificationTimer = null;
+
+/**
+ * Shows a message in the footer. Messages queue with their own type, and every message,
+ * errors included, goes away after a while or when clicked, so a later one is never stuck.
+ */
 export function new_update_notifications(message, type = "success") {
-    notificationsQueue.push(message);
-    showNextNotification(type);
+    notificationsQueue.push({ message, type: type === "error" ? "error" : "success" });
+    showNextNotification();
 }
 
-function showNextNotification(type) {
+/** Hides the message on screen now and moves on to the next one. */
+export function dismissNotification() {
+    if (!isShowingNotification) return;
+    clearTimeout(notificationTimer);
+    notificationTimer = null;
+    document.querySelector('.footer-notification')?.classList.remove('show');
+    isShowingNotification = false;
+    setTimeout(showNextNotification, 550);
+}
+
+function showNextNotification() {
     if (isShowingNotification || notificationsQueue.length === 0) {
         return;
     }
 
+    const footerNotification = document.querySelector('.footer-notification');
+    if (!footerNotification) return;
+
     isShowingNotification = true;
 
-    const nextMessage = notificationsQueue.shift();
+    const { message, type } = notificationsQueue.shift();
 
-    const footerNotification = document.querySelector('.footer-notification');
-    footerNotification.innerHTML = nextMessage;
-    if (type === "error") {
-        footerNotification.classList.add('error');
-    }
-    else {
-        footerNotification.classList.remove('error');
-    }
-
+    footerNotification.innerHTML = message;
+    footerNotification.classList.toggle('error', type === "error");
     footerNotification.classList.add('show');
 
-    if (type !== "error") {
-        setTimeout(() => {
-            footerNotification.classList.remove('show');
-
-            isShowingNotification = false;
-            //wait another 250ms
-            setTimeout(() => {
-                showNextNotification();
-            }, 550);
-        }, 4000);
-    }
-
+    notificationTimer = setTimeout(dismissNotification, NOTIFICATION_DURATION_MS[type]);
 }
+
+document.querySelector('.footer-notification')?.addEventListener('click', () => dismissNotification());
 
 let numberPromptModal = null;
 let numberPromptElements = null;

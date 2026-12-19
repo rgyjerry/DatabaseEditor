@@ -630,6 +630,7 @@ body.game-22 .lower-race .form-check {
   padding-right: 5px;
   z-index: 1;
   color: var(--positive-general);
+  cursor: pointer;
 }
 
 .footer-notification.error {
