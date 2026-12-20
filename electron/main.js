@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, net, protocol, shell } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, shell } = require("electron");
 const crypto = require("crypto");
 const fs = require("fs/promises");
 const path = require("path");
@@ -158,6 +158,34 @@ function registerAppProtocol() {
   });
 }
 
+/**
+ * Electron's default menu, except that on macOS the View menu has no "Toggle Full Screen" of
+ * its own: macOS adds its full-screen item to the View menu itself, so the default menu
+ * listed it twice.
+ */
+function applicationMenu() {
+  const isMac = process.platform === "darwin";
+  return Menu.buildFromTemplate([
+    ...(isMac ? [{ role: "appMenu" }] : []),
+    { role: "fileMenu" },
+    { role: "editMenu" },
+    {
+      label: "View",
+      submenu: [
+        { role: "reload" },
+        { role: "forceReload" },
+        { role: "toggleDevTools" },
+        { type: "separator" },
+        { role: "resetZoom" },
+        { role: "zoomIn" },
+        { role: "zoomOut" },
+        ...(isMac ? [] : [{ type: "separator" }, { role: "togglefullscreen" }]),
+      ],
+    },
+    { role: "windowMenu" },
+  ]);
+}
+
 function createWindow() {
   const window = new BrowserWindow({
     width: 1440,
@@ -283,6 +311,7 @@ function registerIpc() {
 }
 
 app.whenReady().then(() => {
+  Menu.setApplicationMenu(applicationMenu());
   registerAppProtocol();
   registerIpc();
   registerRaceModsIpc();
