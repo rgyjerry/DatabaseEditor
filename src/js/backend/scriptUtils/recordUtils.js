@@ -1230,7 +1230,7 @@ function resortF1StandingsForSeason(seasonId) {
         const pts = Number(pointsByDriver.get(driverId) ?? 0);
         queryDB(
             `UPDATE Races_DriverStandings
-             SET Points = ?, Position = ?, LastPointsChange = 0, LastPositionChange = 0
+             SET Points = ?, Position = ?
              WHERE SeasonID = ? AND RaceFormula = 1 AND DriverID = ?`,
             [pts, i + 1, seasonNum, driverId],
             'run'
@@ -1301,12 +1301,78 @@ function resortF1StandingsForSeason(seasonId) {
         const pts = Number(pointsByTeam.get(teamId) ?? 0);
         queryDB(
             `UPDATE Races_TeamStandings
-             SET Points = ?, Position = ?, LastPointsChange = 0, LastPositionChange = 0
+             SET Points = ?, Position = ?
              WHERE SeasonID = ? AND RaceFormula = 1 AND TeamID = ?`,
             [pts, i + 1, seasonNum, teamId],
             'run'
         );
     }
+}
+
+/**
+ * The F1 standings' change columns as the game wrote them: { id: [Position, LastPointsChange,
+ * LastPositionChange] } for drivers and teams.
+ */
+function fetchStandingsChanges(seasonId) {
+    const read = (table, key) => new Map((queryDB(
+        `SELECT ${key}, Position, LastPointsChange, LastPositionChange
+         FROM ${table}
+         WHERE SeasonID = ? AND RaceFormula = 1`,
+        [Number(seasonId)],
+        'allRows'
+    ) || []).map((r) => [Number(r[0]), [Number(r[1]), Number(r[2] ?? 0), Number(r[3] ?? 0)]]));
+    return { drivers: read("Races_DriverStandings", "DriverID"), teams: read("Races_TeamStandings", "TeamID") };
+}
+
+/**
+ * True when the change columns describe this race. In the game's saves, after a race and until
+ * the next race weekend starts, LastPointsChange is each driver's and team's points from that
+ * race and LastPositionChange is Position minus the position before it; once the next weekend
+ * starts (a race with State 1) the game sets both to 0.
+ */
+function standingsChangesDescribeRace(raceIdNum, seasonId) {
+    const inProgress = Number(queryDB(
+        `SELECT COUNT(*) FROM Races WHERE SeasonID = ? AND State = 1`,
+        [Number(seasonId)],
+        'singleValue'
+    ) ?? 0);
+    if (inProgress > 0) return false;
+    const latest = queryDB(
+        `SELECT RaceID FROM Races WHERE SeasonID = ? AND State = 2 ORDER BY Day DESC, RaceID DESC LIMIT 1`,
+        [Number(seasonId)],
+        'singleValue'
+    );
+    return Number(latest) === raceIdNum;
+}
+
+/**
+ * After an edit of the race the change columns describe: add the edit's points change to
+ * LastPointsChange and measure LastPositionChange from the position before the race, which the
+ * edit doesn't move (old Position minus old LastPositionChange). Other edits leave the
+ * columns as the game wrote them.
+ */
+function updateStandingsChanges(seasonId, before, driverDeltas, teamDeltas) {
+    const apply = (table, key, rows, deltas) => {
+        for (const [id, [oldPos, oldPointsChange, oldPosChange]] of rows.entries()) {
+            const newPos = Number(queryDB(
+                `SELECT Position FROM ${table} WHERE SeasonID = ? AND RaceFormula = 1 AND ${key} = ?`,
+                [Number(seasonId), id],
+                'singleValue'
+            ));
+            const pointsChange = oldPointsChange + Number(deltas.get(id) ?? 0);
+            const posChange = newPos - (oldPos - oldPosChange);
+            if (pointsChange === oldPointsChange && posChange === oldPosChange) continue;
+            queryDB(
+                `UPDATE ${table}
+                 SET LastPointsChange = ?, LastPositionChange = ?
+                 WHERE SeasonID = ? AND RaceFormula = 1 AND ${key} = ?`,
+                [pointsChange, posChange, Number(seasonId), id],
+                'run'
+            );
+        }
+    };
+    apply("Races_DriverStandings", "DriverID", before.drivers, driverDeltas);
+    apply("Races_TeamStandings", "TeamID", before.teams, teamDeltas);
 }
 
 // A savepoint rather than BEGIN, since the worker already runs each command inside one.
@@ -1361,6 +1427,11 @@ export function editRaceResults(raceId, edits = [], opts = {}) {
         }
 
         const before = isSprint ? fetchSprintPointsSnapshot(raceIdNum) : fetchRacePointsSnapshot(raceIdNum);
+        // Whether LastPointsChange counts sprint points isn't known from the game's saves, so
+        // only an edit of the race itself updates the change columns
+        const changesBefore = !isSprint && standingsChangesDescribeRace(raceIdNum, seasonId)
+            ? fetchStandingsChanges(seasonId)
+            : null;
         const beforeDriverRecords = isSprint ? null : fetchRaceDriverRecordsSnapshot(raceIdNum);
 
         if (!isSprint) {
@@ -1546,6 +1617,9 @@ export function editRaceResults(raceId, edits = [], opts = {}) {
         }
 
         resortF1StandingsForSeason(seasonId);
+        if (changesBefore) {
+            updateStandingsChanges(seasonId, changesBefore, driverDeltas, teamDeltas);
+        }
 
         queryDB(`RELEASE edit_race_results`, [], "run");
         return { ok: true };

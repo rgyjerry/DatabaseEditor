@@ -313,3 +313,48 @@ test("a Teams save with only the budget changed writes only the budget", { skip:
   assert.deepEqual(changedRows(before, allRows(q)), { Finance_TeamBalance: 1 });
   assert.equal(one(`SELECT Balance FROM Finance_TeamBalance WHERE TeamID = ?`, [team]), budget + 1000000);
 });
+
+test("a race-result edit keeps the standings' change columns, or updates them for the race they describe",
+  { skip: NO_SAVE }, async (t) => {
+    await worker.openSave(fs.readFileSync(TEST_SAVE));
+    const q = await query();
+    const one = (s, p = []) => q(s, p, "singleValue");
+    const season = one(`SELECT CurrentSeason FROM Player_State`);
+    const races = q(`SELECT RaceID FROM Races WHERE SeasonID = ? AND State = 2 AND RaceID IN (SELECT RaceID FROM Races_Results)
+      ORDER BY Day`, [season], "allRows").map((r) => r[0]);
+    if (!races.length) return t.skip("no race run yet in this save");
+    const describesLatest = one(`SELECT COUNT(*) FROM Races WHERE SeasonID = ? AND State = 1`, [season]) === 0;
+    const changes = () => Object.fromEntries(q(`SELECT DriverID, Points, Position, LastPointsChange, LastPositionChange
+      FROM Races_DriverStandings WHERE SeasonID = ? AND RaceFormula = 1`, [season], "allRows").map((r) => [r[0], r.slice(1)]));
+    // P2 and P3 change places, as the results editor sends it
+    const swap = async (raceId) => {
+      const edits = q(`SELECT DriverID, FinishingPos, DNF, Time FROM Races_Results WHERE RaceID = ? ORDER BY FinishingPos`, [raceId], "allRows")
+        .map(([driverId, finishingPos, dnf, time]) => ({ driverId, finishingPos, dnf, time }));
+      [edits[1].finishingPos, edits[2].finishingPos] = [edits[2].finishingPos, edits[1].finishingPos];
+      [edits[1].time, edits[2].time] = [edits[2].time, edits[1].time];
+      const replies = await worker.send("editRaceResults", { raceId, edits, sessionKey: "race" });
+      assert.ok(replies.some((reply) => reply.responseMessage === "Race results updated"), JSON.stringify(replies));
+    };
+
+    if (races.length > 1) {
+      const before = changes();
+      await swap(races[races.length - 2]);
+      const after = changes();
+      for (const [driver, [, , pointsChange, posChange]] of Object.entries(before)) {
+        assert.deepEqual(after[driver].slice(2), [pointsChange, posChange], `an earlier race keeps driver ${driver}'s change columns`);
+      }
+    }
+
+    const before = changes();
+    await swap(races[races.length - 1]);
+    const after = changes();
+    for (const [driver, [points, pos, pointsChange, posChange]] of Object.entries(before)) {
+      const [newPoints, newPos, newPointsChange, newPosChange] = after[driver];
+      if (describesLatest) {
+        assert.equal(newPointsChange - pointsChange, newPoints - points, `driver ${driver}: the race's points change follows the edit`);
+        assert.equal(newPos - newPosChange, pos - posChange, `driver ${driver}: the position before the race stays`);
+      } else {
+        assert.deepEqual([newPointsChange, newPosChange], [pointsChange, posChange], `driver ${driver}: kept`);
+      }
+    }
+  });
