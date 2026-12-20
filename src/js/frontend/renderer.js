@@ -965,6 +965,8 @@ const messageHandlers = {
         place_drivers(message);
         sortList("free-drivers");
         place_drivers_editStats(message);
+        // After a reload or another save, the Teams page shows the team as the save now has it
+        refreshShownTeam();
     },
     "Junior grid fetched": (message) => {
         renderJuniorGrid(message);
