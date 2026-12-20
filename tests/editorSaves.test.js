@@ -275,3 +275,41 @@ test("saving a driver's attributes writes only what the user changed", { skip: N
   assert.equal(stat(6), newValue);
   assert.match(one(`SELECT DriverCode FROM Staff_DriverData WHERE StaffID = ?`, [driver]), /^\[DriverCode_/, "the code keeps the game's form");
 });
+
+test("the Teams page sends only the facilities and pit-crew stats that were changed", async () => {
+  const { changedFacilities, changedValues } = await import(SRC("frontend/editChanges.js"));
+  const shown = [["11", 0.97], ["22", 0.98], ["160", 1]];
+  assert.deepEqual(changedFacilities([["11", 0.97], ["22", 0.98], ["160", 1]], shown), []);
+  assert.deepEqual(changedFacilities([["11", 1], ["23", 0.98], ["160", 1]], shown), [["11", 1], ["23", 0.98]],
+    "a new condition and a new level count; the shown rounded values don't");
+  assert.deepEqual(changedValues({ 32: 61, 38: 409, 39: 60 }, { 32: 61, 38: 409, 39: 60 }), {});
+  assert.deepEqual(changedValues({ 32: 65, 38: 409, 39: 60 }, { 32: 61, 38: 409, 39: 60 }), { 32: 65 });
+});
+
+test("a Teams save with only the budget changed writes only the budget", { skip: NO_SAVE }, async () => {
+  await worker.openSave(fs.readFileSync(TEST_SAVE));
+  const q = await query();
+  const one = (s, p = []) => q(s, p, "singleValue");
+  const team = 1;
+  const season = one(`SELECT CurrentSeason FROM Player_State`);
+  const longTermYear = one(`SELECT MAX(TargetEndYear) FROM Board_Objectives WHERE TeamID = ?`, [team]);
+  const budget = one(`SELECT Balance FROM Finance_TeamBalance WHERE TeamID = ?`, [team]);
+  const before = allRows(q);
+  // What the page sends now: no facility or pit-crew stat was touched
+  const replies = await worker.send("editTeam", {
+    teamID: team,
+    facilities: [],
+    seasonObj: one(`SELECT TargetPos FROM Board_SeasonObjectives WHERE TeamID = ? AND SeasonID = ?`, [team, season]),
+    longTermObj: one(`SELECT Type FROM Board_Objectives WHERE TeamID = ? AND TargetEndYear = ?`, [team, longTermYear]),
+    longTermYear,
+    teamBudget: budget + 1000000,
+    costCapEdit: 0,
+    confidence: "-1",
+    pitCrew: {},
+    engine: String(one(`SELECT engineId FROM Custom_Engine_Allocations WHERE teamId = ?`, [team])),
+    teamName: "ferrari",
+  });
+  assert.ok(!replies.some((reply) => reply.error), JSON.stringify(replies));
+  assert.deepEqual(changedRows(before, allRows(q)), { Finance_TeamBalance: 1 });
+  assert.equal(one(`SELECT Balance FROM Finance_TeamBalance WHERE TeamID = ?`, [team]), budget + 1000000);
+});

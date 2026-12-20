@@ -3,6 +3,7 @@ import { getCustomTeamLogo } from "./teamCustomization.js";
 import { Command } from "../backend/command.js";
 import { manage_stat_bar } from "./stats";
 import { attachHold, custom_team, new_update_notifications } from "./renderer.js";
+import { changedFacilities, changedValues } from "./editChanges.js";
 
 export let teamCod;
 let currYear;
@@ -259,6 +260,35 @@ export function fillLevels(teamData) {
     bars.forEach(function (elem) {
         elem.classList = "one-stat-progress " + team_dict[teamCod] + "bar-primary";
     })
+    rememberShownValues();
+}
+
+// Facility condition and pit-crew stats are shown rounded. The values as shown when the team
+// was loaded are kept, so a save sends only the ones the user changed and the others keep
+// the save's exact values.
+let shownValues = null;
+
+function rememberShownValues() {
+    shownValues = { facilities: gather_team_data(), pitCrew: gather_pit_crew() ?? {} };
+}
+
+/** The facilities whose level or condition the user changed since the team was loaded. */
+export function changedTeamFacilities() {
+    const all = gather_team_data();
+    return shownValues ? changedFacilities(all, shownValues.facilities) : all;
+}
+
+/** The pit-crew stats the user changed since the team was loaded; null if one isn't valid. */
+export function changedPitCrew() {
+    const all = gather_pit_crew();
+    if (!all) return null;
+    return shownValues ? changedValues(all, shownValues.pitCrew) : all;
+}
+
+/** Reads the shown team again from the save. */
+export function refreshShownTeam() {
+    if (!teamCod) return;
+    new Command("teamRequest", { teamID: teamCod }).execute();
 }
 
 

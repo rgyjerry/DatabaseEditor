@@ -19,3 +19,25 @@ export function mentalityChanged(levels, loaded) {
     if (levels.length !== loaded.length) return true;
     return levels.some((value, i) => Number(value) !== Number(loaded[i]));
 }
+
+/**
+ * The facilities whose level or condition differs from the values shown when the team was
+ * loaded. Each facility is [number, condition], number being the facility id followed by its
+ * level ("161"); the id is all but the last character.
+ */
+export function changedFacilities(current, shown) {
+    const before = new Map(shown.map(([number, condition]) => [String(number).slice(0, -1), [String(number), Number(condition)]]));
+    return current.filter(([number, condition]) => {
+        const was = before.get(String(number).slice(0, -1));
+        return !was || was[0] !== String(number) || was[1] !== Number(condition);
+    });
+}
+
+/** The entries of an { id: value } object whose value differs from the one shown. */
+export function changedValues(current, shown) {
+    const result = {};
+    for (const [key, value] of Object.entries(current)) {
+        if (!(key in shown) || Number(shown[key]) !== Number(value)) result[key] = value;
+    }
+    return result;
+}

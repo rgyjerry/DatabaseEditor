@@ -1,4 +1,4 @@
-import { resetTeamEditing, fillLevels, longTermObj, originalCostCap, gather_team_data, gather_pit_crew, teamCod } from './teams';
+import { resetTeamEditing, fillLevels, longTermObj, originalCostCap, changedTeamFacilities, changedPitCrew, refreshShownTeam, teamCod } from './teams';
 import {
     resetViewer, generateYearsMenu, resetYearButtons, update_logo, setEngineAllocations, engine_names, new_drivers_table, new_teams_table,
     new_load_drivers_table, new_load_teams_table, addEngineName, deleteEngineName, reloadTables,
@@ -468,8 +468,9 @@ function teamsModeHandler() {
     const costCapTransactionData = originalCostCap - costCapSpent;
     let confidenceData = document.querySelector("#confidenceInput").value;
     if (confidenceData !== "-1" && readWholeNumber(confidenceData, { label: "Board confidence", min: 0, max: 100 }) === null) return;
-    let facilitiesData = gather_team_data()
-    let pitCrew = gather_pit_crew()
+    // Only the facilities and pit-crew stats the user changed, so the others aren't rounded
+    let facilitiesData = changedTeamFacilities()
+    let pitCrew = changedPitCrew()
     if (!pitCrew) return;
     let engine = document.querySelector("#engineButton").dataset.value
     let data = {
@@ -1054,6 +1055,10 @@ const messageHandlers = {
     },
     "TeamData fetched": (message) => {
         fillLevels(message)
+    },
+    "Team updated": () => {
+        // Show what the save now holds, which is also what the next save compares with
+        refreshShownTeam()
     },
     "Events to Predict Fetched": (message) => {
         placeRaces(message.slice(1))
