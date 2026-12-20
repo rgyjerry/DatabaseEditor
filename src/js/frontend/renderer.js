@@ -36,6 +36,7 @@ import { updateEditsWithModData } from '../backend/scriptUtils/modUtils.js';
 import { dbWorker, handleDragEnter, handleDragLeave, handleDragOver, handleDrop, processSaveFile, reloadCurrentSave } from './dragFile';
 import { Command, backendErrorReason } from "../backend/command.js";
 import { readWholeNumber } from "./numberInput.js";
+import { driverCodeChanged, mentalityChanged } from "./editChanges.js";
 import { saveAs } from "file-saver";
 import members from "../../data/members.json"
 import { createTeamReplacers, logos_configs, pretty_names } from "./teamReplacements.js";
@@ -322,19 +323,19 @@ function editModeHandler() {
     let driverName = getName(document.querySelector(".clicked .name-div-edit-stats"));
     driverName = make_name_prettier(driverName);
     document.querySelector(".clicked").dataset.stats = stats;
-    let globalMentality = 2
-    let mentality = -1
-    if (document.querySelector(".clicked").dataset.mentality0) {
-        mentality = ""
-        document.querySelectorAll(".mentality-level-indicator").forEach(function (elem, index) {
-            mentality += elem.dataset.value + " "
-            document.querySelector(".clicked").dataset["mentality" + index] = elem.dataset.value
-            globalMentality += parseInt(elem.dataset.value)
-        })
-        mentality = mentality.slice(0, -1)
-        globalMentality = Math.floor(globalMentality / 3)
+    // Mentality is sent only when the user changed a level: writing it rewrites the person's
+    // mentality events and statuses and their overall mentality
+    let mentality = "-1"
+    const clickedData = document.querySelector(".clicked").dataset
+    if (clickedData.mentality0) {
+        const levels = [...document.querySelectorAll(".mentality-level-indicator")].map((elem) => elem.dataset.value)
+        const loaded = levels.map((_, index) => clickedData["mentality" + index])
+        if (mentalityChanged(levels, loaded)) {
+            mentality = levels.join(" ")
+            levels.forEach((value, index) => { clickedData["mentality" + index] = value })
+            clickedData.globalMentality = Math.floor(levels.reduce((sum, value) => sum + parseInt(value), 2) / 3)
+        }
     }
-    document.querySelector(".clicked").dataset.globalMentality = globalMentality
     let new_ovr = calculateOverall(stats, typeOverall);
     document.querySelector(".clicked").childNodes[1].childNodes[0].textContent = new_ovr
 
@@ -351,7 +352,8 @@ function editModeHandler() {
         update_name(id, newName)
     }
     let newCode = document.querySelector("#driverCode textarea")?.value ?? document.querySelector("#driverCode").textContent;
-    if (newCode === document.querySelector(".clicked").dataset.code) {
+    // Compare with the code shown for the person, so an untouched code keeps the game's own form
+    if (!driverCodeChanged(newCode, document.querySelector(".clicked").dataset.driverCode)) {
         newCode = "-1"
     }
     else {

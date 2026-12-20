@@ -1,5 +1,6 @@
 import { queryDB } from "../dbManager";
 import { inverted_countries_abreviations } from "./countries.js";
+import { fetchDriverCode } from "./dbUtils.js";
 
 // Constantes para referencias en la edición de mentalidad
 export const driverStats = [2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -325,6 +326,9 @@ export function editCode(driverID, newCode) {
     throw new Error("Enter a driver code");
   }
   checkNameText(code, "A driver code");
+  // The same code as shown (the game's [DriverCode_Nor] shows as NOR) is no change: keep the
+  // game's own form rather than storing it as a literal
+  if (code.toUpperCase() === fetchDriverCode(driverID)) return;
   const stringLiteralCode = `[STRING_LITERAL:Value=|${code}|]`;
   queryDB(`
     UPDATE Staff_DriverData
@@ -428,46 +432,54 @@ export function editAge(driverID, ageGap) {
 }
 
 export function editMentality(driverID, mentalityStr) {
-  if (mentalityStr !== -1) {
-    const mentalityArray = mentalityStr.split(" ");
-    let sum = 0;
-    mentalityArray.forEach((value, area) => {
-      queryDB(`
-      UPDATE Staff_Mentality_AreaOpinions
-      SET Opinion = ?
-      WHERE StaffID = ?
-        AND Category = ?
-    `, [value, driverID, area], 'run');
-      const statuses = mentalityAreas[area];
-      const events = mentalityEvents[area];
-      sum += parseInt(value, 10);
-      statuses.forEach(status => {
-        queryDB(`
-        UPDATE Staff_Mentality_Statuses
-        SET Opinion = ?,
-            Value = ?
-        WHERE StaffID = ?
-          AND Status = ?
-      `, [value, mentalityOpinions[value], driverID, status], 'run');
-      });
-      events.forEach(ev => {
-        queryDB(`
-        UPDATE Staff_Mentality_Events
-        SET Opinion = ?,
-            Value = ?
-        WHERE StaffID = ?
-          AND Event = ?
-      `, [value, mentalityOpinions[value], driverID, ev], 'run');
-      });
-    });
-    const average = Math.floor(sum / 3);
-    queryDB(`
-    UPDATE Staff_State
-    SET Mentality = ?,
-        MentalityOpinion = ?
+  if (mentalityStr == null || String(mentalityStr) === "-1") return;
+  const mentalityArray = String(mentalityStr).trim().split(/\s+/);
+  // Writing the levels rewrites every mentality event and status of the person and their
+  // overall mentality, so levels equal to the stored ones are no change and write nothing
+  const stored = queryDB(`
+    SELECT Category, Opinion
+    FROM Staff_Mentality_AreaOpinions
     WHERE StaffID = ?
-  `, [mentalityOverall[average], average, driverID], 'run');
-  }
+  `, [driverID], 'allRows') || [];
+  const storedByArea = new Map(stored.map(([category, opinion]) => [Number(category), Number(opinion)]));
+  if (mentalityArray.every((value, area) => storedByArea.get(area) === Number(value))) return;
+  let sum = 0;
+  mentalityArray.forEach((value, area) => {
+    queryDB(`
+    UPDATE Staff_Mentality_AreaOpinions
+    SET Opinion = ?
+    WHERE StaffID = ?
+      AND Category = ?
+  `, [value, driverID, area], 'run');
+    const statuses = mentalityAreas[area];
+    const events = mentalityEvents[area];
+    sum += parseInt(value, 10);
+    statuses.forEach(status => {
+      queryDB(`
+      UPDATE Staff_Mentality_Statuses
+      SET Opinion = ?,
+          Value = ?
+      WHERE StaffID = ?
+        AND Status = ?
+    `, [value, mentalityOpinions[value], driverID, status], 'run');
+    });
+    events.forEach(ev => {
+      queryDB(`
+      UPDATE Staff_Mentality_Events
+      SET Opinion = ?,
+          Value = ?
+      WHERE StaffID = ?
+        AND Event = ?
+    `, [value, mentalityOpinions[value], driverID, ev], 'run');
+    });
+  });
+  const average = Math.floor(sum / 3);
+  queryDB(`
+  UPDATE Staff_State
+  SET Mentality = ?,
+      MentalityOpinion = ?
+  WHERE StaffID = ?
+`, [mentalityOverall[average], average, driverID], 'run');
 }
 
 export function editRetirement(driverID, value) {

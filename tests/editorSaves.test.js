@@ -205,3 +205,73 @@ test("an edit that fails part-way changes nothing", { skip: NO_SAVE }, async () 
   assert.equal(one(`SELECT Balance FROM Finance_TeamBalance WHERE TeamID = ?`, [team]), budget, "budget kept");
   assert.equal(one(`SELECT COUNT(*) FROM Finance_Transactions WHERE TeamID = ?`, [team]), transactions);
 });
+
+/* ---- Saves write only what the user changed ------------------------------------------------- */
+
+/** Every row of every table in the open save, as JSON text per table. */
+function allRows(q) {
+  const tables = q(`SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name`, [], "allRows").map((r) => r[0]);
+  return Object.fromEntries(tables.map((name) => [name,
+    q(`SELECT * FROM "${name.replace(/"/g, '""')}"`, [], "allRows").map((row) => JSON.stringify(row))]));
+}
+
+/** For each table whose rows differ: the rows that are new or changed (as JSON text). */
+function changedRows(before, after) {
+  const result = {};
+  for (const [name, rows] of Object.entries(after)) {
+    const old = new Set(before[name] ?? []);
+    const added = rows.filter((row) => !old.has(row));
+    const kept = new Set(rows);
+    const removed = (before[name] ?? []).filter((row) => !kept.has(row));
+    if (added.length || removed.length) result[name] = added.length || removed.length;
+  }
+  return result;
+}
+
+test("the Attributes page sends a driver code and mentality only when they were changed", async () => {
+  const { driverCodeChanged, mentalityChanged } = await import(SRC("frontend/editChanges.js"));
+  assert.equal(driverCodeChanged("NOR", "NOR"), false);
+  assert.equal(driverCodeChanged(" nor ", "NOR"), false, "the page shows codes in capitals");
+  assert.equal(driverCodeChanged("LNO", "NOR"), true);
+  assert.equal(mentalityChanged(["1", "1", "1"], ["1", "1", "1"]), false);
+  assert.equal(mentalityChanged(["1", "0", "1"], ["1", "1", "1"]), true);
+  assert.equal(mentalityChanged([1, 1, 1], ["1", "1", "1"]), false);
+});
+
+test("saving a driver's attributes writes only what the user changed", { skip: NO_SAVE }, async () => {
+  await worker.openSave(fs.readFileSync(TEST_SAVE));
+  const q = await query();
+  const one = (s, p = []) => q(s, p, "singleValue");
+  const { fetchDriverCode } = await import(SRC("backend/scriptUtils/dbUtils.js"));
+  // A driver with the game's own code form and mentality levels
+  const driver = one(`SELECT d.StaffID FROM Staff_DriverData d
+    WHERE d.DriverCode LIKE '[DriverCode_%' AND (SELECT COUNT(*) FROM Staff_Mentality_AreaOpinions m WHERE m.StaffID = d.StaffID) = 3
+      AND EXISTS (SELECT 1 FROM Staff_DriverNumbers n WHERE n.CurrentHolder = d.StaffID)
+    ORDER BY d.StaffID LIMIT 1`);
+  assert.ok(driver, "the save has a driver to edit");
+  const stat = (id) => one(`SELECT Val FROM Staff_PerformanceStats WHERE StaffID = ? AND StatID = ?`, [driver, id]);
+  const [improvability, aggression, marketability, superLicense, wants1] = q(`SELECT Improvability, Aggression, Marketability,
+    HasSuperLicense, WantsChampionDriverNumber FROM Staff_DriverData WHERE StaffID = ?`, [driver], "allRows")[0];
+  const [retirement, retired] = q(`SELECT RetirementAge, Retired FROM Staff_GameData WHERE StaffID = ?`, [driver], "allRows")[0];
+  // What the page sends; the code and mentality as shown, as the page before this fix sent them
+  const payload = (stats) => ({
+    driverID: String(driver), driver: "test", typeStaff: "0", age: 0, newName: "-1", isGeneratedStaff: "0",
+    statsArray: [2, 3, 4, 5, 6, 7, 8, 9, 10].map((id) => stats[id] ?? stat(id)).concat([improvability, aggression]).join(" "),
+    retirement: String(retirement), isRetired: retired, superLicense, wants1, marketability: String(marketability),
+    driverNum: String(one(`SELECT Number FROM Staff_DriverNumbers WHERE CurrentHolder = ?`, [driver])),
+    newCode: fetchDriverCode(driver),
+    mentality: q(`SELECT Opinion FROM Staff_Mentality_AreaOpinions WHERE StaffID = ? ORDER BY Category`, [driver], "allRows").map((r) => r[0]).join(" "),
+  });
+
+  const before = allRows(q);
+  let replies = await worker.send("editStats", payload({}));
+  assert.ok(!replies.some((reply) => reply.error), JSON.stringify(replies));
+  assert.deepEqual(changedRows(before, allRows(q)), {}, "saving with nothing changed writes nothing");
+
+  const newValue = stat(6) === 99 ? 98 : stat(6) + 1;
+  replies = await worker.send("editStats", payload({ 6: newValue }));
+  assert.ok(!replies.some((reply) => reply.error), JSON.stringify(replies));
+  assert.deepEqual(changedRows(before, allRows(q)), { Staff_PerformanceStats: 1 }, "one stat changed, one row");
+  assert.equal(stat(6), newValue);
+  assert.match(one(`SELECT DriverCode FROM Staff_DriverData WHERE StaffID = ?`, [driver]), /^\[DriverCode_/, "the code keeps the game's form");
+});
