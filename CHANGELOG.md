@@ -4,6 +4,16 @@ All notable changes to this fork's Mac app are documented here.
 
 This project is based on the original [DatabaseEditor](https://github.com/IUrreta/DatabaseEditor) by [IUrreta](https://github.com/IUrreta). Licence: see [LICENSE](LICENSE) (GPL-3.0) and the note in [README.md](README.md#licence).
 
+## 3.7.0-local.3 - 2026-12-20
+
+Saves change only what you edit.
+
+- Saving a driver on the Attributes page no longer rewrites the driver code in another form or resets the driver's mentality. Each is written only when you change it.
+- Saving a team on the Teams page no longer rounds facility condition and pit-crew stats you didn't change.
+- Editing race results keeps the standings' "last race" points and position changes. When you edit the latest race, they are updated to match.
+- After a reload, or after opening another save, the Teams page shows the team as the save now has it.
+- The View menu lists Toggle Full Screen once.
+
 ## 3.7.0-local.2 - 2026-12-19
 
 Fixes from a code review of the 3.7.0 merge.
