@@ -5,6 +5,7 @@ import {
     populateSeasonReview,
     onSessionResultsFetched, refreshRecordsAfterDataChange
 } from './seasonViewer';
+import { noteInstalledLook, noteThemePicked, themeToShow } from "./styleTheme.js";
 import { loadSaveTracks, combined_dict, abreviations_dict, codes_dict, logos_disc, mentality_to_global_menatality, difficultyConfig, default_dict, weightDifConfig, defaultDifficultiesConfig, themeToolbarLogos } from './config';
 import {
     freeDriversDiv, insert_space, place_staff, remove_drivers, add_marquees_transfers, place_drivers, sortList, update_name,
@@ -2767,12 +2768,43 @@ document.querySelectorAll(".one-theme").forEach(function (elem) {
     elem.addEventListener("click", function () {
         if (!hasThemeAccess) return;
         if (elem.dataset.theme === "nightly-theme" && !isNightlyHost) return;
-        selectedTheme = elem.dataset.theme
-        document.querySelector(".one-theme.active").classList.remove("active")
-        elem.classList.add("active")
-        changeTheme()
+        noteThemePicked(localStorage, elem.dataset.theme)
+        showTheme(elem.dataset.theme)
     })
 });
+
+/** Follows the look of the game's interface that is installed (see styleTheme.js). */
+export function followInstalledLook(look, options) {
+    noteInstalledLook(localStorage, look, options);
+    const theme = themeForLook(ownTheme());
+    if (theme !== selectedTheme) showTheme(theme);
+}
+
+function themeForLook(own) {
+    const theme = themeToShow(localStorage, own);
+    return themeCard(theme) ? theme : own;
+}
+
+// The user's own theme, or the default if it is unknown
+function ownTheme() {
+    const theme = localStorage.getItem("theme");
+    return theme && themeCard(theme) ? theme : DEFAULT_THEME;
+}
+
+function themeCard(theme) {
+    return document.querySelector(`.one-theme[data-theme="${theme}"]`);
+}
+
+function markActiveTheme() {
+    document.querySelector(".one-theme.active")?.classList.remove("active");
+    themeCard(selectedTheme)?.classList.add("active");
+}
+
+function showTheme(theme) {
+    selectedTheme = theme;
+    markActiveTheme();
+    changeTheme();
+}
 
 // Swap only the theme class, so other body classes (such as desktop-app) survive a theme change.
 function applyThemeClass(theme) {
@@ -2783,7 +2815,6 @@ function applyThemeClass(theme) {
 
 function changeTheme() {
     applyThemeClass(selectedTheme)
-    localStorage.setItem("theme", selectedTheme)
     init_colors_dict(selectedTheme)
     updateToolbarThemeLogo()
     syncNightlyIndicator()
@@ -2812,17 +2843,10 @@ function loadTheme() {
     }
 
     selectedTheme = savedThemeButton ? theme : (theme === "nightly-theme" ? "nightly-theme" : DEFAULT_THEME)
+    // The look found last time, so the window opens in the right theme; interfaceStyles.js then reads the folder.
+    selectedTheme = themeForLook(selectedTheme)
     applyThemeClass(selectedTheme)
-
-    const activeTheme = document.querySelector(".one-theme.active")
-    if (activeTheme) {
-        activeTheme.classList.remove("active")
-    }
-
-    const currentThemeButton = document.querySelector(`.one-theme[data-theme="${selectedTheme}"]`)
-    if (currentThemeButton) {
-        currentThemeButton.classList.add("active")
-    }
+    markActiveTheme()
 
     if (theme && !savedThemeButton) {
         localStorage.removeItem("theme")

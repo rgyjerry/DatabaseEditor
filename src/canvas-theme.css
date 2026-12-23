@@ -12,7 +12,10 @@
   3. Semantic tokens per theme (light / dark)
   4. Mapping of the editor's existing variables onto the tokens
   5. Component styles shared by both Canvas themes
-  Other themes are untouched: everything below section 2 is scoped to the two Canvas body classes.
+  Other themes are untouched: everything below section 2 is scoped to the body classes.
+
+  Paper and Pit wall, the themes that match the game's interface styles, are built on sections 4 and 5
+  with tokens of their own: see game-themes.css.
 */
 
 /* 1. Fonts ---------------------------------------------------------------- */
@@ -186,7 +189,9 @@ body.canvas-dark-theme {
 /* Variables that :root derives from other variables are re-derived here,
    otherwise they would keep the Classic theme's colours. */
 body.canvas-theme,
-body.canvas-dark-theme {
+body.canvas-dark-theme,
+body.paper-theme,
+body.pitwall-theme {
     --new-primary-transparent: color-mix(in srgb, var(--new-primary) 25%, var(--elements));
     --new-primary-background-dropdown: color-mix(in srgb, var(--new-primary) 25%, var(--elements));
     --new-primary-background-dropdown-items: color-mix(in srgb, var(--new-primary) 45%, var(--elements));
@@ -272,7 +277,9 @@ body.canvas-dark-theme {
 }
 
 body.canvas-theme,
-body.canvas-dark-theme {
+body.canvas-dark-theme,
+body.paper-theme,
+body.pitwall-theme {
   --font-regular: var(--cv-font-sans);
   --font-bold: var(--cv-font-sans-strong);
   --font-numbers: var(--cv-font-sans);
@@ -397,14 +404,16 @@ body.canvas-theme {
 /* 5. Components ----------------------------------------------------------- */
 
 body.canvas-theme,
-body.canvas-dark-theme {
+body.canvas-dark-theme,
+body.paper-theme,
+body.pitwall-theme {
   color: var(--cv-text);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
 /* Display type: serif at weight 400 with negative tracking. */
-:is(body.canvas-theme, body.canvas-dark-theme) .hero-title {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .hero-title {
   font-family: var(--cv-font-serif);
   font-weight: 400;
   font-size: var(--cv-display-xl);
@@ -414,15 +423,15 @@ body.canvas-dark-theme {
   text-shadow: none;
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) .gradient-text {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .gradient-text {
   background: none;
   -webkit-text-fill-color: currentColor;
   color: var(--cv-text);
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) .general-top-panel .title,
-:is(body.canvas-theme, body.canvas-dark-theme) .transfer-top-panel .title,
-:is(body.canvas-theme, body.canvas-dark-theme) .modal-title {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .general-top-panel .title,
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .transfer-top-panel .title,
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .modal-title {
   font-family: var(--cv-font-serif) !important;
   font-weight: 400;
   font-size: var(--cv-display-sm);
@@ -432,18 +441,18 @@ body.canvas-dark-theme {
 }
 
 /* Primary action: the coral button. */
-:is(body.canvas-theme, body.canvas-dark-theme) .save-button {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .save-button {
   background-color: var(--cv-primary);
   color: var(--cv-on-primary);
   border-radius: var(--cv-radius-md);
   box-shadow: var(--cv-shadow-subtle);
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) .save-button:active {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .save-button:active {
   background-color: var(--cv-primary-active);
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) .confirm-modal {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .confirm-modal {
   background-color: var(--cv-primary);
   color: var(--cv-on-primary);
   border-radius: var(--cv-radius-md);
@@ -453,14 +462,14 @@ body.canvas-dark-theme {
   line-height: 1;
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) .confirm-modal:hover,
-:is(body.canvas-theme, body.canvas-dark-theme) .confirm-modal:active {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .confirm-modal:hover,
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .confirm-modal:active {
   background-color: var(--cv-primary-active);
   color: var(--cv-on-primary);
 }
 
 /* Secondary action: canvas button with a hairline outline. */
-:is(body.canvas-theme, body.canvas-dark-theme) .close-modal:not(.button-with-icon) {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .close-modal:not(.button-with-icon) {
   background-color: var(--cv-popover);
   color: var(--cv-text);
   border: 1px solid var(--cv-line);
@@ -471,25 +480,25 @@ body.canvas-dark-theme {
   line-height: 1;
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) .close-modal:not(.button-with-icon):hover {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .close-modal:not(.button-with-icon):hover {
   background-color: var(--cv-card);
   color: var(--cv-text);
 }
 
 /* Text buttons in page headers behave like the design's category tabs. */
-:is(body.canvas-theme, body.canvas-dark-theme) .button-with-icon {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .button-with-icon {
   border-radius: var(--cv-radius-md);
   font-size: var(--cv-button);
   color: var(--cv-text-muted);
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) .button-with-icon:hover {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .button-with-icon:hover {
   background-color: var(--cv-card);
   color: var(--cv-text);
 }
 
 /* Inputs */
-:is(body.canvas-theme, body.canvas-dark-theme) .rounded-input {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .rounded-input {
   background-color: var(--cv-popover);
   color: var(--cv-text);
   border: 1px solid var(--cv-line);
@@ -497,86 +506,86 @@ body.canvas-dark-theme {
   padding: 10px 14px;
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) .rounded-input:focus,
-:is(body.canvas-theme, body.canvas-dark-theme) .custom-input-number:focus {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .rounded-input:focus,
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .custom-input-number:focus {
   border-color: var(--cv-primary);
   box-shadow: 0 0 0 3px var(--cv-focus-ring);
   outline: none;
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) ::-webkit-input-placeholder {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) ::-webkit-input-placeholder {
   color: var(--cv-text-faint);
 }
 
 /* Dropdowns */
-:is(body.canvas-theme, body.canvas-dark-theme) .redesigned-dropdown {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .redesigned-dropdown {
   border-radius: var(--cv-radius-md);
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) .redesigned-dropdown-menu {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .redesigned-dropdown-menu {
   background-color: var(--cv-popover);
   border-radius: var(--cv-radius-lg);
   padding: var(--cv-space-xxs);
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) .redesigned-dropdown-menu > * {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .redesigned-dropdown-menu > * {
   border-radius: var(--cv-radius-sm);
 }
 
 /* Modals */
-:is(body.canvas-theme, body.canvas-dark-theme) .modal-content.custom-modal,
-:is(body.canvas-theme, body.canvas-dark-theme) .modal-content {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .modal-content.custom-modal,
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .modal-content {
   background-color: var(--cv-popover);
   border: 1px solid var(--cv-line);
   border-radius: var(--cv-radius-xl) !important;
   overflow: hidden;
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) .custom-header,
-:is(body.canvas-theme, body.canvas-dark-theme) .custom-body,
-:is(body.canvas-theme, body.canvas-dark-theme) .custom-footer {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .custom-header,
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .custom-body,
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .custom-footer {
   background-color: var(--cv-popover) !important;
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) .custom-header {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .custom-header {
   padding: var(--cv-space-lg) var(--cv-space-lg) var(--cv-space-sm);
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) .custom-body {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .custom-body {
   padding: 0 var(--cv-space-lg) var(--cv-space-xs);
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) .custom-footer {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .custom-footer {
   padding: var(--cv-space-sm) var(--cv-space-lg) var(--cv-space-lg);
   gap: var(--cv-space-xs);
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) .modal-backdrop.show {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .modal-backdrop.show {
   background-color: var(--cv-ink);
   opacity: 0.35;
 }
 
 /* Flat surfaces instead of glows: the active tab, dropdown and button states that other themes
    light with a radial gradient get the design's card fill instead. */
-:is(body.canvas-theme, body.canvas-dark-theme) :is(.dropdown-manu a, .reload-container, .custom-dropdown, .new-custom-dropdown, .custom-confirm, .generalPills, .scriptPills)::before {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) :is(.dropdown-manu a, .reload-container, .custom-dropdown, .new-custom-dropdown, .custom-confirm, .generalPills, .scriptPills)::before {
   background: var(--cv-card);
   border-radius: var(--cv-radius-md);
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) .custom-delete::before {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .custom-delete::before {
   background: color-mix(in srgb, var(--cv-error) 14%, transparent);
   border-radius: var(--cv-radius-md);
 }
 
 /* Toolbar wordmark and start-screen strapline in plain text colours. */
-:is(body.canvas-theme, body.canvas-dark-theme) .toolbar-title span {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .toolbar-title span {
   background: none;
   -webkit-text-fill-color: currentColor;
   color: var(--cv-text);
   animation: none;
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) #animatedText {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) #animatedText {
   color: var(--cv-text-muted);
 }
 
@@ -612,32 +621,32 @@ body.canvas-dark-theme {
 }
 
 /* No coloured glow behind the page. */
-:is(body.canvas-theme, body.canvas-dark-theme) .glow-spot {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .glow-spot {
   display: none;
 }
 
 /* Scrollbars: a quiet thumb rather than solid text colour. */
-:is(body.canvas-theme, body.canvas-dark-theme) ::-webkit-scrollbar-thumb {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) ::-webkit-scrollbar-thumb {
   background-color: var(--cv-text-faint) !important;
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) ::-webkit-scrollbar-thumb:hover {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) ::-webkit-scrollbar-thumb:hover {
   background-color: var(--cv-text-muted) !important;
 }
 
 /* Attributes header: keep short labels on one line with the wider text face, and drop the
    "years old" suffix (the labels already say Age and Retirement) so Overall still fits. */
-:is(body.canvas-theme, body.canvas-dark-theme) #edit_stats .title-and-details :is(.age-text, .form-check-label) {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) #edit_stats .title-and-details :is(.age-text, .form-check-label) {
   white-space: nowrap;
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) #edit_stats .title-and-details .hiddable-text {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) #edit_stats .title-and-details .hiddable-text {
   display: none;
 }
 
 /* Normal capitalisation for team names, surnames and nav labels. Small tags, section labels and
    engine names (short labels with acronyms such as RBPT) keep capitals. */
-:is(body.canvas-theme, body.canvas-dark-theme) :is(
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) :is(
   .caps,
   .team-name,
   .new-team-name,
@@ -654,7 +663,7 @@ body.canvas-dark-theme {
 
 /* Selected list item: the design's selected-tab style (strong cream fill, ink text) instead of a
    solid inverted block. */
-:is(body.canvas-theme, body.canvas-dark-theme) :is(
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) :is(
   .race.selected,
   .normal-driver.clicked,
   .fe-transparent.clicked:hover,
@@ -673,7 +682,7 @@ body.canvas-dark-theme {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cv-text) 18%, transparent);
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) .normal-driver.clicked :is(.surname, .small-ovr) {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .normal-driver.clicked :is(.surname, .small-ovr) {
   color: var(--cv-text) !important;
 }
 
@@ -693,10 +702,10 @@ body.canvas-dark-theme {
   }
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) .save-button.first-show {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .save-button.first-show {
   animation: canvasSaveSlide 3s forwards;
 }
 
-:is(body.canvas-theme, body.canvas-dark-theme) .save-button:hover {
+:is(body.canvas-theme, body.canvas-dark-theme, body.paper-theme, body.pitwall-theme) .save-button:hover {
   background-color: var(--cv-primary-active);
 }

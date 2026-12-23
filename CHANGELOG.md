@@ -4,6 +4,14 @@ All notable changes to this fork's Mac app are documented here.
 
 This project is based on the original [DatabaseEditor](https://github.com/IUrreta/DatabaseEditor) by [IUrreta](https://github.com/IUrreta). Licence: see [LICENSE](LICENSE) (GPL-3.0) and the note in [README.md](README.md#licence).
 
+## 3.7.0-local.4 - 2026-12-23
+
+Choose the look of the game's interface, and two editor themes to match.
+
+- New "Interface" page beside Race mods: switch F1 Manager 2024 between the interface styles Paper and Pit wall and the game's own look. It works without a save. It refuses while the game runs, puts the old files back if a change fails or is cut short, asks before it replaces a style file it doesn't know, and never touches a file with another name. The style files are not part of the app; the page reads them from an `interface-styles` folder in the app's data folder.
+- New themes Paper (light) and Pit wall (dark). The editor takes the theme of the style that is installed, at every start and after Apply. A theme you pick by hand stays until the next Apply. With the game's own look, the editor shows the theme you chose yourself.
+- Race mods and the Interface page share the code that changes files in the game's folder. Race mods works as before.
+
 ## 3.7.0-local.3 - 2026-12-20
 
 Saves change only what you edit.

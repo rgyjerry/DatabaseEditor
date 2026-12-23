@@ -13,6 +13,7 @@ The original editor UI, data model, save parsing/editing behavior, and most appl
 ## Design and fonts
 
 - The Canvas themes use colours, type scale, spacing, radii and component styles from `design-md/claude/DESIGN.md` in [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md), MIT License, Copyright (c) 2026 VoltAgent. No logos, wordmarks or product names from that design are used.
+- The Paper and Pit wall themes are this fork's own. They are built on the Canvas themes' rules, with other colours and shapes. Paper uses Inter and Pit wall uses Figtree (both below). `assets/images/logoVectorPitwall.svg` is the original project's logo in another colour, as `logoVectorCanvas.svg` is.
 - [Inter](https://github.com/rsms/inter), Copyright 2016 The Inter Project Authors, SIL Open Font License 1.1 (`assets/fonts/font-licences/Inter-OFL-1.1`). Bundled from the Fontsource package `@fontsource-variable/inter` 5.3.0 (Latin and Latin Extended subsets).
 - [Source Serif 4](https://github.com/adobe-fonts/source-serif) by Adobe, SIL Open Font License 1.1 (`assets/fonts/font-licences/SourceSerif4-OFL-1.1`). Bundled from the Fontsource package `@fontsource-variable/source-serif-4` 5.3.1 (Latin and Latin Extended subsets).
 

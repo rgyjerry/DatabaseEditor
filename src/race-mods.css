@@ -1,11 +1,12 @@
-/* The Race mods page (js/frontend/raceMods.js). Colours come from each theme's own variables. */
+/* The Race mods and Interface pages (js/frontend/gameSwitchPage.js and the two that use it).
+   Colours come from each theme's own variables. */
 
-/* While the page is open it covers the others. They keep their state, but can't be seen or used. */
-#race_mods {
+/* While one of them is open it covers the others. They keep their state, but can't be seen or used. */
+.race-mods-page {
   display: none;
 }
 
-body.race-mods-open #race_mods {
+.race-mods-page.open {
   display: flex;
   flex-direction: column;
   position: absolute;
@@ -16,7 +17,7 @@ body.race-mods-open #race_mods {
   color: var(--text-general);
 }
 
-body.race-mods-open .main-panel > :not(#race_mods),
+body.race-mods-open .main-panel > :not(.race-mods-page),
 body.race-mods-open .save-button {
   visibility: hidden !important;
   transition: none !important;
@@ -69,22 +70,22 @@ body.race-mods-open .save-button {
 }
 
 .race-mods-tool:is(:hover, :focus-visible),
-body.race-mods-open .race-mods-tool {
+.race-mods-tool[aria-pressed="true"] {
   width: 130px;
 }
 
 .race-mods-tool:is(:hover, :focus-visible) i,
-body.race-mods-open .race-mods-tool i {
+.race-mods-tool[aria-pressed="true"] i {
   opacity: 0;
 }
 
 .race-mods-tool:is(:hover, :focus-visible) .race-mods-tool-label,
-body.race-mods-open .race-mods-tool-label {
+.race-mods-tool[aria-pressed="true"] .race-mods-tool-label {
   opacity: 1;
 }
 
 .race-mods-tool:is(:hover, :focus-visible) .race-mods-tool-line,
-body.race-mods-open .race-mods-tool-line {
+.race-mods-tool[aria-pressed="true"] .race-mods-tool-line {
   width: 100%;
 }
 
@@ -242,6 +243,113 @@ body.race-mods-open .race-mods-tool-line {
   left: calc(50% - 0.425rem);
 }
 
+/* Interface page: one look per row, with a small drawing of it */
+.interface-row {
+  grid-template-columns: 132px minmax(0, 1fr) 150px 24px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.interface-row.selected {
+  background-color: var(--elements);
+}
+
+.interface-row:first-child {
+  border-radius: 7px 7px 0 0;
+}
+
+.interface-row:last-child {
+  border-radius: 0 0 7px 7px;
+}
+
+.interface-row .form-check-input {
+  margin: 0;
+  font-size: 20px;
+  background-color: transparent;
+  border-color: var(--text-secondary);
+}
+
+.interface-row .form-check-input:checked {
+  background-color: var(--new-primary);
+  border-color: var(--new-primary);
+}
+
+.interface-row .form-check-input:focus-visible {
+  outline: 2px solid var(--new-primary);
+  outline-offset: 2px;
+}
+
+.interface-preview {
+  --page: #17181c;
+  --bar: #26282e;
+  --side: #1f2126;
+  --line: #5c606b;
+  --accent: #c8ccd6;
+  display: grid;
+  grid-template: 12px 1fr / 30px 1fr;
+  width: 132px;
+  height: 78px;
+  border: 1px solid var(--separator);
+  background-color: var(--page);
+  overflow: hidden;
+}
+
+.interface-preview.paper {
+  --page: #faf9f5;
+  --bar: #141413;
+  --side: #efeae0;
+  --line: #8a867b;
+  --accent: #b2552f;
+}
+
+.interface-preview.pitwall {
+  --page: #0a0e11;
+  --bar: #182027;
+  --side: #0a0e11;
+  --line: #5f707c;
+  --accent: #6db6ee;
+}
+
+/* The page's main button, at the right end of the bar */
+.interface-preview-bar {
+  grid-column: 1 / -1;
+  background: linear-gradient(to left, var(--accent) 26px, var(--bar) 26px);
+}
+
+.interface-preview-list,
+.interface-preview-table {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 5px;
+}
+
+.interface-preview-list {
+  background-color: var(--side);
+}
+
+/* Pit wall's page list is in the bar, and its tables stand side by side. */
+.interface-preview.pitwall {
+  grid-template-columns: 1fr 1fr;
+}
+
+.interface-preview.pitwall .interface-preview-list {
+  border-right: 1px solid #2a353e;
+}
+
+.interface-preview span {
+  height: 3px;
+  background-color: var(--line);
+}
+
+.interface-preview-list span:nth-child(2) {
+  background-color: var(--accent);
+}
+
+.interface-preview-table span:nth-child(odd) {
+  width: 82%;
+}
+
 /* Facts under the switches */
 .race-mods-facts {
   padding: 16px 18px 0;
@@ -289,20 +397,20 @@ body.race-mods-open .race-mods-tool-line {
   color: var(--text-general);
 }
 
-#race_mods button:disabled {
+.race-mods-page button:disabled {
   opacity: 0.45;
   cursor: default;
   pointer-events: none;
 }
 
-/* The shared button style is plain text in the themes other than Canvas; on this page the main
+/* The shared button style is plain text in the themes other than Canvas, Paper and Pit wall; on this page the main
    buttons need to look like buttons. */
-body:not(.canvas-theme, .canvas-dark-theme) #race_mods .confirm-modal {
+body:not(.canvas-theme, .canvas-dark-theme, .paper-theme, .pitwall-theme) .race-mods-page .confirm-modal {
   background-color: var(--new-primary);
   color: var(--negative-text);
 }
 
-body:not(.canvas-theme, .canvas-dark-theme) #race_mods .close-modal {
+body:not(.canvas-theme, .canvas-dark-theme, .paper-theme, .pitwall-theme) .race-mods-page .close-modal {
   background-color: var(--elements);
   color: var(--text-general);
 }

@@ -1,5 +1,13 @@
 const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
+// What the Race mods and Interface pages may ask for (gameSwitchIpc.js)
+const gameSwitch = (channel) => ({
+  getStatus: () => ipcRenderer.invoke(`${channel}:status`),
+  apply: (request) => ipcRenderer.invoke(`${channel}:apply`, request),
+  resolveInterrupted: (request) => ipcRenderer.invoke(`${channel}:resolve-interrupted`, request),
+  chooseGameFolder: () => ipcRenderer.invoke(`${channel}:choose-game-folder`),
+});
+
 contextBridge.exposeInMainWorld("f1DbDesktop", {
   isDesktop: true,
   platform: process.platform,
@@ -21,10 +29,6 @@ contextBridge.exposeInMainWorld("f1DbDesktop", {
   saveFile: (payload) => ipcRenderer.invoke("desktop:save-file", payload),
   listRecents: () => ipcRenderer.invoke("desktop:list-recents"),
   forgetRecent: (recentId) => ipcRenderer.invoke("desktop:forget-recent", recentId),
-  raceMods: {
-    getStatus: () => ipcRenderer.invoke("race-mods:status"),
-    apply: (request) => ipcRenderer.invoke("race-mods:apply", request),
-    resolveInterrupted: (request) => ipcRenderer.invoke("race-mods:resolve-interrupted", request),
-    chooseGameFolder: () => ipcRenderer.invoke("race-mods:choose-game-folder"),
-  },
+  raceMods: gameSwitch("race-mods"),
+  interfaceStyles: gameSwitch("interface-styles"),
 });

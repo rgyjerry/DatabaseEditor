@@ -3,7 +3,7 @@ const crypto = require("crypto");
 const fs = require("fs/promises");
 const path = require("path");
 const { pathToFileURL } = require("url");
-const { registerRaceModsIpc } = require("./raceModsIpc");
+const { registerGameSwitches } = require("./gameSwitchIpc");
 const { writeFileAtomic } = require("./atomicWrite");
 
 protocol.registerSchemesAsPrivileged([
@@ -314,7 +314,7 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(applicationMenu());
   registerAppProtocol();
   registerIpc();
-  registerRaceModsIpc();
+  registerGameSwitches();
   createWindow();
 
   app.on("activate", () => {

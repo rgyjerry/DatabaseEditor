@@ -32,7 +32,7 @@ export let weather_dict = {
 }
 
 //h2h
-export const lightColors = ["#f1f1f1", "#47c7fc", "#ffd300", "#6CD3BF", "#fcfcfc", "#37BEDD", "#B6BABD", "#c3dc00", "#d0e610", "#fac51c", "#b09247", "#f7c82f"]
+export const lightColors = ["#f1f1f1", "#47c7fc", "#ffd300", "#6CD3BF", "#fcfcfc", "#37BEDD", "#B6BABD", "#c3dc00", "#d0e610", "#fac51c", "#b09247", "#f7c82f", "#dde5ea"]
 export const default_dict = {
     1: "Ferrari",
     2: "McLaren",
@@ -135,6 +135,18 @@ export const theme_colors = {
         "grid": "#2f2e2b",
         "general_secondary": "#faf9f5",
         "engine_upgrade_line": "#e8a55acc"
+    },
+    "paper-theme": {
+        "labels": "#3d3d3a",
+        "grid": "#ded7ca",
+        "general_secondary": "#141413",
+        "engine_upgrade_line": "#b2552fcc"
+    },
+    "pitwall-theme": {
+        "labels": "#aebbc4",
+        "grid": "#1f2a32",
+        "general_secondary": "#dde5ea",
+        "engine_upgrade_line": "#f5d33fcc"
     },
     "default-theme": {
         "labels": "#dedde6",
@@ -242,6 +254,8 @@ export const theme_colors = {
 
 export const themeToolbarLogos = {
     "canvas-theme": { src: "../assets/images/logoVectorCanvas.svg", className: "toolbar-logo--canvas" },
+    "paper-theme": { src: "../assets/images/logoVectorCanvas.svg", className: "toolbar-logo--canvas" },
+    "pitwall-theme": { src: "../assets/images/logoVectorPitwall.svg", className: "toolbar-logo--canvas" },
     "nightly-theme": { src: "../assets/images/logoNightly.svg", className: "toolbar-logo--nightly" },
     "ferrari-theme": { src: "../assets/images/logos/ferrari.png", className: "toolbar-logo--ferrari" },
     "redbull-theme": { src: "../assets/images/logos/redbull.png", className: "toolbar-logo--redbull" },

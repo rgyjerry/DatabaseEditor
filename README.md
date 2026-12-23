@@ -21,6 +21,7 @@ A local macOS app for editing F1 Manager save files. This repo packages the brow
 - Load `sql.js` from the bundled app instead of a CDN.
 - Open F1 Manager 2022 and 2023 saves through the original project's compatibility layer, which changes nothing in F1 Manager 2024 saves.
 - Switch personal realism mods for F1 Manager 2024 on and off from the "Race mods" page. The mod files are not part of this repository or the app; the page reads them from a `race-mods` folder in the app's data folder.
+- Switch the game's interface between the styles Paper and Pit wall and the game's own look from the "Interface" page. The style files are not part of this repository or the app either; the page reads them from an `interface-styles` folder in the app's data folder. The editor has a theme to match each style.
 
 ## Safety
 
@@ -68,7 +69,7 @@ npm run test:quick
 npm run check:save -- path/to/save.sav
 ```
 
-`npm test` runs every test (about 100 seconds; Node 22 or later). The save tests (round trips, the engine trigger, atomic edits) need a copy of an F1 Manager 2024 save, which is never part of this repository: `F1DB_TEST_SAVE=/path/to/copy.sav npm test`. Without it they are skipped. `npm run test:quick` leaves out the slow Race mods failure sweeps and takes a few seconds. `npm run check:save` checks a save against the editor's SQL; on F1 Manager 2022 and 2023 saves it can stop on a limit of Node's own SQLite that the app does not share (see the note in `tools/check-save-compat.mjs`).
+`npm test` runs every test (about 100 seconds; Node 22 or later). The save tests (round trips, the engine trigger, atomic edits) need a copy of an F1 Manager 2024 save, which is never part of this repository: `F1DB_TEST_SAVE=/path/to/copy.sav npm test`. Without it they are skipped. `npm run test:quick` leaves out the slow failure sweeps of the Race mods and Interface pages and takes a few seconds. `npm run check:save` checks a save against the editor's SQL; on F1 Manager 2022 and 2023 saves it can stop on a limit of Node's own SQLite that the app does not share (see the note in `tools/check-save-compat.mjs`).
 
 ## Changelog
 

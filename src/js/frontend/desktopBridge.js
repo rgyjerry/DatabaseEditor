@@ -122,3 +122,8 @@ export function getDesktopTier() {
 export function getRaceModsBridge() {
   return isDesktopApp() ? getBridge().raceMods ?? null : null;
 }
+
+// Interface page (interfaceStyles.js). Null in a browser, as above.
+export function getInterfaceStylesBridge() {
+  return isDesktopApp() ? getBridge().interfaceStyles ?? null : null;
+}

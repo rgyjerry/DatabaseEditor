@@ -1,0 +1,488 @@
+/*
+  Paper (light) and Pit wall (dark): the editor in the look of the two interface styles for the game.
+  The editor takes the theme of the style that is installed (js/frontend/styleTheme.js).
+
+  Both stand on the Canvas themes: canvas-theme.css maps the editor's variables onto the --cv-* tokens
+  and styles the components. This file sets those tokens and changes the shapes that differ: square
+  corners, a bar along the top, filled heading rows, ruled tables and one strong colour for actions.
+  Only colours and shapes of our own are used here, nothing from the game's files.
+*/
+
+/* 1. Tokens ---------------------------------------------------------------- */
+
+body.paper-theme {
+  --cv-primary: #b2552f;
+  --cv-primary-active: #96451f;
+  --cv-on-primary: #ffffff;
+  --cv-ink: #141413;
+  --cv-accent-teal: #2c6e63;
+  --cv-accent-amber: #8a6209;
+  --cv-success: #1d7540;
+  --cv-warning: #7d5808;
+  --cv-error: #a92f2f;
+
+  --cv-bg: #faf9f5;
+  --cv-panel: #f2eee5;
+  --cv-card: #efeae0;
+  --cv-card-strong: #e7e0d3;
+  --cv-popover: #faf9f5;
+  --cv-line: #ded7ca;
+  --cv-line-soft: #e7e0d3;
+  --cv-text: #141413;
+  --cv-text-body: #3d3d3a;
+  --cv-text-muted: #5d5a52;
+  --cv-text-faint: #676359;
+  --cv-success-text: #1d7540;
+  --cv-warning-text: #7d5808;
+  --cv-error-text: #a92f2f;
+  --cv-focus-ring: color-mix(in srgb, #b2552f 25%, transparent);
+
+  --gt-edge: #cfc7b8;       /* round panes */
+  --gt-rule: #8f897c;       /* round buttons and dialogs */
+  --gt-heading: #e7e0d3;    /* heading rows */
+  --gt-heading-text: #141413;
+  --gt-stripe: #f2eee5;
+  --gt-chosen: #f3dfd3;     /* the selected row */
+  --gt-bar: #141413;
+  --gt-bar-text: #ffffff;
+  --gt-bar-muted: #b9b4a7;
+  --gt-bar-hover: #45433d;
+  --gt-button: #fdfcf9;
+  --gt-button-hover: #efe9de;
+  --gt-violet: #6f4fa0;
+  --gt-veil: rgba(239, 234, 224, 0.88);
+  --gt-radius: 0px;
+  color-scheme: light;
+}
+
+body.pitwall-theme {
+  --cv-primary: #6db6ee;
+  --cv-primary-active: #96ccf4;
+  --cv-on-primary: #0a1722;
+  --cv-ink: #0a0e11;
+  --cv-accent-teal: #6db6ee;
+  --cv-accent-amber: #ffa24a;
+  --cv-success: #45d483;
+  --cv-warning: #f5d33f;
+  --cv-error: #ff7466;
+
+  --cv-bg: #0a0e11;
+  --cv-panel: #10161a;
+  --cv-card: #182027;
+  --cv-card-strong: #1f2a32;
+  --cv-popover: #10161a;
+  --cv-line: #2a353e;
+  --cv-line-soft: #1d262d;
+  --cv-text: #dde5ea;
+  --cv-text-body: #c8d3da;
+  --cv-text-muted: #9aa8b2;
+  --cv-text-faint: #8e9da8;
+  --cv-success-text: #45d483;
+  --cv-warning-text: #f5d33f;
+  --cv-error-text: #ff7466;
+  --cv-focus-ring: color-mix(in srgb, #6db6ee 30%, transparent);
+  --cv-font-sans: 'Figtree', -apple-system, BlinkMacSystemFont, sans-serif;
+  --cv-font-sans-strong: 'Figtree Strong', 'Figtree', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --gt-edge: #2a353e;
+  --gt-rule: #465661;
+  --gt-heading: #182027;
+  --gt-heading-text: #c8d3da;
+  --gt-stripe: #0a0e11;
+  --gt-chosen: #1b3247;
+  --gt-bar: #182027;
+  --gt-bar-text: #ffffff;
+  --gt-bar-muted: #aebbc4;
+  --gt-bar-hover: #1f2a32;
+  --gt-button: #1f2a32;
+  --gt-button-hover: #2c3b46;
+  --gt-violet: #c77dff;
+  --gt-veil: rgba(10, 14, 17, 0.84);
+  --gt-radius: 2px;
+  color-scheme: dark;
+}
+
+/* The editor marks emphasis by switching family, so the bold face is a family of its own, as in Canvas. */
+@font-face {
+  font-family: 'Figtree Strong';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url("../assets/fonts/Figtree.ttf") format('truetype');
+}
+
+:is(body.paper-theme, body.pitwall-theme) {
+  --cv-font-serif: var(--cv-font-sans-strong);
+  --cv-radius-xs: var(--gt-radius);
+  --cv-radius-sm: var(--gt-radius);
+  --cv-radius-md: var(--gt-radius);
+  --cv-radius-lg: var(--gt-radius);
+  --cv-radius-xl: var(--gt-radius);
+  --cv-shadow-subtle: 0 0 transparent;
+
+  --table-default: var(--cv-bg);
+  --table-default-odd: var(--gt-stripe);
+  --table-header: var(--gt-heading);
+  --table-hover: var(--gt-chosen);
+  --rate-danger-color: var(--cv-accent-amber);
+  --modal-warning: color-mix(in srgb, var(--cv-error) 25%, var(--cv-bg));
+  --mentality-enthusiastic: var(--gt-violet);
+  --mentality-positive: var(--cv-success-text);
+  --mentality-demoralized: var(--cv-error-text);
+  --blur-color: color-mix(in srgb, var(--cv-card) 84%, transparent);
+  --f1-first: #c01a1a;
+  --f2-back: #1c5f9e;
+  --f3-back: #a92f2f;
+  --part-title-size: 16px;
+}
+
+body.paper-theme {
+  --mercedes-primary: #0b7f6b;
+  --haas-primary: #57575a;
+  --table-first: #8a6209;
+  --table-second: #5f6166;
+  --table-third: #965a1f;
+  --table-dnf: #6b6b6b;
+  --mentality-neutral: var(--cv-ink);
+  --mentality-negative: var(--cv-warning-text);
+  --f2-border: #1c5f9e;
+  --f3-border: #a92f2f;
+  --frozen: #16707c;
+  --extra-hard: #6f6300;
+  --brutal: #7d5808;
+  --unfair: #96500c;
+  --insane: #a8431a;
+  --impossible: #a92f2f;
+  --custom-dif: #17735a;
+}
+
+body.pitwall-theme {
+  --table-dnf: #8e9da8;
+  --impossible: #ff7466;
+}
+
+/* 2. Shapes ---------------------------------------------------------------- */
+
+/* Square corners everywhere, except for what is round by nature: switches, spinners and dots. */
+:is(body.paper-theme, body.pitwall-theme) :not(.form-check-input, .icon-circle, .loading-spinner, .reload-save-spinner, .future-contract-noti, [class*="dot"], [class*="circle"]),
+:is(body.paper-theme, body.pitwall-theme) :not(.form-check-input, .icon-circle, .loading-spinner, .reload-save-spinner, .future-contract-noti, [class*="dot"], [class*="circle"])::before,
+:is(body.paper-theme, body.pitwall-theme) :not(.form-check-input, .icon-circle, .loading-spinner, .reload-save-spinner, .future-contract-noti, [class*="dot"], [class*="circle"])::after {
+  border-radius: var(--gt-radius) !important;
+}
+
+/* The bar along the top: team pages and tools on it, the page that is open marked in the strong colour. */
+:is(body.paper-theme, body.pitwall-theme) .tools-panel {
+  --text-general: var(--gt-bar-text);
+  --white-general: var(--gt-bar-text);
+  --logos-general: var(--gt-bar-text);
+  --cv-text: var(--gt-bar-text);
+  --cv-text-muted: var(--gt-bar-muted);
+  --cv-card: var(--gt-bar-hover);
+  z-index: 120;
+  color: var(--gt-bar-text);
+  background-color: var(--gt-bar);
+}
+
+:is(body.paper-theme, body.pitwall-theme) .scriptPills:not(.active, :hover) :is(.pill-icon, i),
+:is(body.paper-theme, body.pitwall-theme) .tools-panel :is(.gear-container, .reload-container, .race-mods-tool):not(:hover, [aria-pressed="true"]) i {
+  color: var(--gt-bar-muted);
+}
+
+:is(body.paper-theme, body.pitwall-theme) .tools-panel :is(.pill-line, .standard-line, .race-mods-tool-line) {
+  height: 3px;
+  background-color: var(--cv-primary);
+}
+
+/* The page's own title row */
+:is(body.paper-theme, body.pitwall-theme) :is(.general-top-panel, .transfer-top-panel) .title {
+  font-size: 22px;
+  letter-spacing: 0;
+}
+
+:is(body.paper-theme, body.pitwall-theme) .modal-title {
+  font-size: 22px;
+  letter-spacing: 0;
+}
+
+/* Panes: the page's colour inside a thin line, with a filled heading row. */
+:is(body.paper-theme, body.pitwall-theme) :is(.bento-item, .main-columns-drag-section, .main-editStats-section, .regulations-limit, .regulations-cost-cap, .setup-unavailable, .race-calendar, .part-performance, .engine-performance, .overview-card) {
+  background-color: var(--cv-popover);
+  box-shadow: inset 0 0 0 1px var(--gt-edge);
+}
+
+:is(body.paper-theme, body.pitwall-theme) :is(.bento-item > .bento-title:first-child, .team-card-header, .regulations-card-header) {
+  margin: -12px -15px 0;
+  padding: 6px 15px;
+  font-size: 16px;
+  color: var(--gt-heading-text);
+  background-color: var(--gt-heading);
+  box-shadow: inset 0 0 0 1px var(--gt-edge);
+}
+
+:is(body.paper-theme, body.pitwall-theme) :is(.team-card-header, .regulations-card-header) .bento-title {
+  font-size: 16px;
+  color: var(--gt-heading-text);
+}
+
+/* Lists of drivers and teams: ruled rows instead of separate cards. */
+:is(body.paper-theme, body.pitwall-theme) .normal-driver {
+  margin: 0 1px;
+  padding: 9px 12px 9px 16px;
+  background-color: transparent;
+  box-shadow: inset 0 -1px 0 var(--cv-line);
+}
+
+:is(body.paper-theme, body.pitwall-theme) .normal-driver:nth-child(even) {
+  background-color: var(--gt-stripe);
+}
+
+/* The team mark below is placed against the row, not against the name */
+:is(body.paper-theme, body.pitwall-theme) .normal-driver .surname {
+  position: static;
+}
+
+:is(body.paper-theme, body.pitwall-theme) .normal-driver:hover {
+  background-color: var(--cv-card);
+}
+
+:is(body.paper-theme, body.pitwall-theme) :is(.race.selected, .normal-driver.clicked, .normal-driver.clicked:hover) {
+  background: var(--gt-chosen) !important;
+  box-shadow: inset 0 -1px 0 var(--cv-line);
+}
+
+:is(body.paper-theme, body.pitwall-theme) :is(.free-driver, .team-template) {
+  background-color: var(--cv-popover);
+  box-shadow: inset 0 0 0 1px var(--cv-line);
+}
+
+/* Surnames in team colours are often too pale or too dark to read on these pages. As in the game,
+   the name keeps the text colour and a mark beside it shows the team (it takes the text's "color"). */
+:is(body.paper-theme, body.pitwall-theme) :is(.affont, .alfont, .asfont, .atfont, .ctfont, .fefont, .hafont, .mcfont, .mefont, .rbfont, .wifont) {
+  -webkit-text-fill-color: var(--cv-text);
+}
+
+:is(body.paper-theme, body.pitwall-theme) .normal-driver .surname:is(.affont, .alfont, .asfont, .atfont, .ctfont, .fefont, .hafont, .mcfont, .mefont, .rbfont, .wifont)::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 5px;
+  width: 4px;
+  background-color: currentColor;
+}
+
+:is(body.paper-theme, body.pitwall-theme) .record-team {
+  -webkit-text-fill-color: var(--cv-text-muted);
+}
+
+/* Tags in a team's colour: the colour stays as the filling, the words take the text colour. */
+:is(body.paper-theme, body.pitwall-theme) .comparing-tag,
+:is(body.paper-theme, body.pitwall-theme) .team-performance.selected :is(.engine-label, .team-overall-button span) {
+  color: var(--cv-text) !important;
+}
+
+/* White on a strong colour: the leader's position and the qualifying labels */
+:is(body.paper-theme, body.pitwall-theme) :is(.drivers-table-row, .teams-table-row):first-child > :is(.drivers-table-position, .teams-table-position):not(.champion),
+:is(body.paper-theme, body.pitwall-theme) .q-label {
+  color: #ffffff;
+}
+
+:is(body.paper-theme, body.pitwall-theme) .q-label {
+  background-color: var(--f1-first);
+}
+
+/* Pale colour samples written into the help texts: the word is dark, the sample is the line under it. */
+body.paper-theme .custom-body span[style*="color"] {
+  -webkit-text-fill-color: var(--cv-text);
+  border-bottom: 3px solid;
+}
+
+/* Session results: the first three keep their coloured edge, the numbers keep a readable colour. */
+body.paper-theme .session-results-row:has(.session-results-position.champion) .session-results-position {
+  color: var(--table-first);
+}
+
+/* Logos that are white, or white with a little colour, are drawn dark on the pale page. */
+body.paper-theme img:is([src*="/art."], [src*="/dams."], [src*="/hitech."], [src*="/jenzer."], [src*="/mp."], [src*="/placeholder."], [src*="/rodin."], [src*="/trident."], [src*="/var."]) {
+  filter: brightness(0) opacity(0.8);
+}
+
+:is(body.paper-theme, body.pitwall-theme) .H2Hradio.activated {
+  color: var(--cv-text);
+}
+
+/* Line-ups: the team's name and the car numbers are written out, not left as a faint print behind the logo. */
+:is(body.paper-theme, body.pitwall-theme) .lineups-team-header {
+  gap: 10px;
+}
+
+:is(body.paper-theme, body.pitwall-theme) .lineups-team-name {
+  position: static;
+  width: auto;
+  font-size: 18px;
+  letter-spacing: 0;
+  color: var(--cv-text);
+  opacity: 1;
+  transform: none;
+}
+
+:is(body.paper-theme, body.pitwall-theme) .lineups-driver-number {
+  top: 3px;
+  right: 4px;
+  font-size: 12px;
+  color: var(--cv-text-body);
+  opacity: 1;
+}
+
+:is(body.paper-theme, body.pitwall-theme) .lineups-team-card {
+  box-shadow: inset 0 0 0 1px var(--gt-edge);
+}
+
+:is(body.paper-theme, body.pitwall-theme) .lineups-center-title {
+  text-shadow: none;
+}
+
+/* Car parts: the part's name and its number fit on one line. */
+:is(body.paper-theme, body.pitwall-theme) .part-performance-title {
+  font-size: var(--part-title-size);
+}
+
+/* Main action, filled; other actions, outlined. */
+:is(body.paper-theme, body.pitwall-theme) :is(.save-button, .confirm-modal) {
+  color: var(--cv-on-primary);
+}
+
+:is(body.paper-theme, body.pitwall-theme) .close-modal:not(.button-with-icon) {
+  background-color: var(--gt-button);
+  border-color: var(--gt-rule);
+}
+
+:is(body.paper-theme, body.pitwall-theme) .close-modal:not(.button-with-icon):hover {
+  background-color: var(--gt-button-hover);
+}
+
+:is(body.paper-theme, body.pitwall-theme) .redesigned-dropdown.button-with-icon.open :is(span, i) {
+  color: var(--cv-text);
+}
+
+:is(body.paper-theme, body.pitwall-theme) :not(.form-switch) > .form-check-input[type="checkbox"]:not(.custom-toggle, :checked) {
+  border: 1px solid var(--cv-text-muted);
+}
+
+:is(body.paper-theme, body.pitwall-theme) .race-mods-tool:focus-visible {
+  outline: 2px solid var(--cv-primary);
+  outline-offset: -2px;
+}
+
+:is(body.paper-theme, body.pitwall-theme) .race-mods-pending {
+  color: var(--cv-primary-active);
+}
+
+/* A button that can't be used keeps readable text. */
+:is(body.paper-theme, body.pitwall-theme) .race-mods-page button:is(.confirm-modal, .close-modal):disabled {
+  opacity: 1;
+  color: var(--cv-text-muted);
+  background-color: var(--cv-card);
+  border: 1px solid var(--cv-line);
+}
+
+/* Dialogs: a pale or dark veil over the page, a firm edge and a line in the strong colour on top. */
+:is(body.paper-theme, body.pitwall-theme) .modal-content,
+:is(body.paper-theme, body.pitwall-theme) .modal-content.custom-modal {
+  border: 1px solid var(--gt-rule);
+  border-top: 4px solid var(--cv-primary);
+}
+
+:is(body.paper-theme, body.pitwall-theme) .modal-backdrop.show {
+  background-color: var(--gt-veil);
+  opacity: 1;
+}
+
+:is(body.paper-theme, body.pitwall-theme) .modal-backdrop.fade:not(.show) {
+  opacity: 0;
+}
+
+:is(body.paper-theme, body.pitwall-theme) .custom-footer .d-flex {
+  gap: 8px;
+}
+
+:is(body.paper-theme, body.pitwall-theme) .redesigned-dropdown-menu {
+  border: 1px solid var(--gt-rule);
+  box-shadow: none;
+}
+
+:is(body.paper-theme, body.pitwall-theme) #teamsDiv {
+  background-color: var(--cv-popover);
+  box-shadow: inset 0 0 0 1px var(--gt-edge);
+}
+
+/* The dark glow behind small text is meant for dark pages */
+body.paper-theme :is(.front-gradient, .text-in-front, .upper-race, .viewer-header-data) {
+  text-shadow: none !important;
+}
+
+/* F2 and F3 badges on the calendar */
+:is(body.paper-theme, body.pitwall-theme) .race-series-badge.active-badge {
+  color: #ffffff;
+  background-color: #1c5f9e;
+}
+
+:is(body.paper-theme, body.pitwall-theme) .race-series-badge-f3.active-badge {
+  background-color: #a92f2f;
+}
+
+/* The Mods page has a dark picture of its own in every theme, so its text is always pale. */
+:is(body.paper-theme, body.pitwall-theme) #season_mods {
+  --text-general: #ffffff;
+  --text-secondary: #d5d8da;
+  --text-tertiary: #d5d8da;
+  --text-muted: #d5d8da;
+  --modal-text: #d5d8da;
+  --dark-text: #e6e8ea;
+  --white-general: #ffffff;
+  --cv-text: #ffffff;
+  --cv-text-body: #e6e8ea;
+  --cv-text-muted: #d5d8da;
+  --cv-card: #2b3136;
+}
+
+:is(body.paper-theme, body.pitwall-theme) .footer {
+  background-color: var(--cv-bg);
+}
+
+body.paper-theme:has(#modpill.active):has(#mods2025View:not(.d-none)) .footer {
+  --text-general: #ffffff;
+  --dark-text: #e6e8ea;
+  --separator: #6b7276;
+}
+
+/* Theme picker swatches */
+#paperTheme .background-color {
+  background-color: #faf9f5;
+  box-shadow: inset 0 0 0 1px #cfc7b8;
+}
+
+#paperTheme .primary-color {
+  background-color: #b2552f;
+}
+
+#paperTheme .secondary-color {
+  background-color: #141413;
+}
+
+#pitwallTheme .background-color {
+  background-color: #0a0e11;
+}
+
+#pitwallTheme .primary-color {
+  background-color: #6db6ee;
+}
+
+#pitwallTheme .secondary-color {
+  background-color: #1f2a32;
+}
+
+/* The Canvas samples keep their own strong colour */
+:is(body.paper-theme, body.pitwall-theme) :is(#canvasTheme, #canvasDarkTheme) .primary-color {
+  background-color: #cc785c;
+}
