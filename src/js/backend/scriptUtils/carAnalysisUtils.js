@@ -1688,6 +1688,13 @@ function releaseLoadoutItem(teamId, partType, loadoutId) {
     `, [links.associatedCar, links.lastEquippedCar, itemId], "run");
 }
 
+// Parts_Enum_InspectionState
+const INSPECTION_FAILED = 2;
+const INSPECTION_DESTROYED = 3;
+// The game puts parts back in the store repaired: in its saves no spare is below 0.55
+const SOUND_CONDITION = 0.5;
+
+/** A finished, sound spare of a design that no car uses, or null: then a new one is made. */
 function getAvailableItemForDesign(designId, partType, excludedItemIds = new Set()) {
     const rows = queryDB(`
         SELECT pi.ItemID
@@ -1695,13 +1702,15 @@ function getAvailableItemForDesign(designId, partType, excludedItemIds = new Set
         WHERE pi.DesignID = ?
           AND pi.BuildWork = ?
           AND pi.AssociatedCar IS NULL
+          AND pi.Condition >= ?
+          AND pi.InspectionState NOT IN (${INSPECTION_FAILED}, ${INSPECTION_DESTROYED})
           AND NOT EXISTS (
               SELECT 1
               FROM Parts_CarLoadout pcl
               WHERE pcl.ItemID = pi.ItemID
           )
         ORDER BY pi.ItemID ASC
-    `, [designId, carConstants.standardBuildworkPerPart[partType]], "allRows") || [];
+    `, [designId, carConstants.standardBuildworkPerPart[partType], SOUND_CONDITION], "allRows") || [];
 
     for (const row of rows) {
         const itemId = toFiniteNumberOrNull(row?.[0]);

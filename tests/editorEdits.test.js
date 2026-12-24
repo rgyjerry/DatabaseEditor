@@ -542,3 +542,33 @@ function fillRow(db, table, values) {
   const columns = db.rows(`PRAGMA table_info(${table})`).map((column) => column[1]);
   db.run(`INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`, columns.map((column) => values[column] ?? 0));
 }
+
+/* ---- Parts -------------------------------------------------------------------------------------- */
+
+// A fitted front wing whose item is gone, with two spares in the state given
+function brokenLoadout(db, spares) {
+  const [team, loadout, design, item] = db.row(`SELECT TeamID, LoadoutID, DesignID, ItemID FROM Parts_CarLoadout WHERE PartType = 4 ORDER BY TeamID, LoadoutID LIMIT 1`);
+  db.run(`DELETE FROM Parts_Items WHERE DesignID = ? AND ItemID NOT IN (SELECT ItemID FROM Parts_CarLoadout WHERE ItemID IS NOT NULL)`, [design]);
+  const highest = db.one(`SELECT MAX(ItemID) FROM Parts_Items`);
+  spares.forEach(([condition, state], i) => db.run(`INSERT INTO Parts_Items (ItemID, DesignID, BuildWork, Condition, ManufactureNumber, InspectionState)
+    VALUES (?, ?, 500, ?, ?, ?)`, [highest + 1 + i, design, condition, 90 + i, state]));
+  db.run(`UPDATE Parts_CarLoadout SET ItemID = NULL WHERE TeamID = ? AND LoadoutID = ? AND PartType = 4`, [team, loadout]);
+  db.run(`DELETE FROM Parts_Items WHERE ItemID = ?`, [item]);
+  return { highest, fitted: () => db.row(`SELECT i.ItemID, i.DesignID = ${design}, i.Condition, i.InspectionState FROM Parts_CarLoadout l
+    JOIN Parts_Items i ON i.ItemID = l.ItemID WHERE l.TeamID = ? AND l.LoadoutID = ? AND l.PartType = 4`, [team, loadout]) };
+}
+
+test("a repair fits only a sound spare, or makes a new part", { skip }, async () => {
+  const { repairCarLoadoutItemAssociations } = await import(SRC("backend/scriptUtils/carAnalysisUtils.js"));
+  let db = await open();
+  let car = brokenLoadout(db, [[0, 3], [1, 3], [1, 2], [0, 0], [0.04, 0], [0.9, 0], [1, 0]]);
+  repairCarLoadoutItemAssociations();
+  assert.deepEqual(car.fitted(), [car.highest + 6, 1, 0.9, 0], "the first sound one");
+
+  db = await open();
+  car = brokenLoadout(db, [[0, 3], [1, 3], [1, 2], [0, 0], [0.04, 0]]);
+  const { createdItems } = repairCarLoadoutItemAssociations();
+  assert.ok(createdItems >= 1);
+  assert.deepEqual(car.fitted().slice(1), [1, 1, 0], "a new part, when no spare is sound");
+  assert.ok(car.fitted()[0] > car.highest + 5);
+});
