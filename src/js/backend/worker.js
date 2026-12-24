@@ -36,7 +36,7 @@ import { teamReplaceDict } from "./commandGlobals";
 import { excelToDate } from "./scriptUtils/eidtStatsUtils";
 import { analyzeFileToDatabase, repack } from "./UESaveHandler";
 import { fetchRegulationsData, updateRegulations } from "./scriptUtils/regulationsUtils.js";
-import { cleanupBrokenInboxMessages, deleteProblematicTriggers, editFreezeDevelopment, isFreezeDevelopmentActive, normalizeFreezeDevelopment } from "./scriptUtils/triggerUtils.js";
+import { cleanupBrokenInboxMessages, deleteProblematicTriggers, editFreezeDevelopment, isFreezeDevelopmentActive, findOriginalFreeze } from "./scriptUtils/triggerUtils.js";
 import { createDraftStaff, fetchCountryLocaleWithFace, fetchRandomDraftForename, fetchRandomStaffAttributes, fetchRandomStaffDraft } from "./scriptUtils/createStaffUtils.js";
 import { buildFaceGalleryEntries } from "./scriptUtils/faceUtils.js";
 import { fetchCurrentWeekendSetup, optimiseCurrentWeekendSetup } from "./scriptUtils/setupUtils.js";
@@ -47,10 +47,11 @@ import initSqlJs from 'sql.js';
 import { combined_dict, loadSaveTracks } from "../frontend/config";
 
 // The freeze trigger reverts changes to AI design progress and dates, so manual edits lift the freeze
-// while they run and restore it afterwards.
+// while they run and restore it afterwards. The original editor's freeze would put every edited stat
+// back, so after an edit this app's own freeze stands in its place (the page says so on opening).
 function editWithFreezeDevelopmentRefresh(edit) {
   const isFrozen = isFreezeDevelopmentActive();
-  if (isFrozen) editFreezeDevelopment(0);
+  if (isFrozen || findOriginalFreeze()) editFreezeDevelopment(0);
   try {
     return edit();
   }
@@ -581,7 +582,6 @@ const workerCommands = {
     postMessage({ responseMessage: "Game edition", content: isGame22 ? "22" : yearData[0] });
 
     checkCustomTables(yearData[0]);
-    normalizeFreezeDevelopment();
 
     if (yearData[1] !== null) {
       setGlobals({ createTeam: true });
@@ -614,6 +614,14 @@ const workerCommands = {
     }
 
     postBrokenInboxCleanup(postMessage, inboxCleanupResult);
+
+    if (findOriginalFreeze() === "frozen") {
+      postMessage({
+        responseMessage: "Original freeze found",
+        noti_msg: "This save has the original editor's development freeze. It stays until you edit a car or the save's settings; then this app's freeze replaces it.",
+        noti_type: "error"
+      });
+    }
 
     const staff = fetchStaff(yearData[0]);
     postMessage({ responseMessage: "Staff fetched", content: staff });

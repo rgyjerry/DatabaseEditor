@@ -621,3 +621,38 @@ test("a custom engine no team uses changes no car", { skip }, async () => {
   db.run(`UPDATE Custom_Engine_Allocations SET engineId = 901 WHERE teamId = 6`);
   assert.match(notice(await send("test engine", { 10: "91" })), /^Updated the custom engines, in the cars of [^,]+$/);
 });
+
+/* ---- The original editor's development freeze ---------------------------------------------------- */
+
+// Its main parts, as version 3.6 of the original editor stores them in a save
+function addOriginalFreeze(db) {
+  for (const [name] of db.rows(`SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'freeze_development%'`)) db.run(`DROP TRIGGER ${name}`);
+  db.run(`CREATE TABLE Custom_Frozen_Car_Development (TeamID INTEGER, PartType INTEGER, PartStat INTEGER, Value decimal(8, 4), UnitValue decimal(8, 4),
+    PRIMARY KEY (TeamID, PartType, PartStat))`);
+  db.run(`INSERT OR IGNORE INTO Custom_Frozen_Car_Development SELECT d.TeamID, d.PartType, s.PartStat, s.Value, s.UnitValue
+    FROM Parts_Designs d JOIN Parts_Designs_StatValues s ON s.DesignID = d.DesignID WHERE d.PartType BETWEEN 3 AND 8 ORDER BY d.DesignID DESC`);
+  const body = `WHEN EXISTS (SELECT 1 FROM Parts_Designs d JOIN Custom_Frozen_Car_Development f ON f.TeamID = d.TeamID AND f.PartType = d.PartType
+      AND f.PartStat = NEW.PartStat WHERE d.DesignID = NEW.DesignID AND NEW.Value != f.Value)
+    BEGIN UPDATE Parts_Designs_StatValues SET Value = (SELECT f.Value FROM Parts_Designs d JOIN Custom_Frozen_Car_Development f ON f.TeamID = d.TeamID
+      AND f.PartType = d.PartType AND f.PartStat = NEW.PartStat WHERE d.DesignID = NEW.DesignID) WHERE DesignID = NEW.DesignID AND PartStat = NEW.PartStat; END`;
+  db.run(`CREATE TRIGGER freeze_development AFTER INSERT ON Parts_Designs_StatValues ${body}`);
+  db.run(`CREATE TRIGGER freeze_development_stats_update AFTER UPDATE OF Value ON Parts_Designs_StatValues ${body}`);
+}
+
+test("opening a save keeps the original editor's freeze and says so; a car edit replaces it", { skip }, async () => {
+  const db = await open();
+  addOriginalFreeze(db);
+  const freeze = () => db.rows(`SELECT name, tbl_name FROM sqlite_master WHERE name LIKE 'freeze_development%' OR name = 'Custom_Frozen_Car_Development' ORDER BY name`);
+  const original = freeze();
+  assert.equal(original.length, 3);
+
+  const opened = await edit("saveSelected");
+  assert.match(notice(opened), /has the original editor's development freeze\. It stays until you edit a car/);
+  assert.deepEqual(freeze(), original);
+
+  await edit("setTeamOverallPerformance", { teamID: "6", teamName: "Williams", overall: 40 });
+  assert.deepEqual(freeze(), [["freeze_development", "Parts_Designs"]], "this app's freeze, and nothing left of the other");
+  const second = await edit("setTeamOverallPerformance", { teamID: "6", teamName: "Williams", overall: 40 });
+  assert.match(notice(second), /to 40\.00% \((39\.9|40\.0)\d% applied\)/, "the edit wasn't put back");
+  assert.doesNotMatch(notice(await edit("saveSelected")), /original editor's/);
+});

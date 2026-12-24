@@ -695,24 +695,23 @@ export function isFreezeDevelopmentActive() {
   );
 }
 
-// Saves frozen by upstream's editor use a stats snapshot that still lets AI teams build parts.
-// Convert them to this app's design-work freeze, and drop any leftover upstream triggers or table.
-export function normalizeFreezeDevelopment() {
+/**
+ * What a save holds of the original editor's own freeze (3.6.x), which keeps a snapshot of the AI
+ * cars' stats but still lets AI teams build parts: "frozen", "leftover" (parts of a freeze that is
+ * off) or null.
+ */
+export function findOriginalFreeze() {
   const freezeTable = queryDB(
     "SELECT tbl_name FROM sqlite_master WHERE type='trigger' AND name='freeze_development'",
     [], 'singleValue'
   );
-  const hasUpstreamParts = !!queryDB(
+  const hasOriginalParts = !!queryDB(
     `SELECT name FROM sqlite_master
      WHERE (type='trigger' AND name LIKE 'freeze_development_%')
         OR (type='table' AND name='Custom_Frozen_Car_Development')
      LIMIT 1`,
     [], 'singleValue'
   );
-
-  if (freezeTable === "Parts_Designs" && !hasUpstreamParts) return "unchanged";
-  if (!freezeTable && !hasUpstreamParts) return "unchanged";
-
-  editFreezeDevelopment(freezeTable ? 1 : 0);
-  return freezeTable ? "converted" : "cleaned";
+  if (freezeTable && (freezeTable !== "Parts_Designs" || hasOriginalParts)) return "frozen";
+  return hasOriginalParts ? "leftover" : null;
 }
