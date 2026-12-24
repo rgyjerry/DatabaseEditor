@@ -572,3 +572,52 @@ test("a repair fits only a sound spare, or makes a new part", { skip }, async ()
   assert.deepEqual(car.fitted().slice(1), [1, 1, 0], "a new part, when no spare is sound");
   assert.ok(car.fitted()[0] > car.highest + 5);
 });
+
+/* ---- Engines ------------------------------------------------------------------------------------ */
+
+test("an engine edit writes what was changed, and names every team it reaches", { skip }, async () => {
+  const db = await open();
+  const { fetchEngines } = await import(SRC("backend/scriptUtils/dbUtils.js"));
+  const { combined_dict } = await import(SRC("frontend/config.js"));
+  // The page sends all four manufacturers, to one decimal
+  const page = () => Object.fromEntries(fetchEngines()[0].filter(([id]) => id <= 10)
+    .map(([id, stats]) => [id, Object.fromEntries(Object.entries(stats).map(([stat, value]) => [stat, value.toFixed(1)]))]));
+  db.run(`UPDATE Custom_Engines_Stats SET unitValue = 83.4567 WHERE designId = 1 AND partStat = 10`);
+  let before = contents(db);
+  const same = await edit("editEngine", { engines: page() });
+  assert.equal(notice(same), "The manufacturers' engines already had these stats");
+  assert.deepEqual(changedTables(before, contents(db)), []);
+
+  const engine = db.one(`SELECT engineId FROM Custom_Engine_Allocations WHERE teamId <= 10 GROUP BY engineId ORDER BY COUNT(*) DESC, engineId LIMIT 1`);
+  const teams = db.rows(`SELECT teamId FROM Custom_Engine_Allocations WHERE engineId = ? AND teamId <= 10 ORDER BY teamId`, [engine]).map((row) => row[0]);
+  assert.ok(teams.length > 1);
+  const engines = page();
+  engines[engine][18] = "71.3";
+  const powerOf = () => db.rows(`SELECT d.TeamID, d.PartType, s.PartStat, s.Value, s.UnitValue FROM Parts_Designs d
+    JOIN Parts_Designs_StatValues s ON s.DesignID = d.DesignID WHERE d.PartType <= 2 AND d.TeamID <= 10 ORDER BY 1, 2, 3`);
+  const old = powerOf();
+  const message = notice(await edit("editEngine", { engines }));
+  assert.equal(message, `Updated the manufacturers' engines, in the cars of ${teams.map((team) => combined_dict[team]).join(", ")}`);
+  const changed = powerOf().filter((row, i) => JSON.stringify(row) !== JSON.stringify(old[i]));
+  assert.deepEqual(changed.map(([team, partType, stat, , unitValue]) => [team, partType, stat, unitValue]), teams.map((team) => [team, 1, 15, 71.3]),
+    "only the ERS, and only of the teams named");
+  assert.equal(db.one(`SELECT unitValue FROM Custom_Engines_Stats WHERE designId = 1 AND partStat = 10`), 83.4567, "a value that wasn't typed keeps its decimals");
+
+  before = contents(db);
+  await edit("editEngine", { engines });
+  assert.deepEqual(changedTables(before, contents(db)), [], "the same edit again changes nothing");
+  engines[engine][10] = "fast";
+  await refused(db, "editEngine", { engines }, /enter a number of at least 0/);
+  await refused(db, "editEngine", { engines: { 777: { 10: 80 } } }, /Engine 777 doesn't exist/);
+});
+
+test("a custom engine no team uses changes no car", { skip }, async () => {
+  const db = await open();
+  const stats = { 6: "70.0", 10: "90.0", 11: "75.0", 12: "77.0", 14: "70.0", 18: "60.0", 19: "61.0" };
+  const send = (name, changes = {}) => edit("customEngines", { enginesData: { 901: { name, stats: { ...stats, ...changes } } } });
+  assert.equal(notice(await send("test engine")), "Updated the custom engines; no team uses the ones changed");
+  assert.equal(db.one(`SELECT Name FROM Custom_Engines_List WHERE engineId = 901`), "Test engine");
+  assert.equal(notice(await send("test engine")), "The custom engines already had these stats");
+  db.run(`UPDATE Custom_Engine_Allocations SET engineId = 901 WHERE teamId = 6`);
+  assert.match(notice(await send("test engine", { 10: "91" })), /^Updated the custom engines, in the cars of [^,]+$/);
+});

@@ -2,8 +2,8 @@ import {
   fetchSeasonResults, fetchEventsFrom, fetchTeamsStandings,
   fetchTeamsStandingsWithPositionChange,
   fetchDrivers, fetchStaff, fetchEngines, fetchYear, fetchDriverNumbers, checkCustomTables, checkYearSave,
-  fetchOneDriverSeasonResults, fetchOneTeamSeasonResults, fetchEventsDoneFrom, updateCustomEngines, fetchDriversPerYear, fetchDriverContracts,
-  editEngines, updateCustomConfig, fetchCustomConfig, updateTeamLogos,
+  fetchOneDriverSeasonResults, fetchOneTeamSeasonResults, fetchEventsDoneFrom, planEngineEdit, applyEngineEdit, fetchDriversPerYear, fetchDriverContracts,
+  updateCustomConfig, fetchCustomConfig, updateTeamLogos,
   fetch2025ModData, check2025ModCompatibility,
   fetchPointsRegulations,
   fetchSessionResults,
@@ -95,6 +95,15 @@ function describeOverallTargets(targets, results, mode) {
     ? [`${target.teamName} reached ${results[i].achieved.toFixed(2)}% instead of ${results[i].requested.toFixed(2)}%`] : []);
   const done = changed ? `Changed the ${OVERALL_MODES[mode]} of ${changed} team${changed === 1 ? "" : "s"}` : `Every team already had its ${OVERALL_MODES[mode]}`;
   return [done, ...missed].join("; ");
+}
+
+/** Edits engines and says which teams' cars that changed: a supplier's engine is in several. */
+function editEngineStats(engines, label) {
+  const plan = planEngineEdit(engines);
+  if (!plan.length) return `The ${label} already had these stats`;
+  snapshotEnginePowerProgression(plan.map(({ engineId }) => engineId), 'pre_engine_edit');
+  const teams = applyEngineEdit(plan).map((teamID) => combined_dict[teamID]);
+  return teams.length ? `Updated the ${label}, in the cars of ${teams.join(", ")}` : `Updated the ${label}; no team uses the ones changed`;
 }
 
 function getCustomDriverSeasonPoints(driver) {
@@ -718,11 +727,10 @@ const workerCommands = {
     postMessage({ responseMessage: "H2HDriver fetched", content: h2hDrivers });
   },
   customEngines: (data, postMessage) => {
-    snapshotEnginePowerProgression(Object.keys(data?.enginesData || {}), 'pre_engine_edit');
-    updateCustomEngines(data.enginesData);
+    const message = editEngineStats(data.enginesData, "custom engines");
     postMessage({
       responseMessage: "Custom engines updated",
-      noti_msg: "Successfully updated the custom engines",
+      noti_msg: message,
       isEditCommand: true,
       unlocksDownload: true
     });
@@ -1243,11 +1251,11 @@ const workerCommands = {
   },
   editEngine: (data, postMessage) => {
     const globals = getGlobals();
-    snapshotEnginePowerProgression(Object.keys(data?.engines || {}), 'pre_engine_edit');
-    editEngines(data.engines)
+    const engines = Object.fromEntries(Object.entries(data.engines || {}).map(([engineId, stats]) => [engineId, { stats }]));
+    const message = editEngineStats(engines, "manufacturers' engines");
     postMessage({
       responseMessage: "Engines updated",
-      noti_msg: "Successfully edited all engines performance",
+      noti_msg: message,
       isEditCommand: true,
       unlocksDownload: true
     });

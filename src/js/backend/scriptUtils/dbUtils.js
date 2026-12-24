@@ -5,6 +5,7 @@ import { getMetadata, queryDB } from "../dbManager.js";
 import { getGlobals } from "../commandGlobals.js";
 import { customColors, default_dict, defaultColors, combined_dict, races_names, countries_data } from "../../frontend/config.js";
 import { buildFacePath } from "./faceUtils.js";
+import { checkNumber, checkWhole, isShownValue } from "./editChecks.js";
 
 const _standingsCache = new Map();
 
@@ -3962,58 +3963,54 @@ export function insertDefualtEnginesData(list, stats, allocations, customSave, e
 
 }
 
-export function updateCustomEngines(engineData) {
-  for (let engineId in engineData) {
-    const nameCapitalized = engineData[engineId].name.charAt(0).toUpperCase() + engineData[engineId].name.slice(1);
-    queryDB(`INSERT OR REPLACE INTO Custom_Engines_List (engineId, Name) VALUES (?, ?)`, [engineId, nameCapitalized], 'run');
-    for (let stat in engineData[engineId].stats) {
-      const untiValue = engineData[engineId].stats[stat];
-      const value = engine_unitValueToValue[stat](untiValue);
-      if (parseInt(stat) !== 18 && parseInt(stat) !== 19) {
-        queryDB(`INSERT OR REPLACE INTO Custom_Engines_Stats (engineId, designId, partStat, Value, unitValue)
-            VALUES (?, ?, ?, ?, ?)`, [engineId, engineId, stat, value, untiValue], 'run');
-      }
-      else if (parseInt(stat) === 18) {
-        let designId = parseInt(engineId) + 1;
-        queryDB(`INSERT OR REPLACE INTO Custom_Engines_Stats (engineId, designId, partStat, Value, unitValue)
-            VALUES (?, ?, ?, ?, ?)`, [engineId, designId, 15, value, untiValue], 'run');
-      }
-      else if (parseInt(stat) === 19) {
-        let designId = parseInt(engineId) + 2;
-        queryDB(`INSERT OR REPLACE INTO Custom_Engines_Stats (engineId, designId, partStat, Value, unitValue)
-            VALUES (?, ?, ?, ?, ?)`, [engineId, designId, 15, value, untiValue], 'run');
-      }
-    }
-    updateTeamsSuppliedByEngine(engineId, engineData[engineId].stats);
-
-  }
-  markCustomEnginesEdited();
+// The Engines page's stats: 18 is the ERS and 19 the gearbox, each kept as stat 15 of its own
+// design (engineId + 1 and engineId + 2); the others belong to the engine itself.
+function engineStatSlot(engineId, stat) {
+  const offset = { 18: 1, 19: 2 }[stat] ?? 0;
+  return { designId: Number(engineId) + offset, partStat: offset ? 15 : Number(stat) };
 }
 
-export function editEngines(engineData) {
-  for (let engineId in engineData) {
-    for (let stat in engineData[engineId]) {
-      const untiValue = engineData[engineId][stat];
-      const value = engine_unitValueToValue[stat](untiValue);
-      if (parseInt(stat) !== 18 && parseInt(stat) !== 19) {
-        queryDB(`INSERT OR REPLACE INTO Custom_Engines_Stats (engineId, designId, partStat, Value, unitValue)
-            VALUES (?, ?, ?, ?, ?)`, [engineId, engineId, stat, value, untiValue], 'run');
-      }
-      else if (parseInt(stat) === 18) {
-        let designId = parseInt(engineId) + 1;
-        queryDB(`INSERT OR REPLACE INTO Custom_Engines_Stats (engineId, designId, partStat, Value, unitValue)
-            VALUES (?, ?, ?, ?, ?)`, [engineId, designId, 15, value, untiValue], 'run');
-      }
-      else if (parseInt(stat) === 19) {
-        let designId = parseInt(engineId) + 2;
-        queryDB(`INSERT OR REPLACE INTO Custom_Engines_Stats (engineId, designId, partStat, Value, unitValue)
-            VALUES (?, ?, ?, ?, ?)`, [engineId, designId, 15, value, untiValue], 'run');
-      }
+/**
+ * What an edit of engines changes, checked and before anything is written: for each engine the
+ * stats that differ from the save's, and its new name if a custom engine gets one. The page sends
+ * every engine, as shown to one decimal, so a value that only shows the stored one isn't a change.
+ * engines: { engineId: { stats: { stat: unitValue }, name? } }
+ */
+export function planEngineEdit(engines) {
+  const plan = [];
+  for (const [id, { stats, name }] of Object.entries(engines || {})) {
+    const engineId = checkWhole(id, { label: "Engine", min: 1 });
+    const storedName = queryDB(`SELECT Name FROM Custom_Engines_List WHERE engineId = ?`, [engineId], 'singleValue');
+    if (name === undefined && !storedName) throw new Error(`Engine ${id} doesn't exist`);
+    const label = name || storedName;
+    const changed = {};
+    for (const [stat, typed] of Object.entries(stats || {})) {
+      if (!Object.hasOwn(engine_unitValueToValue, stat)) throw new Error(`${label}: ${stat} isn't an engine stat`);
+      const unitValue = checkNumber(typed, { label: `${label} engine`, min: 0 });
+      const { designId, partStat } = engineStatSlot(engineId, stat);
+      const stored = queryDB(`SELECT unitValue FROM Custom_Engines_Stats WHERE designId = ? AND partStat = ?`, [designId, partStat], 'singleValue');
+      if (!isShownValue(unitValue, stored, 1)) changed[stat] = unitValue;
     }
-    updateTeamsSuppliedByEngine(engineId, engineData[engineId]);
-
+    const newName = name && name.toLowerCase() !== storedName?.toLowerCase() ? name.charAt(0).toUpperCase() + name.slice(1) : null;
+    if (newName || Object.keys(changed).length) plan.push({ engineId, stats: changed, newName });
   }
-  markCustomEnginesEdited();
+  return plan;
+}
+
+/** Writes a planned edit of engines. Returns the ids of the teams whose cars it changed. */
+export function applyEngineEdit(plan) {
+  const teams = new Set();
+  for (const { engineId, stats, newName } of plan) {
+    if (newName) queryDB(`INSERT OR REPLACE INTO Custom_Engines_List (engineId, Name) VALUES (?, ?)`, [engineId, newName], 'run');
+    for (const [stat, unitValue] of Object.entries(stats)) {
+      const { designId, partStat } = engineStatSlot(engineId, stat);
+      queryDB(`INSERT OR REPLACE INTO Custom_Engines_Stats (engineId, designId, partStat, Value, unitValue)
+          VALUES (?, ?, ?, ?, ?)`, [engineId, designId, partStat, engine_unitValueToValue[stat](unitValue), unitValue], 'run');
+    }
+    if (Object.keys(stats).length) updateTeamsSuppliedByEngine(engineId, stats).forEach((team) => teams.add(team));
+  }
+  if (plan.length) markCustomEnginesEdited();
+  return [...teams].sort((a, b) => a - b);
 }
 
 export function check2025ModCompatibility(year_version) {
@@ -4086,33 +4083,20 @@ function createSeasonModTable(tableName, defaultKeys) {
 }
 
 
-export function updateTeamsSuppliedByEngine(engineId, stats) {
-  const teamsSupplied = queryDB(`SELECT teamID FROM Custom_Engine_Allocations WHERE engineId = ?`, [engineId], 'allRows');
-  teamsSupplied.forEach(team => {
-    const teamEngineId = queryDB(`SELECT DesignID FROM Parts_Designs WHERE TeamID = ? AND PartType = 0`, [team[0]], 'singleValue');
-    const teamERSId = queryDB(`SELECT DesignID FROM Parts_Designs WHERE TeamID = ? AND PartType = 1`, [team[0]], 'singleValue');
-    const teamGearboxId = queryDB(`SELECT DesignID FROM Parts_Designs WHERE TeamID = ? AND PartType = 2`, [team[0]], 'singleValue');
-    for (let stat in stats) {
-      if (parseInt(stat) < 18) {
-        const untiValue = stats[stat];
-        const value = engine_unitValueToValue[stat](untiValue);
-        queryDB(`UPDATE Parts_Designs_StatValues SET Value = ?, UnitValue = ? WHERE DesignID = ? AND PartStat = ?`, [value, untiValue, teamEngineId, stat], 'run');
-      }
-
+/** Gives an engine's new stats to every team it supplies. Returns the teams that have a car. */
+function updateTeamsSuppliedByEngine(engineId, stats) {
+  const teams = (queryDB(`SELECT teamId FROM Custom_Engine_Allocations WHERE engineId = ?`, [engineId], 'allRows') || []).map((row) => Number(row[0]));
+  return teams.filter((teamId) => {
+    const designs = [0, 1, 2].map((partType) =>
+      queryDB(`SELECT DesignID FROM Parts_Designs WHERE TeamID = ? AND PartType = ?`, [teamId, partType], 'singleValue'));
+    if (designs[0] === null || designs[0] === undefined) return false;
+    for (const [stat, unitValue] of Object.entries(stats)) {
+      const { designId, partStat } = engineStatSlot(0, stat);
+      queryDB(`UPDATE Parts_Designs_StatValues SET Value = ?, UnitValue = ? WHERE DesignID = ? AND PartStat = ?`,
+        [engine_unitValueToValue[stat](unitValue), unitValue, designs[designId], partStat], 'run');
     }
-    if (Object.hasOwn(stats, 18)) {
-      const unitValueERS = stats[18];
-      const valueERS = engine_unitValueToValue[18](unitValueERS);
-      queryDB(`UPDATE Parts_Designs_StatValues SET Value = ?, UnitValue = ? WHERE DesignID = ? AND PartStat = 15`, [valueERS, unitValueERS, teamERSId], 'run');
-    }
-    if (Object.hasOwn(stats, 19)) {
-      const unitValueGearbox = stats[19];
-      const valueGearbox = engine_unitValueToValue[19](unitValueGearbox);
-      queryDB(`UPDATE Parts_Designs_StatValues SET Value = ?, UnitValue = ? WHERE DesignID = ? AND PartStat = 15`, [valueGearbox, unitValueGearbox, teamGearboxId], 'run');
-    }
+    return true;
   });
-
-
 }
 
 const EDITOR_TEAM_KEYS = ['ferrari', 'mclaren', 'redbull', 'mercedes', 'alpine', 'williams', 'haas', 'alphatauri', 'alfa', 'aston'];
