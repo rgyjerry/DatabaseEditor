@@ -460,11 +460,15 @@ function runRepairBeforeExport(name, repair) {
   }
 }
 
-function postRepairWarnings(failed, postMessage) {
-  if (!failed.length) return;
+function postExportWarnings(failed, checksumWritten, postMessage) {
+  const warnings = [
+    failed.length && `Exported without the ${failed.join(" and ")}, which failed on this save.`,
+    !checksumWritten && "This save's header has no checksum where the editor expects it, so the header was left as it was.",
+  ].filter(Boolean);
+  if (!warnings.length) return;
   postMessage({
     responseMessage: "Export warning",
-    noti_msg: `Exported without the ${failed.join(" and ")}, which failed on this save.`,
+    noti_msg: warnings.join(" "),
     noti_type: "error"
   });
 }
@@ -525,7 +529,7 @@ const workerCommands = {
     const result = repack(getDatabase(), getMetadata());
 
     postMessage({ responseMessage: "Database exported", content: result });
-    postRepairWarnings(failed, postMessage);
+    postExportWarnings(failed, result.checksumWritten, postMessage);
   },
   panicDownload: async (data, postMessage) => {
     // The rescue export: only remove the editor's problem triggers, then write the save as it is.
@@ -536,7 +540,7 @@ const workerCommands = {
     const result = repack(getDatabase(), getMetadata());
 
     postMessage({ responseMessage: "Database exported", content: result });
-    postRepairWarnings(failed, postMessage);
+    postExportWarnings(failed, result.checksumWritten, postMessage);
   },
 
   yearSelected: (data, postMessage) => {

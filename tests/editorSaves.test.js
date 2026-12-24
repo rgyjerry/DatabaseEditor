@@ -6,12 +6,14 @@
 //   F1DB_TEST_SAVE=/path/to/copy/of/save1.sav npm test
 
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 const { pathToFileURL } = require("node:url");
+const zlib = require("node:zlib");
 const initSqlJs = require("sql.js");
 
 const { unpackSave, snapshot, differences } = require("./support/saveFile.js");
@@ -110,7 +112,34 @@ test("an export over an existing save keeps it as <name>.bak, and stops if it ca
   assert.deepEqual(fs.readdirSync(dir).sort(), ["save1.sav", "save1.sav.bak"]);
 });
 
+test("the checksum is the MD5 the game uses", async () => {
+  const { md5Hex } = await import(SRC("backend/md5.js"));
+  for (const length of [0, 1, 55, 56, 57, 63, 64, 65, 119, 120, 1000, 1 << 20]) {
+    const bytes = crypto.randomBytes(length + 3).subarray(3); // not aligned to four bytes
+    assert.equal(md5Hex(bytes), crypto.createHash("md5").update(bytes).digest("hex"), `${length} bytes`);
+  }
+});
+
 /* ---- With a save ------------------------------------------------------------------------------ */
+
+const md5 = (bytes) => crypto.createHash("md5").update(bytes).digest("hex");
+
+/** The main database's checksum in a save's header, and where it is. */
+function headerChecksum(header) {
+  const text = header.toString("latin1");
+  const name = text.indexOf("Checksum\0");
+  const at = text.slice(name).search(/[0-9a-f]{32}\0/) + name;
+  return { at, value: text.slice(at, at + 32) };
+}
+
+/** An export's header is the save's own, with the checksum of the database it now holds. */
+function assertHeader(original, exported) {
+  const { at, value } = headerChecksum(original.header);
+  assert.equal(headerChecksum(exported.header).value, md5(exported.database), "the checksum matches the database");
+  const wanted = Buffer.from(original.header);
+  wanted.write(md5(exported.database), at, "latin1");
+  assert.ok(wanted.equals(exported.header), `header bytes, besides the checksum ${value}`);
+}
 
 const query = async () => (await import(SRC("backend/dbManager.js"))).queryDB;
 
@@ -122,10 +151,74 @@ test("loading and exporting a save without opening it changes nothing", { skip: 
 
   const a = unpackSave(original);
   const b = unpackSave(exported);
-  assert.ok(a.header.equals(b.header), "header bytes");
+  assertHeader(a, b);
   assert.ok(a.part2.equals(b.part2) && a.part3.equals(b.part3), "the two other parts");
   assert.deepEqual(differences(snapshot(SQL, a.database), snapshot(SQL, b.database)),
     { addedEntries: [], removedEntries: [], changedTables: [] });
+});
+
+/** Puts a save's parts back together, as the game's own files have them. */
+function packSave({ header, database, part2, part3 }, extra = Buffer.alloc(0)) {
+  const compressed = zlib.deflateSync(Buffer.concat([database, part2, part3, extra]), { level: 1 });
+  const sizes = Buffer.alloc(16);
+  [compressed.length, database.length, part2.length, part3.length].forEach((size, i) => sizes.writeInt32LE(size, i * 4));
+  return Buffer.concat([header, sizes, compressed]);
+}
+const load = (bytes) => worker.send("loadDB", { file: { name: "test.sav", bytes } });
+
+test("an export writes the right checksum over an old one", { skip: NO_SAVE }, async () => {
+  const parts = unpackSave(fs.readFileSync(TEST_SAVE));
+  const header = Buffer.from(parts.header);
+  header.write("0".repeat(32), headerChecksum(header).at, "latin1");
+  await load(packSave({ ...parts, header }));
+  const replies = await worker.send("exportSave", {});
+  assert.ok(!replies.some((reply) => reply.error || reply.noti_msg), "no warning");
+  const exported = unpackSave(Buffer.from(replies.find((reply) => reply.content?.finalData).content.finalData));
+  assertHeader(parts, exported);
+});
+
+test("a header without a checksum in its place is left alone, and the message says so", { skip: NO_SAVE }, async () => {
+  const parts = unpackSave(fs.readFileSync(TEST_SAVE));
+  const { at } = headerChecksum(parts.header);
+  const renamed = Buffer.from(parts.header);
+  renamed.write("Checksun", renamed.indexOf("Checksum\0"), "latin1");
+  const notHex = Buffer.from(parts.header);
+  notHex.write("zz", at, "latin1");
+  for (const header of [renamed, notHex]) {
+    await load(packSave({ ...parts, header }));
+    const replies = await worker.send("exportSave", {});
+    assert.match(replies.find((reply) => reply.noti_msg).noti_msg, /no checksum where the editor expects it, so the header was left/);
+    const exported = unpackSave(Buffer.from(replies.find((reply) => reply.content?.finalData).content.finalData));
+    assert.ok(exported.header.equals(header));
+  }
+});
+
+test("a save with data the editor doesn't know isn't exported", { skip: NO_SAVE }, async () => {
+  const parts = unpackSave(fs.readFileSync(TEST_SAVE));
+  for (const bytes of [packSave(parts, Buffer.from("more")), Buffer.concat([packSave(parts), Buffer.from("more")])]) {
+    await load(bytes);
+    const replies = await worker.send("exportSave", {});
+    assert.ok(!replies.some((reply) => reply.content?.finalData), "no file");
+    assert.match(replies.find((reply) => reply.error).error, /doesn't know and would lose, so nothing was exported/);
+  }
+});
+
+test("an export that doesn't read back the same is stopped", { skip: NO_SAVE }, async (t) => {
+  await load(fs.readFileSync(TEST_SAVE));
+  const pako = (await import("pako")).default;
+  const { deflate } = pako;
+  t.after(() => { pako.deflate = deflate; });
+  for (const command of ["exportSave", "panicDownload"]) {
+    pako.deflate = (data) => {
+      const damaged = Buffer.from(data);
+      damaged[damaged.length >> 1] ^= 1;
+      return deflate(damaged, { level: 1 });
+    };
+    const replies = await worker.send(command, {});
+    assert.ok(!replies.some((reply) => reply.content?.finalData), "no file");
+    assert.match(replies.find((reply) => reply.error).error, /didn't read back the same \(its contents\), so nothing was exported/);
+    pako.deflate = deflate;
+  }
 });
 
 test("opening a save in the editor and exporting it adds only the editor's own tables", { skip: NO_SAVE }, async () => {
@@ -140,7 +233,7 @@ test("opening a save in the editor and exporting it adds only the editor's own t
   const exported = await worker.exportSave();
   const a = unpackSave(original);
   const b = unpackSave(exported);
-  assert.ok(a.header.equals(b.header), "header bytes");
+  assertHeader(a, b);
   const diff = differences(snapshot(SQL, a.database), snapshot(SQL, b.database));
   assert.deepEqual(diff.removedEntries, []);
   assert.deepEqual(diff.changedTables, [], "every game table keeps its rows");

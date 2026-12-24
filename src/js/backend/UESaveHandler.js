@@ -1,6 +1,7 @@
 import { Gvas, Serializer } from "./UESaveTool";
 import pako from "pako";
 import { Buffer } from "buffer";
+import { md5Hex } from "./md5.js";
 
 export const parseGvasProps = (Properties) => {
   const careerSaveMetadata = {};
@@ -63,6 +64,8 @@ export const analyzeFileToDatabase = async (file, SQL) => {
         const compressedData = serial.read(total_size);
         const output = pako.inflate(compressedData);
         const databaseFile = output.slice(0, size_1);
+        // Bytes the editor doesn't know: an export would lose them, so repack refuses then
+        const unknownBytes = output.length !== size_1 + size_2 + size_3 || serial.tell !== serial.Data.length;
 
 
         const text = new TextDecoder().decode(databaseFile.slice(0, 16));
@@ -80,6 +83,7 @@ export const analyzeFileToDatabase = async (file, SQL) => {
           gameVersionWithBuild,
 
           databaseFile,
+          unknownBytes,
 
           gvasMeta,
           gvasHeader: Header, // read-only
@@ -108,7 +112,68 @@ export const analyzeFileToDatabase = async (file, SQL) => {
   });
 }
 
-export const repack = (db, metadata, overwrite = false) => {
+/**
+ * The header's checksum of the main database (an MD5), or null when this header has none where
+ * the game's saves keep it.
+ */
+const findChecksum = (gvasMeta) => {
+  const properties = gvasMeta.Properties?.Properties?.find((property) => property.Name === "MetaData")?.Properties?.[0]?.Properties;
+  const checksums = Array.isArray(properties) ? properties.filter((property) => property.Name === "Checksum") : [];
+  const [checksum] = checksums;
+  return checksums.length === 1 && checksum.Type === "StrProperty" && /^[0-9a-f]{32}$/i.test(checksum.Property) ? checksum : null;
+};
+
+const sameBytes = (a, b) => a.length === b.length && Buffer.compare(Buffer.from(a), Buffer.from(b)) === 0;
+
+/**
+ * Reads the finished file from its bytes alone, as the game would, and throws when anything in
+ * it isn't what was meant to be written.
+ */
+const checkRepacked = (finalData, { gvasMeta, parts, Database, tables }) => {
+  const fail = (what) => { throw new Error(`The new save didn't read back the same (${what}), so nothing was exported.`); };
+  const serial = new Serializer(Buffer.from(finalData));
+  const header = new Gvas().deserialize(serial);
+  if (JSON.stringify(header) !== JSON.stringify(gvasMeta)) fail("its header");
+  const zero = serial.readInt32();
+  const compressedSize = serial.readInt32();
+  const sizes = [serial.readInt32(), serial.readInt32(), serial.readInt32()];
+  if (zero !== 0 || serial.tell + compressedSize !== finalData.length) fail("its length");
+  if (sizes.some((size, i) => size !== parts[i].length)) fail("its sizes");
+
+  const output = pako.inflate(serial.read(compressedSize));
+  if (output.length !== sizes[0] + sizes[1] + sizes[2]) fail("its contents");
+  let start = 0;
+  for (const part of parts) {
+    if (!sameBytes(output.subarray(start, start + part.length), part)) fail("its contents");
+    start += part.length;
+  }
+  const database = output.subarray(0, sizes[0]);
+  const checksum = findChecksum(header);
+  if (checksum && checksum.Property !== md5Hex(database)) fail("its checksum");
+
+  const reopened = new Database(database);
+  try {
+    if (reopened.exec("PRAGMA quick_check")[0]?.values[0][0] !== "ok") fail("its database");
+    if (JSON.stringify(countRows(reopened)) !== JSON.stringify(tables)) fail("its tables");
+  } finally {
+    reopened.close();
+  }
+};
+
+/** [table, rows] for every table of a database's main schema. */
+const countRows = (db) => (db.exec("SELECT name FROM main.sqlite_master WHERE type = 'table' ORDER BY name")[0]?.values ?? [])
+  .map(([name]) => [name, db.exec(`SELECT COUNT(*) FROM main."${name.replace(/"/g, '""')}"`)[0].values[0][0]]);
+
+/**
+ * Builds the .sav file of the open save, reads it back and returns it. checksumWritten is false
+ * when the header has no checksum where the game's saves keep it; the header is then left alone.
+ */
+export const repack = (db, metadata) => {
+  const { otherDatabases, gvasMeta } = metadata;
+  if (metadata.unknownBytes || otherDatabases.some(({ size, file }) => file.length !== size)) {
+    throw new Error("This save holds data the editor doesn't know and would lose, so nothing was exported.");
+  }
+
   // No PRAGMA optimize: it adds SQLite's statistics table (sqlite_stat1), which the game's
   // own saves never have.
   db.exec(`
@@ -117,44 +182,17 @@ export const repack = (db, metadata, overwrite = false) => {
     PRAGMA synchronous = OFF;
     VACUUM;
   `);
-  const db_data = db.export();
-  const db_size = db_data.length;
+  const tables = countRows(db);
+  const parts = [db.export(), ...otherDatabases.map(({ file }) => file)];
+  const checksum = findChecksum(gvasMeta);
+  if (checksum) checksum.Property = md5Hex(parts[0]);
 
-  const { otherDatabases, gvasMeta } = metadata;
-
-  const s1 = otherDatabases[0].size;
-  const s2 = otherDatabases[1].size;
-
-  const compressedData = new Buffer(db_size + s1 + s2);
-  compressedData.set(db_data, 0);
-  compressedData.set(otherDatabases[0].file, db_size);
-  compressedData.set(otherDatabases[1].file, db_size + s1);
-
-  const compressed = pako.deflate(compressedData, { level: 9 });
-  const compressed_size = compressed.length;
-
+  const compressed = pako.deflate(Buffer.concat(parts.map((part) => Buffer.from(part))), { level: 9 });
   const serialized = gvasMeta.serialize();
-  const meta_length = serialized.length;
+  const sizes = Buffer.alloc(16);
+  [compressed.length, ...parts.map((part) => part.length)].forEach((size, i) => sizes.writeInt32LE(size, i * 4));
+  const finalData = Buffer.concat([serialized, sizes, Buffer.from(compressed)]);
 
-  const check = new Gvas().deserialize(
-    new Serializer(Buffer.from(serialized))
-  );
-
-  if (JSON.stringify(gvasMeta) === JSON.stringify(check)) {
-    const finalData = new Buffer(meta_length + 16 + compressed_size);
-
-    finalData.set(serialized, 0);
-    finalData.writeInt32LE(compressed_size, meta_length);
-    finalData.writeInt32LE(db_size, meta_length + 4);
-    finalData.writeInt32LE(s1, meta_length + 8);
-    finalData.writeInt32LE(s2, meta_length + 12);
-    finalData.set(compressed, meta_length + 16);
-
-    return { finalData, metadata };
-  }
-
-  // alert() doesn't exist in the worker; an error reaches the page as a failed export
-  throw new Error("The save's header didn't read back the same after repacking, so nothing was exported.");
-
+  checkRepacked(finalData, { gvasMeta, parts, Database: db.constructor, tables });
+  return { finalData, metadata, checksumWritten: Boolean(checksum) };
 }
-
