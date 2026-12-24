@@ -133,6 +133,7 @@ function watchOtherPages() {
  * @param {() => Node[]} options.drawFacts            What stands under the choices; the game folder is added.
  * @param {() => object} options.actions              summary, hasChanges, canApply and canDiscard.
  * @param {() => object} options.request              What Apply asks for.
+ * @param {() => object | null} [options.warning]     A question to ask before Apply, for confirmModal.
  * @param {() => void} options.discard                Forgets the user's choices.
  * @param {(status, applied) => void} options.onStatus  After every answer, before the page is drawn.
  */
@@ -219,6 +220,8 @@ export function createGameSwitchPage(options) {
   }
 
   async function applyChanges() {
+    const warning = options.warning?.();
+    if (warning && !(await confirmModal(warning))) return;
     const request = options.request();
     outcome = null;
     showResult(await send(bridge.apply, request, "The editor keeps a copy of them until the next change.", { applying: true }), texts.done);

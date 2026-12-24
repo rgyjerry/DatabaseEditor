@@ -71,6 +71,8 @@ function crossOverBottlesDir({ home, env = {}, isPackaged }) {
  * @param {(set, name, sum) => boolean} kind.recognises Whether a file found in the folder is one of ours.
  * @param {() => object} kind.noState                   The page's part of the status when nothing can be read.
  * @param {(set, folder) => Promise<object>} kind.readState     The same, read from the folder. "set" may be null.
+ *                                      "folder" has list(), read(names) and, for a file elsewhere in the
+ *                                      game, sumOfGameFile(parts).
  * @param {object} options
  * @param {string} options.setDir       The set: manifest.json and files/.
  * @param {string} options.dataDir      The app's own folder for backups and the lock.
@@ -89,6 +91,7 @@ function createFileSwitch(kind, { setDir, dataDir, settingsDir = dataDir, bottle
   let changing = false;
   let queue = Promise.resolve();
   let lastQuestion = null;
+  const knownSums = new Map(); // Checksums of the game's large files, by path, size and date
 
   const lstatOrNull = async (target) => {
     try {
@@ -106,6 +109,33 @@ function createFileSwitch(kind, { setDir, dataDir, settingsDir = dataDir, bottle
       return await handle.readFile();
     } finally {
       await handle.close();
+    }
+  };
+
+  // The checksum of one of the game's own files, or null if it can't be read. The program is over
+  // 500 MB, so it is read in pieces, and again only when its size or date has changed.
+  const sumOfGameFile = async (gameDir, parts) => {
+    const target = path.join(gameDir, ...parts);
+    let handle = null;
+    try {
+      const { size, mtimeMs } = await fs.stat(target);
+      const known = knownSums.get(target);
+      if (known?.size === size && known.mtimeMs === mtimeMs) return known.sum;
+      handle = await fs.open(target, constants.O_RDONLY);
+      const hash = crypto.createHash("sha256");
+      const piece = Buffer.allocUnsafe(8 * 1024 * 1024);
+      for (;;) {
+        const { bytesRead } = await handle.read(piece, 0, piece.length, null);
+        if (bytesRead === 0) break;
+        hash.update(piece.subarray(0, bytesRead));
+      }
+      const sum = hash.digest("hex");
+      knownSums.set(target, { size, mtimeMs, sum });
+      return sum;
+    } catch {
+      return null;
+    } finally {
+      await handle?.close().catch(() => {});
     }
   };
 
@@ -686,6 +716,7 @@ function createFileSwitch(kind, { setDir, dataDir, settingsDir = dataDir, bottle
       Object.assign(result, await kind.readState(set, {
         list: () => listFolder(game),
         read: (names) => readFiles(game.folderDir, names),
+        sumOfGameFile: (parts) => sumOfGameFile(game.gameDir, parts),
       }));
     } catch (error) {
       Object.assign(result, kind.noState());

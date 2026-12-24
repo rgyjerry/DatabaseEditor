@@ -365,6 +365,12 @@ body.race-mods-open .save-button {
   color: var(--text-general);
 }
 
+.race-mods-facts .race-mods-program-warning {
+  color: var(--text-general);
+  padding-left: 10px;
+  border-left: 3px solid var(--rate-warning-color);
+}
+
 .race-mods-path {
   overflow-wrap: anywhere;
 }

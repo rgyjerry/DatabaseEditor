@@ -422,3 +422,69 @@ test("stops if the folder changes while the new files are being prepared", async
   assert.equal(result.code, "folder-changed");
   assert.deepEqual(world.mods(), { ...expectedFiles(ALL), "zzz_Realism_Faults_P.ucas": "newer version" });
 });
+
+/* ---- The game's program -------------------------------------------------------------------- */
+
+const PROGRAM = path.join("F1Manager24", "Binaries", "Win64", "F1Manager24.exe");
+const PROGRAMS = [
+  { sha256: sha256("made-up play program"), name: "Play program", requires: ["following"], note: "Made-up note." },
+  { sha256: sha256("made-up original"), name: "Original program", requires: [], note: "" },
+];
+
+test("the status names the installed program and the switches it needs", async (t) => {
+  const world = makeWorld(t);
+  const service = world.service();
+  assert.equal("program" in (await service.status()), false, "nothing is said when the set has no list of programs");
+
+  world.writeManifest({ ...world.manifest, programs: PROGRAMS });
+  const unknown = { known: false, name: "", requires: [], note: "" };
+  assert.deepEqual((await service.status()).program, unknown, "the program isn't there");
+  write(path.join(world.gameDir, PROGRAM), "made-up play program");
+  assert.deepEqual((await service.status()).program, { known: true, name: "Play program", requires: ["following"], note: "Made-up note." });
+  write(path.join(world.gameDir, PROGRAM), "made-up original");
+  assert.equal((await service.status()).program.name, "Original program");
+  write(path.join(world.gameDir, PROGRAM), "some other build");
+  assert.deepEqual((await service.status()).program, unknown);
+
+  // A switch the program needs can still be switched off: the page asks, the switching doesn't refuse
+  write(path.join(world.gameDir, PROGRAM), "made-up play program");
+  const before = readTree(path.join(world.gameDir, "F1Manager24", "Binaries"));
+  await applyOk(service, NONE);
+  assert.deepEqual(readTree(path.join(world.gameDir, "F1Manager24", "Binaries")), before);
+});
+
+test("the program is read again only when its size or date changes", async (t) => {
+  const world = makeWorld(t);
+  world.writeManifest({ ...world.manifest, programs: PROGRAMS });
+  const program = path.join(world.gameDir, PROGRAM);
+  write(program, "made-up play program");
+  let reads = 0;
+  const service = world.service({ fs: countingFs((_count, name, args) => { if (name === "open" && args[0] === program) reads += 1; }) });
+  for (let i = 0; i < 3; i += 1) assert.equal((await service.status()).program.known, true);
+  assert.equal(reads, 1);
+  fs.utimesSync(program, new Date(), new Date(Date.now() + 5000));
+  assert.equal((await service.status()).program.known, true);
+  assert.equal(reads, 2);
+  write(program, "a longer, other program");
+  assert.equal((await service.status()).program.known, false);
+  assert.equal(reads, 3);
+});
+
+test("a list of programs that can't be right damages the set", async (t) => {
+  const world = makeWorld(t);
+  const service = world.service();
+  const [play] = PROGRAMS;
+  const wrong = [
+    "none", null, {}, [null], [{ ...play, sha256: "abc" }], [{ ...play, name: " " }], [{ ...play, requires: "following" }],
+    [{ ...play, requires: ["unknown"] }], [{ ...play, note: 5 }], [play, play],
+  ];
+  for (const programs of wrong) {
+    world.writeManifest({ ...world.manifest, programs });
+    assert.equal((await service.status()).setProblem?.code, "set-damaged", JSON.stringify(programs));
+  }
+  const { note, ...noNote } = play;
+  for (const programs of [[], [noNote], [{ ...play, extra: 1 }]]) {
+    world.writeManifest({ ...world.manifest, programs });
+    assert.equal((await service.status()).setProblem, null, JSON.stringify(programs));
+  }
+});

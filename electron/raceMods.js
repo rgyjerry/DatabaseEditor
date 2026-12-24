@@ -6,6 +6,8 @@ const { createFileSwitch, crossOverBottlesDir, fail, isPlainObject, SHA256, SOUR
 const FORMAT = 1;
 const EXTENSIONS = ["pak", "ucas", "utoc"];
 const MAX_SWITCHES = 10;
+const MAX_PROGRAMS = 100;
+const PROGRAM_PARTS = ["F1Manager24", "Binaries", "Win64", "F1Manager24.exe"];
 
 const ARCHIVE_NAME = /^zzz_Realism_[A-Za-z0-9]+(?:_[A-Za-z0-9]+)*$/;
 const MOD_FILE_NAME = /^zzz_Realism_[A-Za-z0-9]+(?:_[A-Za-z0-9]+)*\.(?:pak|ucas|utoc)$/;
@@ -102,7 +104,33 @@ function parseManifest(raw) {
     seen.add(signature);
   }
 
-  return { switches, archives };
+  return { switches, archives, programs: parsePrograms(raw.programs, { ids, isText, bad }) };
+}
+
+// The builds of the game's program the set knows, and the switches each of them needs on. Older sets
+// don't have this list; then nothing is said about the program.
+function parsePrograms(raw, { ids, isText, bad }) {
+  if (raw === undefined) return null;
+  if (!Array.isArray(raw) || raw.length > MAX_PROGRAMS) bad("The list of game programs can't be read.");
+  const sums = new Set();
+  return raw.map((item) => {
+    if (!isPlainObject(item) || typeof item.sha256 !== "string" || !SHA256.test(item.sha256)) bad("A game program has no usable checksum.");
+    if (sums.has(item.sha256)) bad("Two game programs have the same checksum.");
+    sums.add(item.sha256);
+    if (!isText(item.name, 100) || !item.name.trim() || !isText(item.note ?? "", 1000)) bad("A game program has no usable name or note.");
+    if (!Array.isArray(item.requires) || !item.requires.every((id) => ids.has(id))) bad("A game program needs a switch that doesn't exist.");
+    return { sha256: item.sha256, name: item.name, requires: [...new Set(item.requires)], note: item.note ?? "" };
+  });
+}
+
+// The installed program as the set knows it: "known" is false for a program that isn't in the list,
+// or that can't be read.
+async function readProgram(programs, folder) {
+  const sum = await folder.sumOfGameFile(PROGRAM_PARTS);
+  const program = programs.find((item) => item.sha256 === sum);
+  return program
+    ? { known: true, name: program.name, requires: program.requires, note: program.note }
+    : { known: false, name: "", requires: [], note: "" };
 }
 
 /* ---- Reading the switches from the folder ------------------------------------------------- */
@@ -166,7 +194,11 @@ const RACE_MODS = {
     // zzz_Realism_* files the manifest doesn't name. They are shown on the page but never touched.
     const known = new Set(names.map((name) => name.toLowerCase()));
     const otherFiles = (await folder.list()).filter((name) => REALISM_FILE.test(name) && !known.has(name.toLowerCase())).sort();
-    return { switches: set.switches.map((item) => ({ ...item, state: states.get(item.id) })), otherFiles };
+    return {
+      switches: set.switches.map((item) => ({ ...item, state: states.get(item.id) })),
+      otherFiles,
+      ...(set.programs && { program: await readProgram(set.programs, folder) }),
+    };
   },
 };
 

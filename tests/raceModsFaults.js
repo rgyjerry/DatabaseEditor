@@ -16,7 +16,7 @@ function countingFs(beforeStep = () => {}) {
     // Waiting for the physical disk makes no difference to these tests and takes minutes in all.
     if (name === "sync") return undefined;
     const result = await target[name](...args);
-    return name === "open" ? wrap(result, ["readFile", "writeFile", "sync", "close"]) : result;
+    return name === "open" ? wrap(result, ["readFile", "writeFile", "read", "sync", "close"]) : result;
   }]));
   return wrap(realFs, ["cp", "link", "lstat", "mkdir", "open", "readFile", "readdir", "rename", "rm", "rmdir", "stat", "unlink", "writeFile"]);
 }

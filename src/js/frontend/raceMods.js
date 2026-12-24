@@ -95,8 +95,8 @@ function everythingRow() {
   const value = same(items.map(wantedState));
   return row({
     id: "raceModsToggle-everything",
-    name: "Everything",
-    description: "Switches all the race mods below on or off together.",
+    name: "All switches below",
+    description: "Switches the race mods below on or off together. It doesn't switch the edits to the game's program, or the Incidents mod: those are installed separately.",
     state,
     stateText: { on: "All on", off: "All off", some: "Some on", changed: "Changed" }[state],
     value,
@@ -129,9 +129,42 @@ function switchRows() {
   }));
 }
 
+// The switches the installed program needs that would be off after Apply
+function missingForProgram() {
+  const { program, switches } = page.status;
+  return switches.filter((item) => program?.requires.includes(item.id) && wantedState(item) === false);
+}
+
+const inQuotes = (items) => items.map((item) => `“${item.name}”`).join(" and ");
+
+function programWarning() {
+  const missing = missingForProgram();
+  if (!missing.length) return null;
+  return {
+    title: "The game's program needs these mods",
+    body: `The installed program is “${page.status.program.name}”. It is made to run with ${inQuotes(missing)} on. ${page.status.program.note}`.trim(),
+    confirmText: "Apply anyway",
+    cancelText: "Cancel",
+  };
+}
+
+function programFacts() {
+  const { program } = page.status;
+  if (!program) return [];
+  if (!program.known) {
+    return [fact("The game's program.", "It isn't one your mod set knows, so the editor can't tell which switches it needs.")];
+  }
+  const missing = missingForProgram();
+  const text = [`“${program.name}” is installed.`, missing.length ? `It needs ${inQuotes(missing)} on.` : "", program.note].filter(Boolean).join(" ");
+  const item = fact("The game's program.", text);
+  item.classList.toggle("race-mods-program-warning", missing.length > 0);
+  return [item];
+}
+
 function facts() {
   const { otherFiles } = page.status;
   return [
+    ...programFacts(),
     fact("What has been raced.", "All five switched on together have been raced at Monza, Suzuka and Barcelona, with the changes to the game program "
       + "that are installed separately and that this page doesn't switch. How any other mix races is not known, though every mix should load safely."),
     fact("Your saves.", "Switching mods doesn't change your saves. If a race weekend is already under way, it may keep some values from before."),
@@ -178,6 +211,7 @@ if (bridge) {
     drawFacts: facts,
     actions,
     request: () => ({ switches: Object.fromEntries(page.status.switches.map((item) => [item.id, wantedState(item)])) }),
+    warning: programWarning,
     discard: () => choices.clear(),
     onStatus(status) {
       // A choice that now matches the folder is no longer a change.
