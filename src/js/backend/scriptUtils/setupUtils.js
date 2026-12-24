@@ -309,15 +309,17 @@ function buildCarConfigAssignments(columns) {
     }
   }
 
-  for (const column of [
-    "FeedbackRemainingThisRun",
-    "ConfigTimeCarSetup",
-    "ConfigTimeTotal",
-    "ConfigTimeRemaining"
-  ]) {
-    if (columns.has(column)) {
-      assignments.push(`${column} = 0`);
+  if (columns.has("FeedbackRemainingThisRun")) {
+    assignments.push("FeedbackRemainingThisRun = 0");
+  }
+
+  // The garage's working time: the set-up is done, so its share goes; the work on components,
+  // tyres and the run plan stays. SQLite reads the old values on the right of every "=".
+  if (columns.has("ConfigTimeCarSetup")) {
+    for (const column of ["ConfigTimeTotal", "ConfigTimeRemaining"]) {
+      if (columns.has(column)) assignments.push(`${column} = MAX(0, ${column} - ConfigTimeCarSetup)`);
     }
+    assignments.push("ConfigTimeCarSetup = 0");
   }
 
   return assignments;

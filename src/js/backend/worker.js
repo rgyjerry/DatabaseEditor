@@ -41,7 +41,7 @@ import { createDraftStaff, fetchCountryLocaleWithFace, fetchRandomDraftForename,
 import { buildFaceGalleryEntries } from "./scriptUtils/faceUtils.js";
 import { fetchCurrentWeekendSetup, optimiseCurrentWeekendSetup } from "./scriptUtils/setupUtils.js";
 
-import { checkNumber, checkWhole, describeFreeze } from "./scriptUtils/editChecks.js";
+import { checkNumber, describeFreeze } from "./scriptUtils/editChecks.js";
 
 import initSqlJs from 'sql.js';
 import { combined_dict, loadSaveTracks } from "../frontend/config";
@@ -783,7 +783,7 @@ const workerCommands = {
     postMessage({ responseMessage: "Engine conditions fetched", content: engineConditions });
   },
   editEngineCondition: (data, postMessage) => {
-    updateTeamPowerUnitCondition(data.items);
+    updateTeamPowerUnitCondition(data.items, checkGridTeam(data.teamID, checkYearSave()));
     postMessage({
       responseMessage: "Engine conditions updated",
       noti_msg: `Successfully edited ${getTeamName(data)}'s engine part condition`,
@@ -795,6 +795,7 @@ const workerCommands = {
     postMessage({ responseMessage: "Engine conditions fetched", content: engineConditions });
   },
   setAllPowerUnitCondition: (data, postMessage) => {
+    checkNumber(data.condition, { label: "Condition", min: 0, max: 1 });
     setAllPowerUnitCondition(data.condition);
     postMessage({
       responseMessage: "Engine conditions updated",

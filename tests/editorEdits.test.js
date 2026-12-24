@@ -468,3 +468,77 @@ test("the calendar can't be rearranged during a race weekend", { skip }, async (
   await refused(db, "editCalendar", { racesData: [...page.slice(0, last - 1), page[last], page[last - 1]] }, message);
   await refused(db, "editCalendar", { racesData: page.with(last, { ...page[last], type: page[last].type === "0" ? "1" : "0" }) }, message);
 });
+
+/* ---- Limits ------------------------------------------------------------------------------------ */
+
+test("regulations outside the game's limits are refused", { skip }, async () => {
+  const db = await open();
+  const { fetchRegulationsData } = await import(SRC("backend/scriptUtils/regulationsUtils.js"));
+  const page = (change) => { const data = fetchRegulationsData(); change?.(data); return data; };
+  const send = (change, message) => refused(db, "editRegulations", page(change), message);
+  const before = contents(db);
+  await edit("editRegulations", page());
+  assert.deepEqual(changedTables(before, contents(db)), [], "saving it unchanged writes nothing");
+
+  await send((data) => { data.enumChanges.EngineLimit.CurrentValue = 99; }, /Engine limit: enter a whole number from 2 to 6/);
+  await send((data) => { data.enumChanges.EngineLimit.CurrentValue = 5; data.enumChanges.SpendingCap.CurrentValue = 1; }, /Spending cap/);
+  await send((data) => { data.enumChanges.FastestLapBonusPoint.CurrentValue = 2; }, /from 0 to 1/);
+  await send((data) => { data.enumChanges.PointScheme.CurrentValue = 77; }, /Point scheme 77 doesn't exist/);
+  await send((data) => { data.enumChanges.Refuelling = { CurrentValue: 1 }; }, /isn't a regulation of this save/);
+  await send((data) => { data.pointSchemes[1][0].Points = -5; }, /Points scheme 1, position 1: enter a whole number from 0 to/);
+  await send((data) => { data.partResources[1][0].CfdBlocks = "many"; }, /Resource package 1, position 1/);
+
+  // A points scheme the page adds, and uses, in one save
+  const rows = Array.from({ length: 11 }, (_, i) => ({ RacePos: i + 1, Points: 11 - i }));
+  await edit("editRegulations", page((data) => {
+    data.enumChanges.EngineLimit.CurrentValue = 5;
+    data.enumChanges.PointScheme.CurrentValue = 9;
+    data.pointSchemes[9] = rows;
+  }));
+  assert.deepEqual(db.rows(`SELECT Name, CurrentValue FROM Regulations_Enum_Changes WHERE Name IN ('EngineLimit', 'PointScheme') ORDER BY Name`),
+    [["EngineLimit", 5], ["PointScheme", 9]]);
+  assert.deepEqual(fetchRegulationsData().pointSchemes[9], rows);
+});
+
+test("counts and conditions outside their limits are refused", { skip }, async () => {
+  const db = await open();
+  const team = 1;
+  const [item, condition] = db.row(`SELECT i.ItemID, i.Condition FROM Parts_Items i JOIN Parts_Designs d ON d.DesignID = i.DesignID
+    WHERE d.TeamID = ? AND d.PartType = 0 ORDER BY i.ItemID`, [team]);
+  const wrongItem = db.one(`SELECT i.ItemID FROM Parts_Items i JOIN Parts_Designs d ON d.DesignID = i.DesignID WHERE d.TeamID = 2 AND d.PartType = 0`);
+  await refused(db, "setAllFittedPartsCount", { count: 100, selectedTeamID: team }, /Fitted parts: enter a whole number from 2 to 99/);
+  await refused(db, "setAllFittedPartsCount", { count: "x", selectedTeamID: team }, /Fitted parts/);
+  await refused(db, "setAllPowerUnitCondition", { condition: 1.4 }, /Condition: enter a number from 0 to 1/);
+  await refused(db, "editEngineCondition", { teamID: team, items: [{ itemID: item, condition: 0.5 }, { itemID: item, condition: -1 }] }, /Condition/);
+  await refused(db, "editEngineCondition", { teamID: team, items: [{ itemID: wrongItem, condition: 0.5 }] }, /isn't one of this team's/);
+
+  const before = contents(db);
+  await edit("editEngineCondition", { teamID: team, items: [{ itemID: item, condition: Number((condition * 100).toFixed(1)) / 100 }] });
+  assert.deepEqual(changedTables(before, contents(db)), [], "the condition as the page shows it isn't an edit");
+});
+
+test("the set-up button takes only the set-up's share of the garage's time", { skip }, async () => {
+  const db = await open();
+  const player = db.one(`SELECT TeamID FROM Player`);
+  const race = db.one(`SELECT RaceID FROM Races WHERE SeasonID = (SELECT CurrentSeason FROM Player_State) AND State != 2 ORDER BY Day LIMIT 1`);
+  // A practice session under way, with the garage at work on both cars
+  db.run(`UPDATE Races SET State = 0 WHERE State = 1`);
+  db.run(`UPDATE Races SET State = 1 WHERE RaceID = ?`, [race]);
+  db.run(`DELETE FROM Save_Weekend`);
+  const weekend = { ID: 0, RaceID: race, WeekendStage: 1, TimeRemaining: 2484 };
+  fillRow(db, "Save_Weekend", weekend);
+  db.run(`DELETE FROM Save_CarConfig`);
+  const car = { TeamID: player, PerfectSetupToe: 0.25, CurrentSetupToe: 0.5 };
+  fillRow(db, "Save_CarConfig", { ...car, LoadoutID: 0, ConfigTimeCarSetup: 6, ConfigTimeComponent: 20, ConfigTimeTyres: 8, ConfigTimeTotal: 34, ConfigTimeRemaining: 30 });
+  fillRow(db, "Save_CarConfig", { ...car, LoadoutID: 1, ConfigTimeCarSetup: 6, ConfigTimeComponent: 0, ConfigTimeTyres: 0, ConfigTimeTotal: 6, ConfigTimeRemaining: 2 });
+  await edit("optimiseSetup");
+  assert.deepEqual(db.rows(`SELECT CurrentSetupToe, ConfigTimeCarSetup, ConfigTimeComponent, ConfigTimeTyres, ConfigTimeTotal, ConfigTimeRemaining
+    FROM Save_CarConfig ORDER BY LoadoutID`), [[0.25, 0, 20, 8, 28, 24], [0.25, 0, 0, 0, 0, 0]]);
+  assert.equal(db.one(`SELECT TimeRemaining FROM Save_Weekend`), 2484, "the session's time is left alone");
+});
+
+/** Inserts a row, with 0 in every column that isn't given. */
+function fillRow(db, table, values) {
+  const columns = db.rows(`PRAGMA table_info(${table})`).map((column) => column[1]);
+  db.run(`INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`, columns.map((column) => values[column] ?? 0));
+}

@@ -1,7 +1,7 @@
 import * as carConstants from './carConstants.js';
 import { queryDB } from '../dbManager.js';
 import { manage_engine_change } from './editTeamUtils.js';
-import { checkNumber, isShownValue } from './editChecks.js';
+import { checkNumber, checkWhole, isShownValue } from './editChecks.js';
 
 
 
@@ -1624,10 +1624,7 @@ function setBuiltPartCount(designId, partType, requestedCount, minimumCount = 0)
 }
 
 export function setFittedPartsCountAllTeams(requestedCount, customTeam = false) {
-    const count = Number(requestedCount);
-    if (!Number.isFinite(count) || count < 0) {
-        throw new Error("Invalid fitted parts count");
-    }
+    const count = checkWhole(requestedCount, { label: "Fitted parts", min: 2, max: 99 });
 
     const usage = getFittedDesignUsage(customTeam);
     const updates = [];
@@ -1636,13 +1633,13 @@ export function setFittedPartsCountAllTeams(requestedCount, customTeam = false) 
         updates.push(setBuiltPartCount(
             info.designId,
             info.partType,
-            Math.floor(count),
+            count,
             info.fittedCount
         ));
     }
 
     return {
-        requestedCount: Math.floor(count),
+        requestedCount: count,
         updatedDesigns: updates.length,
         createdItems: updates.reduce((sum, update) => sum + update.created, 0),
         deletedItems: updates.reduce((sum, update) => sum + update.deleted, 0),
@@ -1946,7 +1943,7 @@ export function fitLatestDesignsOneTeam(teamId, parts) {
 export function updateItemsForDesignDict(designDict, teamId) {
     for (const designKey of Object.keys(designDict)) {
         const design = Number(designKey);
-        const nParts = parseInt(designDict[designKey], 10);
+        const nParts = checkWhole(designDict[designKey], { label: "Number of parts", min: 0, max: 99 });
 
         // SELECT PartType FROM Parts_Designs WHERE DesignID = {design}
         const partType = queryDB(`
@@ -2019,8 +2016,20 @@ export function setAllPowerUnitCondition(condition) {
     `, [condition], "run");
 }
 
-export function updateTeamPowerUnitCondition(items) {
-    for (const item of items) {
+export function updateTeamPowerUnitCondition(items, teamId) {
+    // The page sends every item, as a percentage shown to one decimal; only changed ones are written
+    const changes = items.filter((item) => {
+        checkNumber(item.condition, { label: "Condition", min: 0, max: 1 });
+        const stored = queryDB(`
+            SELECT pi.Condition
+            FROM Parts_Items pi
+            INNER JOIN Parts_Designs pd ON pd.DesignID = pi.DesignID
+            WHERE pi.ItemID = ? AND pd.TeamID = ? AND pd.PartType IN (0, 1, 2)
+        `, [item.itemID, teamId], "singleValue");
+        if (stored === null || stored === undefined) throw new Error(`Engine part ${item.itemID} isn't one of this team's`);
+        return !isShownValue(item.condition * 100, stored * 100, 1);
+    });
+    for (const item of changes) {
         queryDB(`
             UPDATE Parts_Items
             SET Condition = ?

@@ -1,4 +1,5 @@
 import { queryDB } from "../dbManager.js";
+import { checkWhole } from "./editChecks.js";
 
 export function fetchRegulationsData() {
   const enumRows = queryDB(
@@ -53,90 +54,78 @@ export function fetchRegulationsData() {
   return { enumChanges, pointSchemes, partResources };
 }
 
-function isRowPresent(query, params) {
-  const exists = queryDB(query, params, "singleValue");
-  return exists !== null && exists !== undefined;
-}
-
-export function updateRegulations(data) {
-  const enumChanges = data?.enumChanges || {};
-
+/** Checks the changed regulations against the game's own limits; returns them as [name, value]. */
+function checkRegulations(enumChanges, current, schemes, packages) {
+  const changes = [];
   for (const [name, row] of Object.entries(enumChanges)) {
     if (!row || row.CurrentValue === undefined || row.CurrentValue === null) continue;
-    queryDB(
-      `UPDATE Regulations_Enum_Changes
-       SET CurrentValue = ?
-       WHERE Name = ?`,
-      [row.CurrentValue, name],
-      "run"
-    );
-  }
-
-  const pointSchemes = data?.pointSchemes || {};
-  for (const [schemeIdStr, rows] of Object.entries(pointSchemes)) {
-    const schemeId = Number(schemeIdStr);
-    if (!Array.isArray(rows)) continue;
-
-    for (const r of rows) {
-      const racePos = Number(r?.RacePos);
-      const points = Number(r?.Points ?? 0);
-
-      const present = isRowPresent(
-        `SELECT 1 FROM Regulations_NonTechnical_PointSchemes WHERE PointScheme = ? AND RacePos = ? LIMIT 1`,
-        [schemeId, racePos]
-      );
-
-      if (present) {
-        queryDB(
-          `UPDATE Regulations_NonTechnical_PointSchemes
-           SET Points = ?
-           WHERE PointScheme = ? AND RacePos = ?`,
-          [points, schemeId, racePos],
-          "run"
-        );
-      } else {
-        queryDB(
-          `INSERT INTO Regulations_NonTechnical_PointSchemes (PointScheme, RacePos, Points)
-           VALUES (?, ?, ?)`,
-          [schemeId, racePos, points],
-          "run"
-        );
-      }
+    const stored = current[name];
+    if (!stored) {
+      // The page fills in a 0 for a regulation an older game doesn't have
+      if (Number(row.CurrentValue) === 0) continue;
+      throw new Error(`${regulationName(name)} isn't a regulation of this save`);
     }
-  }
-
-  const partResources = data?.partResources || {};
-  for (const [packageIdStr, rows] of Object.entries(partResources)) {
-    const packageId = Number(packageIdStr);
-    if (!Array.isArray(rows)) continue;
-
-    for (const r of rows) {
-      const standingPos = Number(r?.StandingPos);
-      const wind = Number(r?.WindTunnelBlocks ?? 0);
-      const cfd = Number(r?.CfdBlocks ?? 0);
-
-      const present = isRowPresent(
-        `SELECT 1 FROM Regulations_NonTechnical_PartResources WHERE ResourcePackage = ? AND StandingPos = ? LIMIT 1`,
-        [packageId, standingPos]
-      );
-
-      if (present) {
-        queryDB(
-          `UPDATE Regulations_NonTechnical_PartResources
-           SET WindTunnelBlocks = ?, CfdBlocks = ?
-           WHERE ResourcePackage = ? AND StandingPos = ?`,
-          [wind, cfd, packageId, standingPos],
-          "run"
-        );
-      } else {
-        queryDB(
-          `INSERT INTO Regulations_NonTechnical_PartResources (ResourcePackage, StandingPos, WindTunnelBlocks, CfdBlocks)
-           VALUES (?, ?, ?, ?)`,
-          [packageId, standingPos, wind, cfd],
-          "run"
-        );
-      }
+    if (Number(row.CurrentValue) === Number(stored.CurrentValue)) continue;
+    const label = regulationName(name);
+    // The page can add points schemes and resource packages, so these two go by what exists
+    const listed = { PointScheme: schemes, PartDevResourceLimit: packages }[name];
+    if (listed) {
+      const value = checkWhole(row.CurrentValue, { label });
+      if (!listed.has(value)) throw new Error(`${label} ${value} doesn't exist`);
+      changes.push([name, value]);
+      continue;
     }
+    const limits = Number(stored.MaxValue) > Number(stored.MinValue) ? { min: Number(stored.MinValue), max: Number(stored.MaxValue) } : { min: 0 };
+    changes.push([name, checkWhole(row.CurrentValue, { label, ...limits })]);
   }
+  return changes;
 }
 
+const regulationName = (name) => name.replace(/([a-z])([A-Z])/g, (_, a, b) => `${a} ${b.toLowerCase()}`);
+
+/** The rows of a table of points or blocks that differ from the save's, checked. */
+function checkRows(sent, stored, label, position, columns) {
+  const changes = [];
+  for (const [id, rows] of Object.entries(sent)) {
+    if (!Array.isArray(rows)) continue;
+    const group = checkWhole(id, { label, min: 1, max: 999 });
+    const known = new Map((stored[id] || []).map((row) => [Number(row[position]), row]));
+    for (const row of rows) {
+      const place = checkWhole(row?.[position], { label: `${label} ${id}'s position`, min: 1, max: 99 });
+      const old = known.get(place);
+      if (old && columns.every((column) => Number(old[column]) === Number(row[column] ?? 0))) continue;
+      const values = columns.map((column) => checkWhole(row[column] ?? 0, { label: `${label} ${id}, position ${place}`, min: 0, max: 1000 }));
+      changes.push({ group, place, values, isNew: !old });
+    }
+  }
+  return changes;
+}
+
+/** Writes the regulations the page sends; all of it is checked before the first change. */
+export function updateRegulations(data) {
+  const current = fetchRegulationsData();
+  const pointSchemes = data?.pointSchemes || {};
+  const partResources = data?.partResources || {};
+  const idsOf = (...groups) => new Set(groups.flatMap((group) => Object.keys(group).filter((id) => group[id]?.length).map(Number)));
+
+  const regulations = checkRegulations(data?.enumChanges || {}, current.enumChanges,
+    idsOf(current.pointSchemes, pointSchemes), idsOf(current.partResources, partResources));
+  const points = checkRows(pointSchemes, current.pointSchemes, "Points scheme", "RacePos", ["Points"]);
+  const resources = checkRows(partResources, current.partResources, "Resource package", "StandingPos", ["WindTunnelBlocks", "CfdBlocks"]);
+
+  for (const [name, value] of regulations) {
+    queryDB(`UPDATE Regulations_Enum_Changes SET CurrentValue = ? WHERE Name = ?`, [value, name], "run");
+  }
+  for (const { group, place, values, isNew } of points) {
+    queryDB(isNew
+      ? `INSERT INTO Regulations_NonTechnical_PointSchemes (Points, PointScheme, RacePos) VALUES (?, ?, ?)`
+      : `UPDATE Regulations_NonTechnical_PointSchemes SET Points = ? WHERE PointScheme = ? AND RacePos = ?`,
+    [...values, group, place], "run");
+  }
+  for (const { group, place, values, isNew } of resources) {
+    queryDB(isNew
+      ? `INSERT INTO Regulations_NonTechnical_PartResources (WindTunnelBlocks, CfdBlocks, ResourcePackage, StandingPos) VALUES (?, ?, ?, ?)`
+      : `UPDATE Regulations_NonTechnical_PartResources SET WindTunnelBlocks = ?, CfdBlocks = ? WHERE ResourcePackage = ? AND StandingPos = ?`,
+    [...values, group, place], "run");
+  }
+}
