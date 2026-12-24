@@ -203,7 +203,7 @@ function getPerformanceDetailsModeLabel(mode = performanceDetailsMode) {
     if (mode === "nextSeasonCar") {
         return getNextSeasonCarLabel();
     }
-    return "Performance";
+    return "Aero performance";
 }
 
 export function setPerformanceCurrentSeason(year) {
@@ -321,7 +321,7 @@ function updatePerformanceExpertiseButton() {
     }
     else {
         if (icon) icon.className = "bi bi-speedometer2";
-        if (text) text.textContent = "Performance";
+        if (text) text.textContent = "Aero performance";
     }
 }
 
@@ -601,7 +601,7 @@ function setupTeamOverallButtons() {
 
         const button = document.createElement("div");
         button.className = "button-with-icon compact bulk-edit-button team-overall-button";
-        button.title = "Set aerodynamic performance";
+        button.title = "Set the aero score";
         button.innerHTML = `<i class="bi bi-speedometer2"></i><span>Aero</span>`;
 
         button.addEventListener("click", async function (event) {
@@ -612,19 +612,19 @@ function setupTeamOverallButtons() {
             const currentOverall = teamElem.querySelector(".performance-bar-progress")?.dataset?.overall || "85";
             const currentOverallValue = Number(currentOverall);
             const answer = await showNumberPrompt({
-                title: "Set aerodynamic performance",
+                title: "Set the aero score",
                 label: teamName,
                 defaultValue: Number.isFinite(currentOverallValue) ? currentOverallValue.toFixed(2) : "85",
                 min: 0,
                 max: 100,
                 step: 0.01,
-                description: "Sets car-part main stats only. Engine power, durability, ERS, gearbox, and lifespan effects are ignored."
+                description: "Changes the main stats of the car's own parts, and expertise with them. The score leaves out the engine, ERS and gearbox, so it isn't the whole car's pace."
             });
             if (answer === null) return;
 
             const overall = Number.parseFloat(String(answer).trim());
             if (!Number.isFinite(overall) || overall < 0 || overall > 100) {
-                new_update_notifications("Enter a performance value from 0 to 100.", "error");
+                new_update_notifications("Enter an aero score from 0 to 100.", "error");
                 return;
             }
 

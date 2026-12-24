@@ -1001,9 +1001,8 @@
             and there will be less variability in the development of the cars.
           </div>
           <div class="mt-2" style="gap: 7px;">
-            The <span class="important-text bold-font">OVERALL </span> stat is an approximation of the car's
-            performance, it can't be determined with 100% accuracy, and it's
-            calculated based on the other selectable car attributes.
+            A car's score here is an <span class="important-text bold-font">AERO</span> score, worked out from its own
+            parts. It leaves out the engine, ERS and gearbox, so it is not the whole car's pace.
           </div>
           <div class="mt-2" style="gap: 7px;">
             Creating a custom engine will <span class="important-text bold-font">NOT CREATE </span> a new one in-game,
@@ -4232,7 +4231,7 @@
             </div>
             <div class="button-with-icon" id="performanceExpertiseButton" data-value="performance">
               <i class="bi bi-speedometer2"></i>
-              <span>Performance</span>
+              <span>Aero performance</span>
             </div>
             <div class="performance-bulk-actions">
               <div class="button-with-icon compact bulk-edit-button performance-bulk-button" id="fittedPartsCountButton"
@@ -4273,8 +4272,8 @@
               <div class="redesigned-dropdown-menu performance-options-menu" id="performanceMoreOptionsMenu">
                 <div class="bold-font">Equal Cars
                   <i class="info-titles performance-option-info" tabindex="0"
-                    aria-label="Adjust the fastest car to the target, then copy its parts to every team. Engines stay unchanged."
-                    data-tooltip="Adjust the fastest car to the target, then copy its parts to every team. Engines stay unchanged.">?</i>
+                    aria-label="Set the car with the best aero score to the target, then copy its parts to every team. Engines stay unchanged, so the cars can still differ in pace."
+                    data-tooltip="Set the car with the best aero score to the target, then copy its parts to every team. Engines stay unchanged, so the cars can still differ in pace.">?</i>
                 </div>
                 <div class="performance-equal-controls">
                   <input class="form-range" type="range" min="0" max="100" step="1" value="50"
@@ -4291,8 +4290,8 @@
                 <hr>
                 <div class="bold-font">Grid Spread
                   <i class="info-titles performance-option-info" tabindex="0"
-                    aria-label="Move every car's performance toward the grid average (left) or away from it (right)."
-                    data-tooltip="Move every car's performance toward the grid average (left) or away from it (right).">?</i>
+                    aria-label="Move every car's aero score toward the grid average (left) or away from it (right). Engines stay unchanged."
+                    data-tooltip="Move every car's aero score toward the grid average (left) or away from it (right). Engines stay unchanged.">?</i>
                   <span class="option-state inactive" id="spreadGridState">Neutral</span>
                 </div>
                 <div class="performance-equal-controls">
