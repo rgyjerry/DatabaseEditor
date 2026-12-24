@@ -318,3 +318,153 @@ test("a Teams edit is checked whole, and reports a condition the save changed ag
   assert.match(notice(await edit("editTeam", teamPage(db, team, { facilities: [[facility, 0.6]] }))),
     /, but the AI refurbishment rule changed the condition of 1 facility$/);
 });
+
+/* ---- Calendar --------------------------------------------------------------------------------- */
+
+const WEATHER = [1, 2, 4, 8, 16, 32];
+
+/** The season's races as the save holds them, and the calendar as the page sends it. */
+function calendar(db) {
+  const names = ["RaceID", "Day", "TrackID", "State", "WeekendType", "RainPractice", "TemperaturePractice", "WeatherStatePractice", "RainQualifying",
+    "TemperatureQualifying", "WeatherStateQualifying", "RainRace", "TemperatureRace", "WeatherStateRace"];
+  const races = db.rows(`SELECT ${names.join(", ")} FROM Races WHERE SeasonID = (SELECT CurrentSeason FROM Player_State) ORDER BY Day, RaceID`)
+    .map((row) => Object.fromEntries(row.map((value, i) => [names[i], value])));
+  const page = races.map((race) => {
+    const [f2, f3] = db.row(`SELECT isF2Race, IsF3Race FROM Races_Tracks WHERE TrackID = ?`, [race.TrackID]);
+    return {
+      trackId: String(race.TrackID), type: String(race.WeekendType), state: String(race.State), isF2Race: f2 ?? 0, isF3Race: f3 ?? 0,
+      rainPractice: String(WEATHER.indexOf(race.WeatherStatePractice)), rainQuali: String(WEATHER.indexOf(race.WeatherStateQualifying)),
+      rainRace: String(WEATHER.indexOf(race.WeatherStateRace)),
+    };
+  });
+  return { races, page };
+}
+const byTrack = (races) => Object.fromEntries(races.map((race) => [race.TrackID, race]));
+const details = ({ RaceID, Day, ...rest }) => rest;
+const newRace = (trackId) => ({ trackId: String(trackId), type: "0", state: "0", isF2Race: 0, isF3Race: 0, rainPractice: "0", rainQuali: "3", rainRace: "5" });
+const sunday = (day) => day + ((8 - (day % 7)) % 7);
+
+/** Opens the save with no race weekend under way, and at least six races left. */
+async function openBetweenRaces() {
+  const db = await open();
+  db.run(`UPDATE Races SET State = 0 WHERE State = 1`);
+  const { races } = calendar(db);
+  const left = races.filter((race) => race.State === 0).length;
+  if (left < 6) {
+    const reopened = races.slice(-6);
+    db.run(`UPDATE Races SET State = 0 WHERE RaceID IN (${reopened.map((race) => race.RaceID).join(", ")})`);
+    db.run(`UPDATE Player_State SET Day = ?`, [reopened[0].Day - 5]);
+  }
+  return db;
+}
+
+function assertSoundCalendar(db, races, page) {
+  assert.deepEqual(races.map((race) => String(race.TrackID)), page.map((race) => race.trackId), "the order asked for");
+  assert.equal(new Set(races.map((race) => sunday(race.Day))).size, races.length, "one race a weekend");
+  const waiting = races.filter((race) => race.State === 0);
+  assert.deepEqual(waiting.map((race) => race.RaceID), waiting.map((race) => race.RaceID).sort((a, b) => a - b), "numbered by date");
+  assert.equal(db.one(`SELECT COUNT(*) FROM Races WHERE RaceID < 0`), 0);
+}
+
+test("saving the calendar unchanged writes nothing, and a weather edit only that weather", { skip }, async () => {
+  const db = await open();
+  const before = contents(db);
+  const { races, page } = calendar(db);
+  await edit("editCalendar", { racesData: page });
+  assert.deepEqual(changedTables(before, contents(db)), []);
+
+  // Also while a race weekend is under way
+  const i = races.findIndex((race) => race.State !== 2);
+  db.run(`UPDATE Races SET State = 1 WHERE RaceID = ?`, [races[i].RaceID]);
+  const underWay = calendar(db).races;
+  const value = page[i].rainRace === "4" ? 5 : 4;
+  await edit("editCalendar", { racesData: page.with(i, { ...page[i], rainRace: String(value) }) });
+  assert.deepEqual(calendar(db).races, underWay.with(i, { ...underWay[i], RainRace: 1, WeatherStateRace: WEATHER[value] }));
+});
+
+test("a moved race keeps its weather and temperatures, and the others their dates", { skip }, async () => {
+  const db = await openBetweenRaces();
+  const { races, page } = calendar(db);
+  // The last race goes before the third from the end
+  const last = races.length - 1;
+  const moved = page.toSpliced(last, 1).toSpliced(last - 2, 0, page[last]);
+  const message = notice(await edit("editCalendar", { racesData: moved }));
+  const after = calendar(db).races;
+  assertSoundCalendar(db, after, moved);
+  const old = byTrack(races);
+  for (const race of after) assert.deepEqual(details(race), details(old[race.TrackID]), "weather, temperatures, format and state");
+  const dated = after.filter((race) => race.Day !== old[race.TrackID].Day);
+  assert.ok(dated.length >= 1 && dated.length <= 3, `${dated.length} new dates`);
+  for (const race of after.slice(0, last - 3)) assert.equal(race.Day, old[race.TrackID].Day);
+  for (const race of dated) assert.equal(race.Day % 7, old[race.TrackID].Day % 7, "a Saturday race stays on Saturday");
+  assert.match(message, /new dates: /);
+
+  const again = contents(db);
+  await edit("editCalendar", { racesData: moved });
+  assert.deepEqual(changedTables(again, contents(db)), [], "the same calendar again changes nothing");
+});
+
+test("a race goes into a free weekend without moving any other", { skip }, async () => {
+  const db = await openBetweenRaces();
+  const { races, page } = calendar(db);
+  const gap = races.findIndex((race, i) => i > 0 && races[i - 1].State === 0 && i < races.length - 1 && sunday(race.Day) - sunday(races[i - 1].Day) > 7);
+  assert.ok(gap > 0, "the save has a free weekend");
+  const last = races.length - 1;
+  const moved = page.toSpliced(last, 1).toSpliced(gap, 0, page[last]);
+  await edit("editCalendar", { racesData: moved });
+  const after = byTrack(calendar(db).races);
+  assert.deepEqual(races.filter((race) => after[race.TrackID].Day !== race.Day).map((race) => race.TrackID), [races[last].TrackID]);
+});
+
+test("removing and adding a race leaves the others' dates alone", { skip }, async () => {
+  const db = await openBetweenRaces();
+  const { races, page } = calendar(db);
+  const old = byTrack(races);
+  const fewer = page.toSpliced(page.length - 3, 1);
+  await edit("editCalendar", { racesData: fewer });
+  let after = calendar(db).races;
+  assertSoundCalendar(db, after, fewer);
+  for (const race of after) assert.deepEqual({ ...race, RaceID: 0 }, { ...old[race.TrackID], RaceID: 0 });
+
+  const more = fewer.toSpliced(page.length - 3, 0, newRace(page[page.length - 3].trackId));
+  await edit("editCalendar", { racesData: more });
+  after = calendar(db).races;
+  assertSoundCalendar(db, after, more);
+  const added = after[page.length - 3];
+  assert.deepEqual([added.State, added.WeatherStatePractice, added.RainPractice, added.WeatherStateQualifying, added.RainQualifying, added.WeatherStateRace],
+    [0, 1, 0, 8, 1, 32]);
+  assert.ok(added.TemperatureRace > 0);
+  for (const race of after) if (race !== added) assert.equal(race.Day, old[race.TrackID].Day);
+});
+
+test("a calendar that can't be is refused", { skip }, async () => {
+  const db = await openBetweenRaces();
+  const { races, page } = calendar(db);
+  const send = (racesData, message) => refused(db, "editCalendar", { racesData }, message);
+  const last = page.length - 1;
+  await send([...page, page[last]], /in the calendar twice/);
+  await send([...page.slice(0, last), newRace(page[last - 1].trackId)], /in the calendar twice/);
+  await send([...page, newRace(9999)], /Track 9999 isn't in this save/);
+  await send([], /at least one race/);
+  await send(page.with(last, { ...page[last], rainRace: "9" }), /Sunday's weather isn't valid/);
+  await send(page.with(last, { ...page[last], type: "7" }), /format: enter a whole number from 0 to 2/);
+  if (races[0].State === 2) {
+    await send(page.slice(1), /already run must stay first/);
+    await send([page[last], ...page.slice(0, last)], /already run must stay first/);
+    await send(page.with(0, { ...page[0], type: page[0].type === "0" ? "1" : "0" }), /already been run/);
+  }
+  // Races further away than the season has weekends left
+  db.run(`UPDATE Player_State SET Day = ?`, [races[last].Day - 1]);
+  await send(page.toSpliced(last, 1).toSpliced(last - 2, 0, page[last]), /aren't enough free weekends/);
+});
+
+test("the calendar can't be rearranged during a race weekend", { skip }, async () => {
+  const db = await openBetweenRaces();
+  const { races, page } = calendar(db);
+  db.run(`UPDATE Races SET State = 1 WHERE RaceID = ?`, [races.find((race) => race.State === 0).RaceID]);
+  const last = page.length - 1;
+  const message = /race weekend is under way/;
+  await refused(db, "editCalendar", { racesData: page.toSpliced(last, 1) }, message);
+  await refused(db, "editCalendar", { racesData: [...page.slice(0, last - 1), page[last], page[last - 1]] }, message);
+  await refused(db, "editCalendar", { racesData: page.with(last, { ...page[last], type: page[last].type === "0" ? "1" : "0" }) }, message);
+});

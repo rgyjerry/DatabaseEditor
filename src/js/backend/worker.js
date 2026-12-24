@@ -1300,13 +1300,14 @@ const workerCommands = {
   },
   editCalendar: (data, postMessage) => {
     const year = getGlobals().yearIteration;
-    editCalendar(year, data.racesData);
+    const message = editCalendar(year, data.racesData);
     postMessage({
       responseMessage: "Calendar updated",
-      noti_msg: "Successfully updated the calendar",
+      noti_msg: message,
       isEditCommand: true,
       unlocksDownload: true
     });
+    postMessage({ responseMessage: "Calendar fetched", content: fetchCalendar() });
   },
   editRegulations: (data, postMessage) => {
     updateRegulations(data);

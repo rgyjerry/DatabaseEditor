@@ -1,4 +1,7 @@
 import { queryDB } from "../dbManager";
+import { names_full, races_names } from "../../frontend/config";
+import { excelToDate } from "./eidtStatsUtils";
+import { checkWhole } from "./editChecks.js";
 
 const weatherDict = {
   "0": 1,
@@ -77,231 +80,200 @@ export function fetchPreviousSeasonCalendar() {
   return mapCalendarRows(fetchCalendarRows(daySeason[1] - 1));
 }
 
-export function editCalendar(year_iteration, racesData) {
-  const yearIteration = year_iteration;
+// The most races a season can hold, and the weeks of the year the game's own calendars use
+const CALENDARS = {
+  "24": { maxRaces: 40, weeks: [11, 8, 15, 36, 24, 20, 22, 25, 26, 9, 28, 29, 34, 37, 13, 42, 41, 43, 48, 17, 33, 19, 46, 47] },
+  "23": { maxRaces: 23, weeks: [12, 8, 16, 21, 20, 23, 25, 26, 10, 28, 29, 34, 36, 37, 42, 41, 43, 46, 17, 33, 19, 45, 39] },
+};
+const FIRST_WEEK = 8;
+const LAST_WEEK = 48;
+// A race that gets a new date is at least this many days away, so its weekend hasn't begun
+const DAYS_BEFORE_NEW_DATE = 7;
 
-  let maxRaces;
-  let weeks;
+const RACE_WAITING = 0;
+const RACE_UNDER_WAY = 1;
+const RACE_DONE = 2;
 
-  if (yearIteration === "24") {
-    maxRaces = 40;
-    weeks = [11, 8, 15, 36, 24, 20, 22, 25, 26, 9, 28, 29, 34, 37, 13, 42, 41, 43, 48, 17, 33, 19, 46, 47];
-    // Fill unused weeks only as needed, preserving shorter calendars.
-    const extraWeeks = [30, 31, 32, 35, 38, 39, 10, 12, 13, 14, 16, 18, 21, 23, 27, 40];
-    weeks.push(...extraWeeks.slice(0, Math.max(0, racesData.length - weeks.length)));
-  } else if (yearIteration === "23") {
-    maxRaces = 23;
-    weeks = [12, 8, 16, 21, 20, 23, 25, 26, 10, 28, 29, 34, 36, 37, 42, 41, 43, 46, 17, 33, 19, 45, 39];
-  } else {
-    maxRaces = 0;
-    weeks = [];
+const SESSIONS = [
+  { sent: "rainPractice", rain: "RainPractice", weather: "WeatherStatePractice", name: "Friday" },
+  { sent: "rainQuali", rain: "RainQualifying", weather: "WeatherStateQualifying", name: "Saturday" },
+  { sent: "rainRace", rain: "RainRace", weather: "WeatherStateRace", name: "Sunday" },
+];
+
+const trackName = (trackId) => names_full[races_names[trackId]] || `Track ${trackId}`;
+const sundayOf = (day) => day + ((8 - (day % 7)) % 7);
+const dayText = (day) => excelToDate(day).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
+/** The Sunday of a week of a season, as the game counts days. */
+function sundayOfWeek(season, week) {
+  const years = season - 2023;
+  const firstOfJanuary = 44927 + years * 365 + Math.floor((2 + years) / 4);
+  return sundayOf(firstOfJanuary) + (week + 1) * 7;
+}
+
+function fetchSeasonRaces(season) {
+  const columns = ["RaceID", "Day", "TrackID", "State", "WeekendType", ...SESSIONS.map((session) => session.weather)];
+  return (queryDB(`SELECT ${columns.join(", ")} FROM Races WHERE SeasonID = ? ORDER BY Day, RaceID`, [season], 'allRows') || [])
+    .map((row) => Object.fromEntries(row.map((value, i) => [columns[i], value])));
+}
+
+/** The races the page sent, each with the save's own race at that track, all checked. */
+function checkRequestedRaces(racesData, stored) {
+  const unused = [...stored];
+  const requested = racesData.map((race) => {
+    const trackId = Number(race.trackId);
+    const name = trackName(trackId);
+    if (!queryDB(`SELECT COUNT(*) FROM Races_Tracks WHERE TrackID = ?`, [trackId], 'singleValue')) throw new Error(`Track ${race.trackId} isn't in this save`);
+    const at = unused.findIndex((candidate) => candidate.TrackID === trackId);
+    const [own = null] = at < 0 ? [] : unused.splice(at, 1);
+    if (!own && stored.some((candidate) => candidate.TrackID === trackId)) throw new Error(`${name} is in the calendar twice`);
+
+    const weather = {};
+    for (const { sent, weather: column, name: dayName } of SESSIONS) {
+      const value = weatherDict[race[sent]];
+      // A stored state the page has no picture for comes back as no value: it stays
+      if (value === undefined && (!own || Object.values(weatherDict).includes(own[column]))) throw new Error(`${name}: ${dayName}'s weather isn't valid`);
+      weather[column] = value ?? own[column];
+    }
+    const flags = [race.isF2Race, race.isF3Race].map((flag) => Number(flag) || 0);
+    return { trackId, name, own, weather, flags, type: checkWhole(race.type, { label: `${name}'s format`, min: 0, max: 2 }) };
+  });
+  const newTracks = requested.filter((race) => !race.own).map((race) => race.trackId);
+  if (new Set(newTracks).size !== newTracks.length) throw new Error("A race is in the calendar twice");
+  return { requested, removed: unused };
+}
+
+/** Refuses changes to what has already happened, or to anything but weather during a weekend. */
+function checkCalendarChange(requested, stored, removed) {
+  const sameList = !removed.length && requested.every((race, i) => race.own === stored[i]);
+  const changesFormat = (race) => race.own && race.own.WeekendType !== race.type;
+  if (stored.some((race) => race.State === RACE_UNDER_WAY) && (!sameList || requested.some(changesFormat))) {
+    throw new Error("A race weekend is under way: finish it in the game before changing the calendar. Only the weather can change now");
   }
+  const done = stored.filter((race) => race.State === RACE_DONE);
+  if (done.some((race, i) => requested[i]?.own !== race)) throw new Error("The races already run must stay first, in their own order");
+  const reformatted = requested.find((race) => race.own?.State === RACE_DONE && changesFormat(race));
+  if (reformatted) throw new Error(`${reformatted.name} has already been run, so its format can't change`);
+  return sameList;
+}
 
+/**
+ * Gives each race still to run a weekend of its own, in the order asked for. Races keep their
+ * dates; as few as possible get a new one, on a weekend the calendar already used if there is
+ * one, else on one the game's calendars use, else on any other, and near the old date.
+ */
+function chooseSundays(races, { season, today, after, weeks }) {
+  const used = new Set(races.used.map(sundayOf));
+  const standard = new Set(weeks.map((week) => sundayOfWeek(season, week)));
+  const all = Array.from({ length: LAST_WEEK - FIRST_WEEK + 1 }, (_, i) => sundayOfWeek(season, FIRST_WEEK + i));
+  const sundays = [...new Set([...all, ...used])].filter((day) => day > after).sort((a, b) => a - b);
+
+  const cost = (race, sunday) => {
+    const own = race.own && sundayOf(race.own.Day);
+    if (own === sunday) return 0;
+    if (sunday < today + DAYS_BEFORE_NEW_DATE) return Infinity;
+    const kind = used.has(sunday) ? 0 : standard.has(sunday) ? 1 : 2;
+    return (own ? 1e8 + Math.abs(sunday - own) / 7 : 0) + kind * 1e4;
+  };
+  const nowhere = { cost: Infinity, days: [] };
+  // placed[i]: the cheapest way to place the races so far with the last of them on Sunday i
+  let placed = [];
+  races.waiting.forEach((race, r) => {
+    let before = r === 0 ? { cost: 0, days: [] } : nowhere; // the cheapest with all on Sundays before i
+    placed = sundays.map((sunday, i) => {
+      const here = { cost: before.cost + cost(race, sunday), days: [...before.days, sunday] };
+      if (r > 0 && placed[i].cost < before.cost) before = placed[i];
+      return here;
+    });
+  });
+  const chosen = placed.reduce((a, b) => (b.cost < a.cost ? b : a), nowhere);
+  if (chosen.cost === Infinity) throw new Error("There aren't enough free weekends left this season for these races");
+  return chosen.days;
+}
+
+function writeWeatherAndFormat({ own, weather, type }) {
+  const set = [];
+  for (const { rain, weather: column } of SESSIONS) {
+    if (weather[column] !== own[column]) set.push([column, weather[column]], [rain, weather[column] >= 8 ? 1 : 0]);
+  }
+  if (type !== own.WeekendType) set.push(["WeekendType", type]);
+  if (!set.length) return;
+  queryDB(`UPDATE Races SET ${set.map(([column]) => `${column} = ?`).join(", ")} WHERE RaceID = ?`,
+    [...set.map(([, value]) => value), own.RaceID], 'run');
+}
+
+function insertRace(raceId, season, day, { trackId, weather, type }) {
+  // Modded tracks (e.g. Paul Ricard) have no template in the base game
+  const [min, max] = queryDB(`SELECT TemperatureMin, TemperatureMax FROM Races_Templates WHERE TrackID = ?`, [trackId], 'singleRow') || [15, 30];
+  const values = { RaceID: raceId, SeasonID: season, Day: day, TrackID: trackId, State: RACE_WAITING, WeekendType: type };
+  for (const { rain, weather: column } of SESSIONS) {
+    values[rain] = weather[column] >= 8 ? 1 : 0;
+    values[column] = weather[column];
+    values[rain.replace("Rain", "Temperature")] = randomInt(min, max);
+  }
+  queryDB(`INSERT INTO Races (${Object.keys(values).join(", ")}) VALUES (${Object.keys(values).map(() => "?").join(", ")})`, Object.values(values), 'run');
+}
+
+/**
+ * Writes the calendar the page sends. A race that is moved keeps its weather, temperatures and
+ * format; races that aren't moved keep their dates. Returns what changed, in words.
+ */
+export function editCalendar(yearIteration, racesData) {
+  const { maxRaces, weeks } = CALENDARS[yearIteration] ?? { maxRaces: 0, weeks: [] };
+  if (!Array.isArray(racesData) || !racesData.length) throw new Error("The calendar needs at least one race");
   if (racesData.length > maxRaces) {
     throw new Error(`The calendar supports a maximum of ${maxRaces} races.`);
   }
 
-  const raceBlanks = weeks.length - racesData.length;
+  const [today, season] = getCurrentSeasonRow();
+  const stored = fetchSeasonRaces(season);
+  const { requested, removed } = checkRequestedRaces(racesData, stored);
+  const sameList = checkCalendarChange(requested, stored, removed);
 
-  const daySeason = queryDB(`
-    SELECT Day, CurrentSeason
-    FROM Player_State
-  `, [], 'singleRow');
-
-  let actualCalendar = queryDB(`
-    SELECT TrackID
-    FROM Races
-    WHERE SeasonID = ?
-  `, [daySeason[1]], 'allRows') || [];
-
-  actualCalendar = actualCalendar.map(row => row[0]);
-  //build newCalendar with trackId from each element from the array racesData
-  const newCalendar = racesData.map(race => parseInt(race.trackId));
-
-  if (arraysEqual(actualCalendar, newCalendar)) {
-    const ids = queryDB(`
-      SELECT RaceID
-      FROM Races
-      WHERE SeasonID = ?
-    `, [daySeason[1]], 'allRows') || [];
-    const raceIDs = ids.map(row => row[0]);
-
-    for (let i = 0; i < racesData.length; i++) {
-      const race = racesData[i];
-      const state = race.state;
-      const format = race.type;
-      const rainR = weatherDict[race.rainRace];
-      const rainRBool = (parseFloat(rainR) >= 8) ? 1 : 0;
-      const rainQ = weatherDict[race.rainQuali];
-      const rainQBool = (parseFloat(rainQ) >= 8) ? 1 : 0;
-      const rainP = weatherDict[race.rainPractice];
-      const rainPBool = (parseFloat(rainP) >= 8) ? 1 : 0;
-      const isF2Race = parseInt(race.isF2Race, 10) || 0;
-      const isF3Race = parseInt(race.isF3Race, 10) || 0;
-      const trackId = parseInt(race.trackId, 10);
-      // race_code = race.slice(0, -5); // en Python, no lo usas aquí para nada
-
-      queryDB(`
-        UPDATE Races
-        SET
-          RainPractice = ?,
-          WeatherStatePractice = ?,
-          RainQualifying = ?,
-          WeatherStateQualifying = ?,
-          RainRace = ?,
-          WeatherStateRace = ?,
-          WeekendType = ?
-        WHERE RaceID = ?
-      `, [rainPBool, rainP, rainQBool, rainQ, rainRBool, rainR, format, raceIDs[i]], 'run');
-
-      queryDB(`
-        UPDATE Races_Tracks
-        SET
-          isF2Race = ?,
-          IsF3Race = ?
-        WHERE TrackID = ?
-      `, [isF2Race, isF3Race, trackId], 'run');
-    }
-  } else {
-    const randomBlanks = [];
-    for (let i = 0; i < raceBlanks; i++) {
-      let n = Math.floor(Math.random() * weeks.length);
-      while (randomBlanks.includes(n)) {
-        n = Math.floor(Math.random() * weeks.length);
-      }
-      randomBlanks.push(n);
-    }
-
-    for (const el of randomBlanks) {
-      weeks[el] = 0;
-    }
-
-    weeks = weeks.filter(x => x !== 0);
-    weeks.sort((a, b) => a - b);
-
-
-
-    let leapYearCount = 2;
-    const yearDiff = daySeason[1] - 2023;
-    leapYearCount += yearDiff;
-
-    let dayStart = 44927 + (yearDiff * 365) + Math.floor(leapYearCount / 4);
-    const dayOfWeek = dayStart % 7;
-    const daysUntilSunday = (8 - dayOfWeek) % 7;
-    dayStart += daysUntilSunday;
-
-    const lastRaceLastSeason = queryDB(`
-      SELECT MAX(RaceID)
-      FROM Races
-      WHERE SeasonID = ?
-    `, [daySeason[1] - 1], 'singleValue');
-
-    const firstRaceThisSeason = queryDB(`
-      SELECT MIN(RaceID)
-      FROM Races
-      WHERE SeasonID = ?
-    `, [daySeason[1]], 'singleValue');
-
-    let raceid;
-    if (parseInt(lastRaceLastSeason, 10) === (parseInt(firstRaceThisSeason, 10) - 1)) {
-      raceid = lastRaceLastSeason;
-    } else {
-      raceid = firstRaceThisSeason - 1;
-    }
-
-    queryDB(`
-      DELETE FROM Races
-      WHERE State != 2
-        AND SeasonID = ?
-    `, [daySeason[1]], 'run');
-
-    for (let i = 0; i < racesData.length; i++) {
-      const race = racesData[i];
-      const state = race.state;
-      const format = race.type;
-      const rainR = weatherDict[race.rainRace];
-      const rainRBool = (parseFloat(rainR) >= 8) ? 1 : 0;
-      const rainQ = weatherDict[race.rainQuali];
-      const rainQBool = (parseFloat(rainQ) >= 8) ? 1 : 0;
-      const rainP = weatherDict[race.rainPractice];
-      const rainPBool = (parseFloat(rainP) >= 8) ? 1 : 0;
-      const raceCode = parseInt(race.trackId);
-      const isF2Race = parseInt(race.isF2Race, 10) || 0;
-      const isF3Race = parseInt(race.isF3Race, 10) || 0;
-
-      // Modded tracks (e.g. Paul Ricard) have no template in the base game
-      const temps = queryDB(`
-        SELECT TemperatureMin, TemperatureMax
-        FROM Races_Templates
-        WHERE TrackID = ?
-      `, [raceCode], 'singleRow') || [15, 30];
-
-      const tempP = randomInt(temps[0], temps[1]);
-      const tempQ = randomInt(temps[0], temps[1]);
-      const tempR = randomInt(temps[0], temps[1]);
-
-      const day = ((weeks[i] + 1) * 7) + dayStart;
-      raceid += 1;
-
-      if (state !== "2") {
-        queryDB(`
-          INSERT INTO Races
-          VALUES (
-            ?,
-            ?,
-            ?,
-            ?,
-            ?,
-            ?,
-            ?,
-            ?,
-            ?,
-            ?,
-            ?,
-            ?,
-            ?,
-            ?,
-            ?
-          )
-        `, [
-          raceid,
-          daySeason[1],
-          day,
-          raceCode,
-          state,
-          rainPBool,
-          tempP,
-          rainP,
-          rainQBool,
-          tempQ,
-          rainQ,
-          rainRBool,
-          tempR,
-          rainR,
-          format
-        ], 'run');
-      }
-
-      queryDB(`
-        UPDATE Races_Tracks
-        SET
-          isF2Race = ?,
-          IsF3Race = ?
-        WHERE TrackID = ?
-      `, [isF2Race, isF3Race, raceCode], 'run');
+  for (const race of requested) {
+    if (race.own) writeWeatherAndFormat(race);
+    const [f2, f3] = queryDB(`SELECT isF2Race, IsF3Race FROM Races_Tracks WHERE TrackID = ?`, [race.trackId], 'singleRow');
+    if ((f2 ?? 0) !== race.flags[0] || (f3 ?? 0) !== race.flags[1]) {
+      queryDB(`UPDATE Races_Tracks SET isF2Race = ?, IsF3Race = ? WHERE TrackID = ?`, [...race.flags, race.trackId], 'run');
     }
   }
+  if (sameList) return "Successfully updated the calendar";
+
+  const waiting = requested.filter((race) => race.own?.State !== RACE_DONE);
+  const waitingBefore = stored.filter((race) => race.State !== RACE_DONE);
+  const sundays = chooseSundays({ waiting, used: waitingBefore.map((race) => race.Day) }, {
+    season, today, weeks,
+    after: Math.max(0, ...stored.filter((race) => race.State === RACE_DONE).map((race) => sundayOf(race.Day))),
+  });
+  // A Saturday race stays on Saturday
+  const days = waiting.map(({ own }, i) => sundays[i] + (own ? own.Day - sundayOf(own.Day) : 0));
+
+  // The game numbers a season's races by date
+  const ids = waitingBefore.map((race) => race.RaceID).sort((a, b) => a - b);
+  let highest = queryDB(`SELECT MAX(RaceID) FROM Races`, [], 'singleValue') ?? 0;
+  while (ids.length < waiting.length) ids.push(++highest);
+
+  for (const race of removed) queryDB(`DELETE FROM Races WHERE RaceID = ?`, [race.RaceID], 'run');
+  // Through negative numbers, because a race's new number may still belong to another
+  for (const { own } of waiting) if (own) queryDB(`UPDATE Races SET RaceID = ? WHERE RaceID = ?`, [-own.RaceID, own.RaceID], 'run');
+  waiting.forEach((race, i) => {
+    if (race.own) queryDB(`UPDATE Races SET RaceID = ?, Day = ? WHERE RaceID = ?`, [ids[i], days[i], -race.own.RaceID], 'run');
+    else insertRace(ids[i], season, days[i], race);
+  });
+
+  const written = fetchSeasonRaces(season);
+  if (written.length !== requested.length || written.some((race, i) => race.TrackID !== requested[i].trackId)
+    || new Set(written.map((race) => sundayOf(race.Day))).size !== written.length) {
+    throw new Error("The save didn't keep the new calendar, so nothing was changed");
+  }
+  const dated = waiting.flatMap(({ own, name }, i) => (own?.Day === days[i] ? [] : [`${name} on ${dayText(days[i])}`]));
+  return [
+    "Successfully updated the calendar",
+    dated.length > 4 ? `${dated.length} races have new dates` : dated.length && `new dates: ${dated.join(", ")}`,
+  ].filter(Boolean).join("; ");
 }
 
 // Helpers
-
-function arraysEqual(a, b) {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) {
-    if (a[i] !== b[i]) return false;
-  }
-  return true;
-}
 
 function randomInt(min, max) {
   const mn = parseInt(min, 10);
