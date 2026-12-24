@@ -165,8 +165,8 @@ function facts() {
   const { otherFiles } = page.status;
   return [
     ...programFacts(),
-    fact("What has been raced.", "All five switched on together have been raced at Monza, Suzuka and Barcelona, with the changes to the game program "
-      + "that are installed separately and that this page doesn't switch. How any other mix races is not known, though every mix should load safely."),
+    fact("What has been raced.", "These changes have been raced in several mixes and at several tracks, together with the changes to the game program "
+      + "that are installed separately and that this page doesn't switch. The complete set as it is now hasn't had a full race yet, though every mix should load safely."),
     fact("Your saves.", "Switching mods doesn't change your saves. If a race weekend is already under way, it may keep some values from before."),
     ...(otherFiles.length
       ? [fact("Other realism files.", `The game's mods folder also holds files this page doesn't manage, and leaves alone: ${otherFiles.join(", ")}.`)]
