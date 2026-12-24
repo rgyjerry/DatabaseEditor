@@ -4,6 +4,21 @@ All notable changes to this fork's Mac app are documented here.
 
 This project is based on the original [DatabaseEditor](https://github.com/IUrreta/DatabaseEditor) by [IUrreta](https://github.com/IUrreta). Licence: see [LICENSE](LICENSE) (GPL-3.0) and the note in [README.md](README.md#licence).
 
+## 3.7.0-local.5 - 2026-12-24
+
+Corrections after an independent audit of the editor.
+
+- **Aero edits and expertise.** Setting a team's aero score moved its hidden part expertise by the wrong design, and moved it again at every repeat. Expertise now follows the design that is really changed, and the same edit twice changes nothing the second time. A save edited with an earlier version keeps its old expertise values; the editor doesn't repair them.
+- **Messages say what the save holds.** After an edit of drivers, teams or aero scores, the editor reads the values back. If a freeze in the save put some of them back, the message says so and names it. A list of teams is checked whole before the first one changes.
+- **Exports.** The header gets the checksum the game uses. Every export is read back and stopped if anything differs. A save with data the editor doesn't know is not exported; a header laid out differently keeps its old checksum, and the message says so.
+- **Calendar.** A moved race keeps its weather and temperatures, and the other races keep their dates. The message lists the new dates. The same track twice, two races on one date and changes during a race weekend are refused.
+- **Limits.** Regulations, fitted parts, part numbers and part conditions outside the game's limits are refused. "Optimise setup" takes only the set-up's share off the garage's work time.
+- **Repairs** fit only sound, free spare parts, or make a new part.
+- **Engine edits** write only the stats you changed and name every team whose cars change with them.
+- **Performance page:** the car's score is labelled "aero only", as it leaves out engine, ERS and gearbox.
+- **Development freeze:** a freeze stored by the original editor stays until you edit a car, and the editor says so when it opens the save.
+- **Race mods page:** the main switch says what it doesn't cover. If the mod set lists the game programs it knows, the page names the installed one and asks before Apply when a switch it needs would be off.
+
 ## 3.7.0-local.4 - 2026-12-23
 
 Choose the look of the game's interface, and two editor themes to match.
