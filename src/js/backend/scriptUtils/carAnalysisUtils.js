@@ -1,6 +1,7 @@
 import * as carConstants from './carConstants.js';
 import { queryDB } from '../dbManager.js';
 import { manage_engine_change } from './editTeamUtils.js';
+import { checkNumber, isShownValue } from './editChecks.js';
 
 
 
@@ -744,6 +745,57 @@ export function syncSeasonDesignsToLatest(teamId) {
     }
 }
 
+const statLabel = (stat) => {
+    const name = String(carConstants.stats[stat] || `stat ${stat}`).replace(/_/g, " ");
+    return name.charAt(0).toUpperCase() + name.slice(1);
+};
+
+/** Checks the part stats of an edit from the page and leaves out those the user didn't change. */
+function keepChangedStats(typed, stored) {
+    const changed = {};
+    for (const [stat, value] of Object.entries(typed)) {
+        if (isShownValue(value, stored?.[stat], 2)) continue;
+        const [min, max] = carConstants.statsMinMax[stat] || [];
+        changed[stat] = checkNumber(value, { label: statLabel(stat), min, max });
+    }
+    return changed;
+}
+
+/**
+ * The parts of a Performance page edit with only the stats the user changed. A new part
+ * (designEditing -1) keeps all of its stats.
+ */
+export function keepChangedPartStats(parts, teamId) {
+    const result = {};
+    for (const [partName, { designEditing, ...typed }] of Object.entries(parts || {})) {
+        const designId = Number(designEditing);
+        if (designId === -1) {
+            Object.entries(typed).forEach(([stat, value]) => checkNumber(value, { label: statLabel(stat) }));
+            result[partName] = { ...typed, designEditing };
+            continue;
+        }
+        if (!Number.isInteger(designId)) {
+            result[partName] = { designEditing };
+            continue;
+        }
+        const [ownerId, partType] = queryDB(`SELECT TeamID, PartType FROM Parts_Designs WHERE DesignID = ?`, [designId], 'singleRow') || [];
+        if (ownerId !== Number(teamId) || carConstants.parts[partType] !== partName) {
+            throw new Error(`Design ${designId} isn't this team's ${partName.replace(/_/g, " ")}`);
+        }
+        result[partName] = { ...keepChangedStats(typed, getUnitValueFromOnePart(designId)[partName]), designEditing };
+    }
+    return result;
+}
+
+/** The same for the expertise and next-season views; shown is what the page was given, by part name. */
+export function keepChangedExpertise(typedByPartType, shown) {
+    const result = {};
+    for (const [partType, typed] of Object.entries(typedByPartType || {})) {
+        result[partType] = keepChangedStats(typed, shown[carConstants.parts[partType]]);
+    }
+    return result;
+}
+
 function convertPartWeightUnitValueToValue(partType, unitValue) {
     const standardWeight = Number(carConstants.standardWeightPerPart?.[partType]);
     const minimalWeight = Number(carConstants.minimalWeightPerPart?.[partType]);
@@ -1045,22 +1097,23 @@ export function setOverallPerformanceTeam(teamId, targetOverall, customTeam = nu
 
     for (const part of [3, 4, 5, 6, 7, 8]) {
         const designIDs = getDesignIDsForTeamPart(teamParts, fittedParts, part);
-        if (designIDs.size === 0) continue;
+        if (designIDs.length === 0) continue;
 
+        const latestDesign = teamParts[part]?.[0]?.[0];
         const defaultStats = carConstants.defaultPartsStats?.[part] || [];
         for (const stat of defaultStats) {
             if (Number(stat) === 15) continue;
 
             const unitValue = getUnitValueForPerformance(stat, solved.uniformPercent);
             const value = getValueFromUnitValue(stat, unitValue, yearIteration);
-            changeExpertiseBased(part, stat, value, Number(teamId));
+            scaleExpertise(teamId, part, stat, getDesignStatValue(latestDesign, stat), value);
 
             designIDs.forEach((designID) => {
                 upsertDesignStatValue(designID, stat, value, unitValue);
             });
         }
 
-        updatedDesignCount += designIDs.size;
+        updatedDesignCount += designIDs.length;
     }
 
     return { ...solved, updatedDesignCount };
@@ -2396,8 +2449,8 @@ export function overwritePerformanceTeam(teamId, performance, customTeam = null,
 
                 if (Number(newDesign) !== -1) {
                     // update
-                    if (Number(statKey) !== 15) {
-                        changeExpertiseBased(part, statKey, value, Number(teamId), "existing", null, yearIteration);
+                    if (Number(statKey) !== 15 && finalDesign === Number(design)) {
+                        scaleExpertise(teamId, part, statKey, getDesignStatValue(finalDesign, statKey), value);
                     }
                     queryDB(`
                     UPDATE Parts_Designs_StatValues
@@ -2456,7 +2509,7 @@ export function overwritePerformanceTeam(teamId, performance, customTeam = null,
                     } else {
                         value = carConstants.unitValueToValue[statKey](statNum);
                     }
-                    changeExpertiseBased(part, statKey, value, Number(teamId), "new", latestDesignPartFromTeam, yearIteration);
+                    scaleExpertise(teamId, part, statKey, getDesignStatValue(design, statKey), value);
                 }
             }
         }
@@ -2465,71 +2518,37 @@ export function overwritePerformanceTeam(teamId, performance, customTeam = null,
     // commit
 }
 
-export function changeExpertiseBased(part, stat, newValue, teamId, type = "existing", oldDesign = null, yearIteration = null) {
-    // SELECT Day, CurrentSeason FROM Player_State
-    const row = queryDB(`
-      SELECT Day, CurrentSeason
-      FROM Player_State
-    `, [], 'singleRow');
-    if (!row) {
-        console.warn("No Player_State found to do expertise changes");
-        return;
-    }
-    const [day, curSeason] = row;
-
-    let currentValue = null;
-    if (type === "existing") {
-        // SELECT MAX(Value) FROM Parts_Designs_StatValues ...
-        currentValue = queryDB(`
-        SELECT MAX(Value)
-        FROM Parts_Designs_StatValues
-        WHERE PartStat = ?
-          AND DesignID IN (
-            SELECT MAX(DesignID)
-            FROM Parts_Designs
-            WHERE PartType = ?
-              AND TeamID = ?
-              AND ValidFrom = ?
-          )
-      `, [stat, part, teamId, curSeason], 'singleValue');
-    } else if (type === "new") {
-        // SELECT Value FROM Parts_Designs_StatValues ...
-        currentValue = queryDB(`
+function getDesignStatValue(designID, stat) {
+    if (designID === null || designID === undefined) return null;
+    return queryDB(`
         SELECT Value
         FROM Parts_Designs_StatValues
-        WHERE PartStat = ?
-          AND DesignID = ?
-      `, [stat, oldDesign], 'singleValue');
-    }
+        WHERE DesignID = ?
+          AND PartStat = ?
+    `, [designID, stat], 'singleValue');
+}
 
-    if (!currentValue) {
-        currentValue = 1; // si no hay valor
-    }
-    if (currentValue === 0) {
-        currentValue = 1;
-    }
+/**
+ * Keeps a team's expertise in step with an edit of its latest completed design. Expertise is what
+ * the game starts the team's next designs and next season's car from, so it changes by the same
+ * share as the design: new value / old value, with values below 1 counted as 1.
+ *
+ * The old value must be that of the design being changed, read before the change. Another design,
+ * such as one still in development, would change the expertise again on every edit.
+ */
+function scaleExpertise(teamId, part, stat, oldValue, newValue) {
+    if (oldValue === null || oldValue === undefined) return;
+    const before = Math.max(1, Number(oldValue));
+    const after = Math.max(1, Number(newValue));
+    if (!Number.isFinite(before) || !Number.isFinite(after) || before === after) return;
 
-    const currentExpertise = queryDB(`
-        SELECT Expertise
-        FROM Parts_TeamExpertise
+    queryDB(`
+        UPDATE Parts_TeamExpertise
+        SET Expertise = Expertise * CAST(? AS REAL) / ?
         WHERE TeamID = ?
           AND PartType = ?
           AND PartStat = ?
-      `, [teamId, part, stat], 'singleValue') || 0;
-
-    // console.log(newValue, currentValue, currentExpertise);
-
-    let newExpertise = (Number(newValue) * Number(currentExpertise)) / Number(currentValue);
-
-
-    // console.log(`Old expertise: ${currentExpertise}, New expertise: ${newExpertise}`);
-    queryDB(`
-        UPDATE Parts_TeamExpertise
-        SET Expertise = ?
-        WHERE TeamID = ?
-            AND PartType = ?
-            AND PartStat = ?
-        `, [newExpertise, teamId, part, stat], 'run');
+    `, [after, before, Number(teamId), Number(part), Number(stat)], 'run');
 }
 
 

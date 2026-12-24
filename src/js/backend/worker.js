@@ -22,7 +22,7 @@ import { getPerformanceAllTeams, getPerformanceAllTeamsSeason, getAttributesAllT
 import { setDatabase, getMetadata, getDatabase, queryDB } from "./dbManager";
 import { fetchHead2Head, fetchHead2HeadTeam } from "./scriptUtils/head2head";
 import { editTeam, fetchTeamData } from "./scriptUtils/editTeamUtils";
-import { overwritePerformanceTeam, updateItemsForDesignDict, fitLoadoutsDict, getPartsFromTeam, getUnitValueFromParts, getAllPartsFromTeam, getMaxDesign, getUnitValueFromOnePart, deleteCustomEngineAndReassign, getTeamExpertise, getTeamNextSeasonCarExpertise, updateTeamExpertise, updateTeamNextSeasonExpertise, getTeamPowerUnitConditionData, updateTeamPowerUnitCondition, adjustTeamOverallToTarget, copyTeamPerformance, syncSeasonDesignsToLatest, setOverallPerformanceTeam, setFittedPartsCountAllTeams, fitLatestPartsAllTeams as fitLatestPartsAllTeamsForGrid, repairCarLoadoutItemAssociations } from "./scriptUtils/carAnalysisUtils";
+import { overwritePerformanceTeam, updateItemsForDesignDict, fitLoadoutsDict, getPartsFromTeam, getUnitValueFromParts, getAllPartsFromTeam, getMaxDesign, getUnitValueFromOnePart, deleteCustomEngineAndReassign, getTeamExpertise, getTeamNextSeasonCarExpertise, updateTeamExpertise, updateTeamNextSeasonExpertise, getTeamPowerUnitConditionData, updateTeamPowerUnitCondition, adjustTeamOverallToTarget, copyTeamPerformance, syncSeasonDesignsToLatest, setOverallPerformanceTeam, setFittedPartsCountAllTeams, fitLatestPartsAllTeams as fitLatestPartsAllTeamsForGrid, repairCarLoadoutItemAssociations, keepChangedPartStats, keepChangedExpertise } from "./scriptUtils/carAnalysisUtils";
 import { setGlobals, getGlobals } from "./commandGlobals";
 import { editAge, editGeneratedStaffBasicData, editMarketability, editName, editRetirement, editSuperlicense, editCode, editMentality, editStats, setAllDriversStatsTo85, setMainStatsForStaff } from "./scriptUtils/eidtStatsUtils";
 import { editCalendar, fetchCalendar, fetchPreviousSeasonCalendar, fetchTrackMetadata } from "./scriptUtils/calendarUtils";
@@ -747,7 +747,8 @@ const workerCommands = {
   },
   editExpertise: (data, postMessage) => {
     const globals = getGlobals();
-    editWithFreezeDevelopmentRefresh(() => updateTeamExpertise(data.teamID, data.expertise, globals.yearIteration));
+    const changes = keepChangedExpertise(data.expertise, getTeamExpertise(data.teamID, globals.yearIteration));
+    editWithFreezeDevelopmentRefresh(() => updateTeamExpertise(data.teamID, changes, globals.yearIteration));
     postMessage({
       responseMessage: "Expertise updated",
       noti_msg: `Successfully edited ${getTeamName(data)}'s expertise`,
@@ -759,7 +760,8 @@ const workerCommands = {
   },
   editNextSeasonExpertise: (data, postMessage) => {
     const globals = getGlobals();
-    editWithFreezeDevelopmentRefresh(() => updateTeamNextSeasonExpertise(data.teamID, data.expertise, globals.yearIteration));
+    const changes = keepChangedExpertise(data.expertise, getTeamNextSeasonCarExpertise(data.teamID, globals.yearIteration));
+    editWithFreezeDevelopmentRefresh(() => updateTeamNextSeasonExpertise(data.teamID, changes, globals.yearIteration));
     postMessage({
       responseMessage: "Next season expertise updated",
       noti_msg: `Successfully edited ${getTeamName(data)}'s ${Number(fetchYear()) + 1} car`,
@@ -984,10 +986,11 @@ const workerCommands = {
     let globals = getGlobals();
 
     const yearData = checkYearSave();
+    const parts = keepChangedPartStats(data.parts, data.teamID);
 
     editWithFreezeDevelopmentRefresh(() => {
       repairCarLoadoutItemAssociations(globals.isCreateATeam);
-      overwritePerformanceTeam(data.teamID, data.parts, globals.isCreateATeam, globals.yearIteration, data.loadouts);
+      overwritePerformanceTeam(data.teamID, parts, globals.isCreateATeam, globals.yearIteration, data.loadouts);
       updateItemsForDesignDict(data.n_parts_designs, data.teamID)
       fitLoadoutsDict(data.loadouts, data.teamID)
       repairCarLoadoutItemAssociations(globals.isCreateATeam);
