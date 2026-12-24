@@ -1478,7 +1478,7 @@ function syncOverviewAdjustControlsWithMode() {
 
 function gatherTeamOverallTargets() {
     let targets = [];
-    document.querySelectorAll("#teamsDiv .team-performance").forEach(function (teamElem) {
+    document.querySelectorAll("#teamsDiv .team-performance:not(.d-none)").forEach(function (teamElem) {
         const bar = teamElem.querySelector(".performance-bar-progress");
         if (!bar) return;
 

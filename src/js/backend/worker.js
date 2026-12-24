@@ -24,7 +24,7 @@ import { fetchHead2Head, fetchHead2HeadTeam } from "./scriptUtils/head2head";
 import { editTeam, fetchTeamData } from "./scriptUtils/editTeamUtils";
 import { overwritePerformanceTeam, updateItemsForDesignDict, fitLoadoutsDict, getPartsFromTeam, getUnitValueFromParts, getAllPartsFromTeam, getMaxDesign, getUnitValueFromOnePart, deleteCustomEngineAndReassign, getTeamExpertise, getTeamNextSeasonCarExpertise, updateTeamExpertise, updateTeamNextSeasonExpertise, getTeamPowerUnitConditionData, updateTeamPowerUnitCondition, adjustTeamOverallToTarget, copyTeamPerformance, syncSeasonDesignsToLatest, setOverallPerformanceTeam, setFittedPartsCountAllTeams, fitLatestPartsAllTeams as fitLatestPartsAllTeamsForGrid, repairCarLoadoutItemAssociations, keepChangedPartStats, keepChangedExpertise } from "./scriptUtils/carAnalysisUtils";
 import { setGlobals, getGlobals } from "./commandGlobals";
-import { editAge, editGeneratedStaffBasicData, editMarketability, editName, editRetirement, editSuperlicense, editCode, editMentality, editStats, setAllDriversStatsTo85, setMainStatsForStaff } from "./scriptUtils/eidtStatsUtils";
+import { editAge, editGeneratedStaffBasicData, editMarketability, editName, editRetirement, editSuperlicense, editCode, editMentality, editStats, setAllDriversStatsTo85, setMainStatsForStaff, staffSnapshot, statsPutBack, mentalityPutBack, describeStatsEdit } from "./scriptUtils/eidtStatsUtils";
 import { editCalendar, fetchCalendar, fetchPreviousSeasonCalendar, fetchTrackMetadata } from "./scriptUtils/calendarUtils";
 import { fireDriver, hireDriver, swapDrivers, editContract, futureContract, CONTRACT_PLACEHOLDERS_24, fetchJuniorGrid, assignJuniorSeat, bulkUpdateCurrentGridContractEndSeason } from "./scriptUtils/transferUtils";
 import {
@@ -40,6 +40,8 @@ import { cleanupBrokenInboxMessages, deleteProblematicTriggers, editFreezeDevelo
 import { createDraftStaff, fetchCountryLocaleWithFace, fetchRandomDraftForename, fetchRandomStaffAttributes, fetchRandomStaffDraft } from "./scriptUtils/createStaffUtils.js";
 import { buildFaceGalleryEntries } from "./scriptUtils/faceUtils.js";
 import { fetchCurrentWeekendSetup, optimiseCurrentWeekendSetup } from "./scriptUtils/setupUtils.js";
+
+import { checkNumber, checkWhole, describeFreeze } from "./scriptUtils/editChecks.js";
 
 import initSqlJs from 'sql.js';
 import { combined_dict, loadSaveTracks } from "../frontend/config";
@@ -59,6 +61,40 @@ function editWithFreezeDevelopmentRefresh(edit) {
 
 function getTeamName(data) {
   return combined_dict[data.teamID] || teamReplaceDict[data.teamName];
+}
+
+/** The id of a team on this save's grid; anything else is refused before the first change. */
+function checkGridTeam(teamIDRaw, yearData) {
+  const teamID = Number(teamIDRaw);
+  if ((teamID >= 1 && teamID <= 10 && Number.isInteger(teamID)) || (teamID === 32 && hasCustomTeam(yearData))) return teamID;
+  throw new Error(`Team ${teamIDRaw} isn't on this save's grid`);
+}
+
+const OVERALL_MODES = { performance: "aero score", expertise: "expertise", nextSeasonCar: "next season car" };
+
+function checkOverallMode(mode = "performance") {
+  if (!Object.hasOwn(OVERALL_MODES, mode)) throw new Error(`"${mode}" isn't a car overall`);
+  return mode;
+}
+
+/** The targets of an edit, all checked before the first team is changed. */
+function checkOverallTargets(targets, yearData) {
+  if (!Array.isArray(targets) || !targets.length) throw new Error("No teams were given");
+  const checked = targets.map((target) => {
+    const teamID = checkGridTeam(target?.teamID, yearData);
+    const teamName = target.teamName || combined_dict[teamID];
+    return { ...target, teamID, teamName, targetOverall: checkNumber(target.targetOverall, { label: `${teamName}'s target`, min: 0, max: 100 }) };
+  });
+  if (new Set(checked.map((target) => target.teamID)).size !== checked.length) throw new Error("A team is in the list twice");
+  return checked;
+}
+
+function describeOverallTargets(targets, results, mode) {
+  const changed = results.filter((result) => result.changed).length;
+  const missed = targets.flatMap((target, i) => Math.abs(results[i].achieved - results[i].requested) > 0.15
+    ? [`${target.teamName} reached ${results[i].achieved.toFixed(2)}% instead of ${results[i].requested.toFixed(2)}%`] : []);
+  const done = changed ? `Changed the ${OVERALL_MODES[mode]} of ${changed} team${changed === 1 ? "" : "s"}` : `Every team already had its ${OVERALL_MODES[mode]}`;
+  return [done, ...missed].join("; ");
 }
 
 function getCustomDriverSeasonPoints(driver) {
@@ -440,6 +476,24 @@ function postJuniorGridAndDrivers(formula, postMessage) {
   postMessage({ responseMessage: "Drivers fetched", content: fetchDrivers(yearData[0]) });
 }
 
+function postDriversAndStaff(postMessage) {
+  const yearData = checkYearSave();
+  postMessage({ responseMessage: "Drivers fetched", content: fetchDrivers(yearData[0]) });
+  postMessage({ responseMessage: "Staff fetched", content: fetchStaff(yearData[0]) });
+}
+
+// Reports an Attributes edit from what the save holds. When a freeze put values back, the page
+// still shows what was typed, so it gets the people as the save has them.
+function postStatsResult(postMessage, responseMessage, changed, putBack, message) {
+  postMessage({
+    responseMessage,
+    noti_msg: message,
+    ...(putBack && { noti_type: "error" }),
+    ...(changed && { isEditCommand: true, unlocksDownload: true })
+  });
+  if (putBack) postDriversAndStaff(postMessage);
+}
+
 const workerCommands = {
   loadDB: async (data, postMessage) => {
     const SQL = await initSqlJs({
@@ -806,16 +860,21 @@ const workerCommands = {
     });
   },
   editTeam: (data, postMessage) => {
-    editTeam(data);
+    checkGridTeam(data.teamID, checkYearSave());
+    const notes = editTeam(data);
     postMessage({
       responseMessage: "Team updated",
-      noti_msg: `Successfully edited ${getTeamName(data)}'s details`,
+      noti_msg: notes.length
+        ? `Edited ${getTeamName(data)}'s details, but ${notes.join("; ")}`
+        : `Successfully edited ${getTeamName(data)}'s details`,
+      ...(notes.length && { noti_type: "error" }),
       isEditCommand: true,
       unlocksDownload: true
     });
   },
   editStats: (data, postMessage) => {
     const globals = getGlobals();
+    const before = staffSnapshot(data.driverID);
     editRetirement(data.driverID, data.isRetired);
     if (data.typeStaff === "0") {
       editSuperlicense(data.driverID, data.superLicense);
@@ -839,21 +898,18 @@ const workerCommands = {
       editGeneratedStaffBasicData(data.driverID, data.countryId, data.nationality, data.faceType, data.faceIndex, data.ageType);
     }
 
-    postMessage({
-      responseMessage: "Stats updated",
-      noti_msg: `Successfully edited ${data.driver}'s stats`,
-      isEditCommand: true,
-      unlocksDownload: true
-    });
+    const changed = staffSnapshot(data.driverID) !== before;
+    const statsBack = statsPutBack(data.driverID, data.typeStaff, data.statsArray);
+    const mentalityBack = globals.yearIteration == "24" && mentalityPutBack(data.driverID, data.mentality);
+    postStatsResult(postMessage, "Stats updated", changed, statsBack.length > 0 || mentalityBack,
+      describeStatsEdit(data.driver, { changed, statsBack, mentalityBack }));
   },
   setMainAttributes: (data, postMessage) => {
-    const count = setMainStatsForStaff(data.driverID, data.typeStaff, data.value);
-    postMessage({
-      responseMessage: "Main attributes updated",
-      noti_msg: `Updated ${count} main attributes for ${data.driver}`,
-      isEditCommand: true,
-      unlocksDownload: true
-    });
+    const { changed, putBack } = setMainStatsForStaff(data.driverID, data.typeStaff, data.value);
+    postStatsResult(postMessage, "Main attributes updated", changed > 0, putBack.length > 0,
+      changed > 0 && !putBack.length
+        ? `Updated ${changed} main attribute${changed === 1 ? "" : "s"} for ${data.driver}`
+        : describeStatsEdit(data.driver, { changed: changed > 0, statsBack: putBack }));
   },
   fetchRandomStaffDraft: (data, postMessage) => {
     const yearData = checkYearSave();
@@ -937,11 +993,13 @@ const workerCommands = {
     });
   },
   devSetAllDriversStats85: (data, postMessage) => {
-    setAllDriversStatsTo85();
+    const putBack = setAllDriversStatsTo85();
 
     postMessage({
       responseMessage: "Dev: driver stats updated",
-      noti_msg: "All drivers stats set to 85",
+      noti_msg: putBack
+        ? `Driver stats set to 85, but ${describeFreeze("Staff_PerformanceStats")} put back ${putBack}`
+        : "All drivers stats set to 85",
       isEditCommand: true,
       unlocksDownload: true
     });
@@ -1022,8 +1080,10 @@ const workerCommands = {
   setTeamOverallPerformance: (data, postMessage) => {
     const globals = getGlobals();
     const yearData = checkYearSave();
-    const result = editWithFreezeDevelopmentRefresh(() => setOverallPerformanceTeam(data.teamID, data.overall, globals.isCreateATeam, globals.yearIteration));
-    const requestedOverall = Number(data.overall).toFixed(2);
+    const teamID = checkGridTeam(data.teamID, yearData);
+    const overall = checkNumber(data.overall, { label: "Aero score", min: 0, max: 100 });
+    const result = editWithFreezeDevelopmentRefresh(() => setOverallPerformanceTeam(teamID, overall, globals.isCreateATeam, globals.yearIteration));
+    const requestedOverall = overall.toFixed(2);
     const projectedOverall = Number(result.projectedOverall).toFixed(2);
 
     postPerformanceRefresh(postMessage, yearData, data.teamID, {
@@ -1069,10 +1129,11 @@ const workerCommands = {
   editTargetOverall: (data, postMessage) => {
     let globals = getGlobals();
     const yearData = checkYearSave();
-    const mode = data.mode || "performance";
+    const [target] = checkOverallTargets([data], yearData);
+    const mode = checkOverallMode(data.mode);
     const result = editWithFreezeDevelopmentRefresh(() => adjustTeamOverallToTarget(
-      data.teamID,
-      data.targetOverall,
+      target.teamID,
+      target.targetOverall,
       mode,
       globals.isCreateATeam,
       globals.yearIteration
@@ -1094,7 +1155,7 @@ const workerCommands = {
     postMessage({
       responseMessage: "Cars fetched",
       content: [carPerformance, carAttributes, carExpertiseAttributes, carNextSeasonAttributes],
-      noti_msg: `Adjusted ${getTeamName(data)}'s ${mode} overall to ${result.achieved.toFixed(2)}%`,
+      noti_msg: `Adjusted ${getTeamName(data)}'s ${OVERALL_MODES[mode]} to ${result.achieved.toFixed(2)}%`,
       isEditCommand: true,
       unlocksDownload: true
     });
@@ -1102,9 +1163,9 @@ const workerCommands = {
   editTargetOveralls: (data, postMessage) => {
     let globals = getGlobals();
     const yearData = checkYearSave();
-    const mode = data.mode || "performance";
-    const targets = Array.isArray(data.targets) ? data.targets : [];
-    const modeLabel = mode === "nextSeasonCar" ? "next season car" : mode;
+    const mode = checkOverallMode(data.mode);
+    const targets = checkOverallTargets(data.targets, yearData);
+    const results = [];
     let referenceTeam = null;
 
     editWithFreezeDevelopmentRefresh(() => {
@@ -1138,13 +1199,13 @@ const workerCommands = {
       }
       else {
         targets.forEach((target) => {
-          adjustTeamOverallToTarget(
+          results.push(adjustTeamOverallToTarget(
             target.teamID,
             target.targetOverall,
             mode,
             globals.isCreateATeam,
             globals.yearIteration
-          );
+          ));
         });
       }
     });
@@ -1170,7 +1231,7 @@ const workerCommands = {
       content: [carPerformance, carAttributes, carExpertiseAttributes, carNextSeasonAttributes],
       noti_msg: referenceTeam
         ? `Matched ${targets.length} cars to ${referenceTeam.teamName}'s adjusted performance`
-        : `Applied ${targets.length} team ${modeLabel} overall targets`,
+        : describeOverallTargets(targets, results, mode),
       isEditCommand: true,
       unlocksDownload: true
     });
@@ -1673,6 +1734,9 @@ const workerCommands = {
 // and sql.js closes and reopens the database when it exports.
 const COMMANDS_WITHOUT_SAVEPOINT = new Set(["loadDB", "exportSave", "panicDownload", "devDownloadDatabase"]);
 
+// Commands whose replies go to the page at once: they load, export or show a whole save.
+const STREAMING_COMMANDS = new Set([...COMMANDS_WITHOUT_SAVEPOINT, "saveSelected"]);
+
 function runInSavepoint(command, run) {
   const db = getDatabase();
   if (!db || COMMANDS_WITHOUT_SAVEPOINT.has(command)) return run();
@@ -1702,7 +1766,12 @@ self.addEventListener('message', (e) => {
   commandQueue = commandQueue.then(async () => {
     if (workerCommands[command]) {
       try {
-        await runInSavepoint(command, () => workerCommands[command](data, (response) => postMessage({ command, ...response })));
+        // An edit's replies wait until all of it has worked, so a success is never reported for
+        // an edit that is then undone
+        const held = STREAMING_COMMANDS.has(command) ? null : [];
+        const reply = (response) => held ? held.push(response) : postMessage({ command, ...response });
+        await runInSavepoint(command, () => workerCommands[command](data, reply));
+        held?.forEach((response) => postMessage({ command, ...response }));
       } catch (error) {
         console.error(`[Worker] Error executing command '${command}':`, error);
         postMessage({ command, responseMessage: "Error", error: error?.message || String(error) });

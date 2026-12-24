@@ -1,5 +1,6 @@
 import { queryDB } from "../dbManager";
 import { markCustomEnginesEdited } from "./dbUtils.js";
+import { checkNumber, checkWhole, describeFreeze } from "./editChecks.js";
 
 export function fetchTeamData(teamID){
     const levCon = queryDB(`
@@ -92,14 +93,15 @@ export function fetchTeamData(teamID){
       return data;
 }
 
-// manageCostCap(teamID, amount)
+// manageCostCap(teamID, amount); returns what's left of the amount when the save has no more
+// spending to take it from
 export function manageCostCap(teamID, amount) {
   let remaining = Number(amount);
   if (!Number.isSafeInteger(remaining)) {
     throw new Error("The cost cap change must be a whole number");
   }
   // Nothing changed: don't add an empty cost-cap transaction
-  if (remaining === 0) return;
+  if (remaining === 0) return 0;
 
   if (remaining > 0) {
     while (remaining > 0) {
@@ -149,10 +151,45 @@ export function manageCostCap(teamID, amount) {
       INSERT INTO Finance_Transactions
       VALUES (?, ?, ?, 9, -1, 1)
     `, [teamID, daySeason[0], remaining], 'run');
+    return 0;
+  }
+  return remaining;
+}
+
+/** Refuses a Teams edit with a value the page itself wouldn't send, before anything is written. */
+function checkTeamEdit(info) {
+  checkWhole(info.seasonObj, { label: "Season objective", min: 1, max: 11 });
+  checkWhole(info.longTermYear, { label: "Long-term objective year", min: 2000, max: 2100 });
+  checkWhole(info.teamBudget, { label: "Budget", min: -1e12, max: 1e12 });
+  checkWhole(info.costCapEdit, { label: "Cost cap change", min: -2e12, max: 2e12 });
+  if (info.confidence !== "-1") checkWhole(info.confidence, { label: "Board confidence", min: 0, max: 100 });
+  for (const [buildingID, condition] of info.facilities) {
+    const type = queryDB(`SELECT Type FROM Buildings WHERE BuildingID = ?`, [buildingID], 'singleValue');
+    if (type === null || type === undefined || String(type) !== String(buildingID).slice(0, -1)) throw new Error(`Facility ${buildingID} doesn't exist`);
+    checkNumber(condition, { label: "Facility condition", min: 0, max: 1 });
+  }
+  for (const [statID, value] of Object.entries(info.pitCrew)) {
+    checkNumber(value, { label: "Pit crew", min: 0, max: statID === "38" ? 1000 : 100 });
   }
 }
 
+/** What an edit of facilities and pit crew asked for that the save doesn't hold, in words. */
+function teamEditPutBack(info) {
+  const differs = (stored, typed) => stored !== null && stored !== undefined && Math.abs(Number(stored) - Number(typed)) > 0.005;
+  const facilities = info.facilities.filter(([buildingID, condition]) => differs(queryDB(
+    `SELECT DegradationValue FROM Buildings_HQ WHERE TeamID = ? AND BuildingID = ?`, [info.teamID, buildingID], 'singleValue'), condition));
+  const pitCrew = Object.entries(info.pitCrew).filter(([statID, value]) => differs(queryDB(
+    `SELECT Val FROM Staff_PitCrew_PerformanceStats WHERE TeamID = ? AND StatID = ?`, [info.teamID, statID], 'singleValue'), value));
+  const count = (number, one, many) => `${number} ${number === 1 ? one : many}`;
+  return [
+    facilities.length && `${describeFreeze("Buildings_HQ")} changed the condition of ${count(facilities.length, "facility", "facilities")}`,
+    pitCrew.length && `${describeFreeze("Staff_PitCrew_PerformanceStats")} put back ${count(pitCrew.length, "pit-crew stat", "pit-crew stats")}`,
+  ].filter(Boolean);
+}
+
+/** Writes a Teams edit; returns what the save holds differently from it, in words. */
 export function editTeam(info) {
+  checkTeamEdit(info);
   const daySeason = queryDB(`
     SELECT Day, CurrentSeason
     FROM Player_State
@@ -208,9 +245,6 @@ export function editTeam(info) {
 
   // Finance_TeamBalance (a bigint in the game: never store text there)
   const teamBudget = Number(info.teamBudget);
-  if (!Number.isSafeInteger(teamBudget)) {
-    throw new Error("The budget must be a whole number");
-  }
   queryDB(`
     UPDATE Finance_TeamBalance
     SET Balance = ?
@@ -218,7 +252,7 @@ export function editTeam(info) {
   `, [teamBudget, teamID], 'run');
 
   // Ajuste de CostCap
-  manageCostCap(teamID, info.costCapEdit);
+  const costCapLeft = manageCostCap(teamID, info.costCapEdit);
 
   // Actualizar Staff_PitCrew_PerformanceStats
   Object.keys(info.pitCrew).forEach(statID => {
@@ -236,9 +270,14 @@ export function editTeam(info) {
   if (info.engine != null && info.engine !== '' && Number(info.engine) !== Number(currentEngine)) {
     manage_engine_change(teamID, info.engine);
   }
+
+  const notes = teamEditPutBack(info);
+  if (costCapLeft > 0) notes.push(`the save has $${costCapLeft.toLocaleString("en-US")} less cost cap spending to take off`);
+  return notes;
 }
 
 export function manage_engine_change(teamID, engineId) {
+  if (!queryDB(`SELECT COUNT(*) FROM Custom_Engines_Stats WHERE designId = ?`, [engineId], 'singleValue')) throw new Error(`Engine ${engineId} doesn't exist`);
 
   const oldEngineId = queryDB(`SELECT DesignID FROM Parts_Designs WHERE TeamID = ? AND PartType = 0`, [teamID], 'singleValue');
   const oldERSId = queryDB(`SELECT DesignID FROM Parts_Designs WHERE TeamID = ? AND PartType = 1`, [teamID], 'singleValue');
@@ -277,5 +316,6 @@ export function manage_engine_change(teamID, engineId) {
   }
   else {
     queryDB(`INSERT INTO Custom_Engine_Allocations (teamId, engineId) VALUES (?, ?)`, [teamID, engineId], 'run');
-  }  markCustomEnginesEdited();
+  }
+  markCustomEnginesEdited();
 }

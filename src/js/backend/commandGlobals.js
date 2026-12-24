@@ -20,7 +20,7 @@ let currentDate = null;
 export function setGlobals({dbPath, year, createTeam, date }) {
     path = dbPath || path;
     yearIteration = year || yearIteration;
-    isCreateATeam = createTeam || isCreateATeam;
+    isCreateATeam = createTeam ?? isCreateATeam;
     currentDate = date || currentDate;
 }
 

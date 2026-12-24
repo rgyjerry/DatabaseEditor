@@ -154,7 +154,8 @@ test("the engine trigger is stored only after an engine edit, and fills the ERS 
     const q = await query();
     const one = (s, p = []) => q(s, p, "singleValue");
     const triggerCount = () => one(`SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name = ?`, [ENGINE_TRIGGER]);
-    assert.equal(triggerCount(), 0, "not stored for a save whose engines were never edited");
+    const hadTrigger = unpackSave(fs.readFileSync(TEST_SAVE)).database.includes(ENGINE_TRIGGER);
+    if (!hadTrigger) assert.equal(triggerCount(), 0, "not stored for a save whose engines were never edited");
 
     const season = one(`SELECT CurrentSeason FROM Player_State`);
     const engineId = one(`SELECT engineId FROM Custom_Engine_Allocations WHERE teamId = 1`);
@@ -195,10 +196,10 @@ test("an edit that fails part-way changes nothing", { skip: NO_SAVE }, async () 
     longTermObj: one(`SELECT Type FROM Board_Objectives WHERE TeamID = ? AND TargetEndYear = ?`, [team, longTermYear]),
     longTermYear,
     teamBudget: budget + 1000000,
-    costCapEdit: 1.5,
+    costCapEdit: -1000,
     confidence: "-1",
     pitCrew,
-    engine: String(one(`SELECT engineId FROM Custom_Engine_Allocations WHERE teamId = ?`, [team])),
+    engine: "777", // refused only after the budget and the cost cap are written
     teamName: "alpine",
   });
   assert.ok(replies.some((reply) => reply.error), "the edit is refused");
@@ -243,6 +244,8 @@ test("saving a driver's attributes writes only what the user changed", { skip: N
   const q = await query();
   const one = (s, p = []) => q(s, p, "singleValue");
   const { fetchDriverCode } = await import(SRC("backend/scriptUtils/dbUtils.js"));
+  // A save may carry a freeze of the drivers' stats; this test is about what the editor writes
+  for (const [name] of q(`SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name LIKE 'Staff_%'`, [], "allRows")) q(`DROP TRIGGER "${name}"`, [], "run");
   // A driver with the game's own code form and mentality levels
   const driver = one(`SELECT d.StaffID FROM Staff_DriverData d
     WHERE d.DriverCode LIKE '[DriverCode_%' AND (SELECT COUNT(*) FROM Staff_Mentality_AreaOpinions m WHERE m.StaffID = d.StaffID) = 3

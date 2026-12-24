@@ -1,6 +1,7 @@
 import { queryDB } from "../dbManager";
 import { inverted_countries_abreviations } from "./countries.js";
 import { fetchDriverCode } from "./dbUtils.js";
+import { checkWhole, describeFreeze } from "./editChecks.js";
 
 // Constantes para referencias en la edición de mentalidad
 export const driverStats = [2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -40,10 +41,55 @@ export const mentalityOverall = {
   4: 5
 };
 
+// Everything an Attributes edit can change about a person, as text
+export function staffSnapshot(staffID) {
+  const tables = ["Staff_PerformanceStats", "Staff_DriverData", "Staff_GameData", "Staff_BasicData", "Staff_State",
+    "Staff_Mentality_AreaOpinions", "Staff_Mentality_Statuses", "Staff_Mentality_Events"];
+  const existing = new Set(queryDB(`SELECT name FROM sqlite_master WHERE type = 'table'`, [], "allRows").map((row) => row[0]));
+  const rows = tables.filter((table) => existing.has(table))
+    .map((table) => queryDB(`SELECT * FROM ${table} WHERE StaffID = ?`, [staffID], "allRows"));
+  rows.push(queryDB(`SELECT Number FROM Staff_DriverNumbers WHERE CurrentHolder = ?`, [staffID], "allRows"));
+  return JSON.stringify(rows);
+}
+
+function readStats(staffID) {
+  return new Map(queryDB(`SELECT StatID, Val FROM Staff_PerformanceStats WHERE StaffID = ?`, [staffID], "allRows")
+    .map(([stat, value]) => [Number(stat), Number(value)]));
+}
+
+/** The person's main stats that the save doesn't hold as asked for: a freeze put them back. */
+export function statsPutBack(staffID, type, stats) {
+  const stored = readStats(staffID);
+  return (mainStatsByStaffType[String(type)] || []).filter((stat, i) => stored.has(stat) && stored.get(stat) !== Number(stats.split(" ")[i]));
+}
+
+/** True when the mentality levels asked for aren't the ones in the save. */
+export function mentalityPutBack(staffID, mentalityStr) {
+  if (mentalityStr == null || String(mentalityStr) === "-1") return false;
+  const stored = new Map(queryDB(`SELECT Category, Opinion FROM Staff_Mentality_AreaOpinions WHERE StaffID = ?`, [staffID], "allRows")
+    .map(([area, opinion]) => [Number(area), Number(opinion)]));
+  return String(mentalityStr).trim().split(/\s+/).some((level, area) => stored.has(area) && stored.get(area) !== Number(level));
+}
+
+const plural = (count, one) => `${count} ${one}${count === 1 ? "" : "s"}`;
+
+/** What to say after an Attributes edit, from what the save holds now. */
+export function describeStatsEdit(name, { changed, statsBack = [], mentalityBack = false }) {
+  const back = [];
+  if (statsBack.length) back.push(`${describeFreeze("Staff_PerformanceStats")} put back ${plural(statsBack.length, "attribute")}`);
+  if (mentalityBack) back.push(`${describeFreeze("Staff_Mentality_AreaOpinions")} put back the mentality`);
+  if (back.length) {
+    const what = back.join(" and ");
+    return changed ? `Edited ${name}'s stats, but ${what}` : `Nothing changed for ${name}: ${what}`;
+  }
+  return changed ? `Successfully edited ${name}'s stats` : `${name} already had these stats`;
+}
+
 // Editar estadísticas de un Staff (driver o staff general)
 export function editStats(driverID, type, stats, retirement, driverNum, wants1) {
   //creat sttasParasm from stats string to an array
   const statsParams = stats.split(" ");
+  (mainStatsByStaffType[type] || []).forEach((_, i) => checkWhole(statsParams[i], { label: "Stats", min: 0, max: 100 }));
 
 
   if (type === "0") {
@@ -82,7 +128,7 @@ export function editStats(driverID, type, stats, retirement, driverNum, wants1) 
         driverID
       ], 'run');
     } else {
-      const statsArray = statsParams.slice(2, 11);
+      const statsArray = statsParams.slice(0, driverStats.length);
       statsArray.forEach((newStat, i) => {
         const statID = driverStats[i];
         queryDB(`
@@ -218,14 +264,13 @@ export function editStats(driverID, type, stats, retirement, driverNum, wants1) 
   }
 }
 
+/** Sets all of a person's main stats to one value. Returns what the save holds afterwards. */
 export function setMainStatsForStaff(staffID, type, value) {
-  const safeStaffID = Number.parseInt(String(staffID), 10);
-  const statValue = Math.max(0, Math.min(100, Number.parseInt(String(value), 10)));
+  const safeStaffID = checkWhole(staffID, { label: "Staff ID", min: 0 });
+  const statValue = checkWhole(value, { label: "Attribute value", min: 0, max: 100 });
   const statIDs = mainStatsByStaffType[String(type)] || [];
-
-  if (!Number.isInteger(safeStaffID) || !Number.isFinite(statValue) || statIDs.length === 0) {
-    return 0;
-  }
+  if (statIDs.length === 0) throw new Error("This person has no main attributes to set");
+  const before = readStats(safeStaffID);
 
   statIDs.forEach((statID) => {
     const exists = queryDB(`
@@ -251,7 +296,11 @@ export function setMainStatsForStaff(staffID, type, value) {
     }
   });
 
-  return statIDs.length;
+  const after = readStats(safeStaffID);
+  return {
+    changed: statIDs.filter((stat) => after.get(stat) !== before.get(stat)).length,
+    putBack: statIDs.filter((stat) => after.get(stat) !== statValue)
+  };
 }
 
 export function changeDriverNumber(driverID, newNumber) {
@@ -513,4 +562,9 @@ export function setAllDriversStatsTo85() {
     SET Val = 85
     WHERE StaffID IN (SELECT StaffID FROM Staff_DriverData)
   `, [], 'run');
+  return Number(queryDB(`
+    SELECT COUNT(*)
+    FROM Staff_performanceStats
+    WHERE StaffID IN (SELECT StaffID FROM Staff_DriverData) AND Val != 85
+  `, [], 'singleValue'));
 }

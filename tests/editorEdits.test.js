@@ -184,3 +184,137 @@ test("saving a team's performance page writes only the stats the user changed", 
   page.performance.parts.underfloor[9] = "9.5";
   await refused(db, "editPerformance", page.performance, /High speed downforce: enter a number from 7 to 8/);
 });
+
+/* ---- Messages say what the save holds --------------------------------------------------------- */
+
+// A driver with an F1 seat, and what the Attributes page sends for them
+function driverPage(db) {
+  const id = db.one(`SELECT c.StaffID FROM Staff_Contracts c JOIN Staff_GameData g ON g.StaffID = c.StaffID
+    WHERE g.StaffType = 0 AND c.ContractType = 0 AND c.TeamID = 6 AND c.PosInTeam = 1`);
+  const stats = db.rows(`SELECT Val FROM Staff_PerformanceStats WHERE StaffID = ? AND StatID BETWEEN 2 AND 10 ORDER BY StatID`, [id]).map((row) => row[0]);
+  const [improvability, aggression, marketability, superLicense, wants1] = db.row(`SELECT Improvability, Aggression, Marketability,
+    HasSuperLicense, WantsChampionDriverNumber FROM Staff_DriverData WHERE StaffID = ?`, [id]);
+  const [retirement, isRetired] = db.row(`SELECT RetirementAge, Retired FROM Staff_GameData WHERE StaffID = ?`, [id]);
+  const page = (newStats = stats) => ({
+    driverID: String(id), driver: "Test Driver", typeStaff: "0", age: 0, newName: "-1", newCode: "-1", mentality: "-1", isGeneratedStaff: "0",
+    statsArray: [...newStats, improvability, aggression].join(" "), retirement: String(retirement), isRetired, superLicense, wants1,
+    marketability: String(marketability), driverNum: String(db.one(`SELECT Number FROM Staff_DriverNumbers WHERE CurrentHolder = ?`, [id])),
+  });
+  return { id, stats, page };
+}
+
+function dropStaffTriggers(db) {
+  for (const [name] of db.rows(`SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name LIKE 'Staff_%'`)) db.run(`DROP TRIGGER "${name}"`);
+}
+
+function freezeStat(db, staffId, stat) {
+  db.run(`CREATE TRIGGER mod_statfreeze_test AFTER UPDATE ON Staff_PerformanceStats
+    WHEN NEW.StaffID = ${staffId} AND NEW.StatID ${stat ? `= ${stat}` : "> 0"} AND NEW.Val != OLD.Val
+    BEGIN UPDATE Staff_PerformanceStats SET Val = OLD.Val WHERE StaffID = NEW.StaffID AND StatID = NEW.StatID; END`);
+}
+
+test("an attributes edit reports what a freeze put back", { skip }, async () => {
+  const db = await open();
+  dropStaffTriggers(db);
+  const { id, stats, page } = driverPage(db);
+  const main = (value) => ({ driverID: String(id), driver: "Test Driver", typeStaff: "0", value });
+
+  assert.equal(notice(await edit("setMainAttributes", main(51))), "Updated 9 main attributes for Test Driver");
+  assert.equal(notice(await edit("setMainAttributes", main(51))), "Test Driver already had these stats");
+  await edit("editStats", page());
+
+  freezeStat(db, id, 5);
+  let replies = await edit("setMainAttributes", main(stats[3] === 40 ? 41 : 40));
+  assert.equal(notice(replies), "Edited Test Driver's stats, but the driver ratings freeze put back 1 attribute");
+  assert.ok(replies.some((reply) => reply.unlocksDownload), "the other eight were changed");
+  assert.ok(replies.some((reply) => reply.responseMessage === "Drivers fetched"), "the page gets the drivers as the save has them");
+
+  db.run(`DROP TRIGGER mod_statfreeze_test`);
+  freezeStat(db, id);
+  const frozen = contents(db);
+  replies = await edit("setMainAttributes", main(77));
+  assert.equal(notice(replies), "Nothing changed for Test Driver: the driver ratings freeze put back 9 attributes");
+  assert.ok(!replies.some((reply) => reply.unlocksDownload), "nothing to save");
+  replies = await edit("editStats", page(Array(9).fill(78)));
+  assert.match(notice(replies), /^Nothing changed for Test Driver: the driver ratings freeze put back 9 attributes$/);
+  assert.deepEqual(changedTables(frozen, contents(db)), []);
+});
+
+test("an attributes edit reports a mentality freeze", { skip }, async () => {
+  const db = await open();
+  dropStaffTriggers(db);
+  const { id, page } = driverPage(db);
+  const { editFreezeMentality } = await import(SRC("backend/scriptUtils/triggerUtils.js"));
+  await edit("editStats", { ...page(), mentality: "2 2 2" });
+  editFreezeMentality(1);
+  const replies = await edit("editStats", { ...page(), mentality: "0 0 0" });
+  assert.match(notice(replies), /^(Nothing changed for Test Driver: |Edited Test Driver's stats, but )the mentality freeze put back the mentality$/);
+  assert.equal(db.one(`SELECT SUM(Opinion) FROM Staff_Mentality_AreaOpinions WHERE StaffID = ?`, [id]), 6);
+});
+
+test("attribute values outside 0 to 100 are refused", { skip }, async () => {
+  const db = await open();
+  const { id, stats, page } = driverPage(db);
+  await refused(db, "setMainAttributes", { driverID: String(id), driver: "x", typeStaff: "0", value: 101 }, /from 0 to 100/);
+  await refused(db, "setMainAttributes", { driverID: String(id), driver: "x", typeStaff: "9", value: 50 }, /no main attributes/);
+  await refused(db, "editStats", page([...stats.slice(0, 8), 300]), /from 0 to 100/);
+});
+
+/* ---- All or nothing --------------------------------------------------------------------------- */
+
+test("a list of targets is checked whole before the first team changes", { skip }, async () => {
+  const db = await open();
+  const target = (teamID, targetOverall = 50) => ({ teamID, teamName: `Team ${teamID}`, targetOverall });
+  const send = (targets, message) => refused(db, "editTargetOveralls", { targets }, message);
+  await send([target(1), target(999)], /Team 999 isn't on this save's grid/);
+  await send([target(1), target(32)], /Team 32 isn't on this save's grid/);
+  await send([target(1), target(2, "")], /Team 2's target: enter a number from 0 to 100/);
+  await send([target(1), target(2, 101)], /from 0 to 100/);
+  await send([target(1), target(1)], /twice/);
+  await send([], /No teams/);
+  await refused(db, "editTargetOveralls", { mode: "speed", targets: [target(1)] }, /isn't a car overall/);
+  await refused(db, "setTeamOverallPerformance", { teamID: "1", teamName: "Ferrari", overall: 120 }, /from 0 to 100/);
+  await refused(db, "setTeamOverallPerformance", { teamID: "1", teamName: "Ferrari", overall: undefined }, /from 0 to 100/);
+  await refused(db, "editTargetOverall", { teamID: "0", teamName: "x", targetOverall: 50 }, /isn't on this save's grid/);
+});
+
+test("a list of targets reports the teams it changed", { skip }, async () => {
+  const db = await open();
+  const targets = [1, 2, 6].map((teamID) => ({ teamID: String(teamID), teamName: `Team ${teamID}`, targetOverall: 50 }));
+  await edit("editTargetOveralls", { targets });
+  targets[1].targetOverall = 60;
+  assert.equal(notice(await edit("editTargetOveralls", { targets })), "Changed the aero score of 1 team");
+  assert.equal(notice(await edit("editTargetOveralls", { targets })), "Every team already had its aero score");
+});
+
+// What the Teams page sends when nothing was touched
+function teamPage(db, teamID, changes = {}) {
+  const season = db.one(`SELECT CurrentSeason FROM Player_State`);
+  const [longTermObj, longTermYear] = db.row(`SELECT Type, TargetEndYear FROM Board_Objectives WHERE TeamID = ? ORDER BY TargetEndYear DESC LIMIT 1`, [teamID]);
+  return {
+    teamID, teamName: "x", facilities: [], pitCrew: {}, costCapEdit: 0, confidence: "-1", longTermObj, longTermYear,
+    seasonObj: db.one(`SELECT TargetPos FROM Board_SeasonObjectives WHERE TeamID = ? AND SeasonID = ?`, [teamID, season]),
+    teamBudget: db.one(`SELECT Balance FROM Finance_TeamBalance WHERE TeamID = ?`, [teamID]),
+    engine: String(db.one(`SELECT engineId FROM Custom_Engine_Allocations WHERE teamId = ?`, [teamID])),
+    ...changes,
+  };
+}
+
+test("a Teams edit is checked whole, and reports a condition the save changed again", { skip }, async () => {
+  const db = await open();
+  const team = db.one(`SELECT TeamID FROM Buildings_HQ WHERE TeamID != (SELECT TeamID FROM Player) ORDER BY TeamID LIMIT 1`);
+  const facility = String(db.one(`SELECT BuildingID FROM Buildings_HQ WHERE TeamID = ? ORDER BY BuildingID LIMIT 1`, [team]));
+  await refused(db, "editTeam", teamPage(db, team, { seasonObj: 0 }), /Season objective.* from 1 to 11/);
+  await refused(db, "editTeam", teamPage(db, team, { facilities: [[facility, 1.2]] }), /condition.* from 0 to 1/);
+  await refused(db, "editTeam", teamPage(db, team, { facilities: [["999", 1]] }), /Facility 999 doesn't exist/);
+  await refused(db, "editTeam", teamPage(db, team, { pitCrew: { 32: 140 } }), /Pit crew.* from 0 to 100/);
+  await refused(db, "editTeam", teamPage(db, team, { teamBudget: 1, engine: "777" }), /Engine 777 doesn't exist/);
+  await refused(db, "editTeam", teamPage(db, 6, { teamID: 999 }), /isn't on this save's grid/);
+
+  const { manageRefurbishTrigger } = await import(SRC("backend/scriptUtils/triggerUtils.js"));
+  manageRefurbishTrigger(0);
+  assert.doesNotMatch(notice(await edit("editTeam", teamPage(db, team, { facilities: [[facility, 0.5]] }))), /but/);
+  manageRefurbishTrigger(1);
+  assert.match(notice(await edit("editTeam", teamPage(db, team, { facilities: [[facility, 0.6]] }))),
+    /, but the AI refurbishment rule changed the condition of 1 facility$/);
+});

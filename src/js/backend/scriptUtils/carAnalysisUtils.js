@@ -830,7 +830,7 @@ export function adjustTeamOverallToTarget(teamId, targetOverall, mode = "perform
 
     while (iterations < 8) {
         if (Math.abs(target - achieved) <= 0.1) break;
-        if (!achieved) break;
+        if (!achieved) throw new Error(`Team ${teamId}'s score is 0, so it can't be scaled. Set it with the Aero button first`);
 
         const factor = target / achieved;
         const scaled = scaleStatsDictUnitValues(stats, factor, yearIteration);
@@ -863,6 +863,7 @@ export function adjustTeamOverallToTarget(teamId, targetOverall, mode = "perform
     return {
         requested: target,
         achieved: Math.round(achieved * 100) / 100,
+        changed: iterations > 0,
         mode
     };
 }

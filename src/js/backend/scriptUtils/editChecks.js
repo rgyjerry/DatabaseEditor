@@ -29,3 +29,20 @@ export function isShownValue(typed, stored, decimals) {
   if (stored === null || stored === undefined || typed === null || typed === undefined || typed === "") return false;
   return Number(typed).toFixed(decimals) === Number(stored).toFixed(decimals);
 }
+
+// Rules stored in a save that put values back after an edit, by the start of their triggers' names
+const FREEZE_NAMES = [
+  ["mod_statfreeze", "driver ratings freeze"],
+  ["update_Opinion", "mentality freeze"],
+  ["clear_Staff_Mentality", "mentality freeze"],
+  ["reset_Staff_State", "mentality freeze"],
+  ["refurbish_fix", "AI refurbishment rule"],
+];
+
+/** Names what in the save puts back values of a table: a known freeze, or the triggers themselves. */
+export function describeFreeze(table) {
+  const triggers = (queryDB(`SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = ? COLLATE NOCASE ORDER BY name`,
+    [table], "allRows") || []).map((row) => row[0]);
+  const names = new Set(triggers.map((trigger) => FREEZE_NAMES.find(([start]) => trigger.startsWith(start))?.[1] ?? `trigger ${trigger}`));
+  return names.size ? `the ${[...names].join(" and the ")}` : "the save";
+}
